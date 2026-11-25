@@ -1,0 +1,34 @@
+import os
+from pathlib import Path
+from datetime import timedelta
+
+try:
+    from dotenv import load_dotenv
+    # Automatically locate .env whether run from root or inside Backend/
+    backend_env = Path(__file__).resolve().parent.parent / '.env'
+    root_env = Path(__file__).resolve().parent.parent.parent / '.env'
+    if backend_env.exists():
+        load_dotenv(backend_env)
+    elif root_env.exists():
+        load_dotenv(root_env)
+    else:
+        load_dotenv()
+except ImportError:
+    pass
+
+class Config:
+    SECRET_KEY = os.getenv('SECRET_KEY', 'default-dev-secret-key-flicksy-2026')
+    JWT_SECRET_KEY = os.getenv('JWT_SECRET_KEY', 'default-dev-jwt-secret-key-flicksy')
+    JWT_EXPIRATION_HOURS = int(os.getenv('JWT_EXPIRATION_HOURS', 24))
+    
+    # Neon PostgreSQL Connection URL
+    DATABASE_URL = os.getenv('DATABASE_URL')
+    
+    # Cloudinary Config
+    CLOUDINARY_CLOUD_NAME = os.getenv('CLOUDINARY_CLOUD_NAME')
+    CLOUDINARY_API_KEY = os.getenv('CLOUDINARY_API_KEY')
+    CLOUDINARY_API_SECRET = os.getenv('CLOUDINARY_API_SECRET')
+    
+    # Platform Business Rules
+    PLATFORM_COMMISSION_RATE = float(os.getenv('PLATFORM_COMMISSION_RATE', 0.10))
+    DOWNPAYMENT_PERCENTAGE = float(os.getenv('DOWNPAYMENT_PERCENTAGE', 0.30))
