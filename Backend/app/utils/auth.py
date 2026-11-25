@@ -1,0 +1,81 @@
+from datetime import datetime, timezone, timedelta
+from functools import wraps
+from flask import request, current_app
+from app.utils.responses import error_response
+
+try:
+    import jwt
+    JWT_AVAILABLE = True
+except ImportError:
+    JWT_AVAILABLE = False
+
+def generate_token(user):
+    """
+    Generate a JWT signed token for an authenticated user.
+    user: dict containing 'user_id', 'email', 'role', 'full_name'
+    """
+    secret = current_app.config['JWT_SECRET_KEY']
+    exp_hours = current_app.config.get('JWT_EXPIRATION_HOURS', 24)
+    
+    payload = {
+        'user_id': user['user_id'],
+        'email': user['email'],
+        'role': user['role'],
+        'full_name': user.get('full_name', ''),
+        'exp': datetime.now(timezone.utc) + timedelta(hours=exp_hours),
+        'iat': datetime.now(timezone.utc)
+    }
+    
+    token = jwt.encode(payload, secret, algorithm='HS256')
+    return token
+
+def token_required(f):
+    """
+    Decorator to protect endpoints. Validates Bearer token in Authorization header.
+    Attaches decoded user info to request.current_user.
+    """
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        auth_header = request.headers.get('Authorization')
+        
+        if not auth_header:
+            return error_response("Authentication token is missing. Please log in.", 401)
+        
+        parts = auth_header.split()
+        if len(parts) != 2 or parts[0].lower() != 'bearer':
+            return error_response("Invalid Authorization header format. Expected 'Bearer <token>'.", 401)
+        
+        token = parts[1]
+        
+        try:
+            secret = current_app.config['JWT_SECRET_KEY']
+            decoded = jwt.decode(token, secret, algorithms=['HS256'])
+            request.current_user = decoded
+        except jwt.ExpiredSignatureError:
+            return error_response("Your session token has expired. Please log in again.", 401)
+        except jwt.InvalidTokenError:
+            return error_response("Invalid authentication token. Please log in again.", 401)
+        
+        return f(*args, **kwargs)
+    return decorated
+
+def require_role(*allowed_roles):
+    """
+    Role-Based Access Control decorator.
+    Usage:
+        @require_role('vendor')
+        @require_role('client', 'admin')
+    """
+    def decorator(f):
+        @wraps(f)
+        @token_required
+        def decorated(*args, **kwargs):
+            user_role = getattr(request, 'current_user', {}).get('role')
+            if user_role not in allowed_roles:
+                return error_response(
+                    f"Forbidden: Access restricted to [{', '.join(allowed_roles)}]. Your role is '{user_role}'.",
+                    403
+                )
+            return f(*args, **kwargs)
+        return decorated
+    return decorator
