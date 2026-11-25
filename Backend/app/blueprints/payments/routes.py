@@ -1,0 +1,244 @@
+import uuid
+from decimal import Decimal
+from datetime import datetime
+from flask import request
+from app.blueprints.payments import payments_bp
+from app.db import get_db_cursor
+from app.utils.auth import token_required
+from app.utils.responses import success_response, error_response
+
+def _format_row(row):
+    if not row:
+        return row
+    d = dict(row)
+    for k, v in d.items():
+        if isinstance(v, Decimal):
+            d[k] = float(v)
+        elif hasattr(v, 'isoformat'):
+            d[k] = v.isoformat()
+    return d
+
+def _format_rows(rows):
+    return [_format_row(r) for r in rows]
+
+# ------------------------------------------------------------
+# 1. Process Simulated 30% Downpayment (Client Only)
+# ------------------------------------------------------------
+@payments_bp.route('/downpayment', methods=['POST'])
+@token_required
+def pay_downpayment():
+    user = request.current_user
+    if user['role'] != 'client':
+        return error_response("Only clients can pay booking downpayments.", 403)
+
+    client_id = user['user_id']
+    data = request.get_json() or {}
+
+    booking_id = data.get('booking_id')
+    payment_method = data.get('payment_method', 'simulated_card').strip()
+
+    if not booking_id:
+        return error_response("booking_id is required.", 400)
+
+    try:
+        with get_db_cursor(commit=True) as cur:
+            # 1. Fetch booking & verify state
+            cur.execute("""
+                SELECT b.booking_id, b.client_id, b.studio_id, b.total_amount, b.status, 
+                       s.vendor_id, s.studio_name
+                FROM bookings b
+                JOIN studios s ON b.studio_id = s.studio_id
+                WHERE b.booking_id = %s;
+            """, (booking_id,))
+            booking = cur.fetchone()
+
+            if not booking:
+                return error_response("Booking not found.", 404)
+
+            if booking['client_id'] != client_id:
+                return error_response("Unauthorized: You did not place this booking.", 403)
+
+            if booking['status'] != 'approved':
+                return error_response(
+                    f"Downpayment can only be processed for 'approved' bookings (Studio Accepted). Current status is '{booking['status']}'.",
+                    400
+                )
+
+            # Check if payment already exists
+            cur.execute("SELECT payment_id FROM payments WHERE booking_id = %s AND status = 'completed';", (booking_id,))
+            if cur.fetchone():
+                return error_response("Downpayment has already been paid for this booking.", 409)
+
+            # 2. Direct Split-Payment Math (30% Downpayment, 10% Platform Take, 90% Net Vendor)
+            total_amount = Decimal(str(booking['total_amount']))
+            downpayment_amount = round(total_amount * Decimal('0.30'), 2)
+            commission_rate = Decimal('10.00')  # 10% standard take rate
+            commission_amount = round(downpayment_amount * Decimal('0.10'), 2)
+            net_vendor_earnings = downpayment_amount - commission_amount
+
+            ref_code = f"FLK-PAY-{uuid.uuid4().hex[:8].upper()}"
+            receipt_url = f"/api/v1/payments/receipt/{booking_id}"
+
+            # 3. Insert Payment Record
+            cur.execute("""
+                INSERT INTO payments (booking_id, amount, payment_type, payment_method, reference_number, status, paid_at)
+                VALUES (%s, %s, 'downpayment', %s, %s, 'completed', NOW())
+                RETURNING *;
+            """, (booking_id, downpayment_amount, payment_method, ref_code))
+            payment_record = cur.fetchone()
+
+            # 4. Insert Commission Split Ledger Record
+            cur.execute("""
+                INSERT INTO commissions (
+                    booking_id, vendor_id, commission_rate, commission_amount, 
+                    net_vendor_earnings, settlement_status, settlement_receipt_url, settled_at
+                )
+                VALUES (%s, %s, %s, %s, %s, 'settled', %s, NOW())
+                RETURNING *;
+            """, (booking_id, booking['vendor_id'], commission_rate, commission_amount, 
+                  net_vendor_earnings, receipt_url))
+            commission_record = cur.fetchone()
+
+            # 5. Advance booking to 'confirmed'
+            cur.execute("UPDATE bookings SET status = 'confirmed' WHERE booking_id = %s RETURNING status;", (booking_id,))
+
+            # 6. Notifications
+            cur.execute("""
+                INSERT INTO notifications (user_id, type, message, reference_id, action_url)
+                VALUES (%s, 'payment', %s, %s, %s);
+            """, (booking['vendor_id'], 
+                  f"Payment received! 30% Downpayment (₱{float(downpayment_amount):,.2f}) paid for Booking #{booking_id}. Your net allocation: ₱{float(net_vendor_earnings):,.2f}.", 
+                  booking_id, f"/vendor/bookings/{booking_id}"))
+
+            cur.execute("""
+                INSERT INTO notifications (user_id, type, message, reference_id, action_url)
+                VALUES (%s, 'payment', %s, %s, %s);
+            """, (client_id, 
+                  f"Your 30% downpayment of ₱{float(downpayment_amount):,.2f} has been confirmed! Booking #{booking_id} is officially locked in.", 
+                  booking_id, f"/client/bookings/{booking_id}"))
+
+        return success_response({
+            "booking_id": booking_id,
+            "status": "confirmed",
+            "payment": _format_row(payment_record),
+            "split_breakdown": {
+                "contract_total": float(total_amount),
+                "downpayment_paid_30_percent": float(downpayment_amount),
+                "remaining_balance_70_percent": float(total_amount - downpayment_amount),
+                "platform_commission_10_percent": float(commission_amount),
+                "net_vendor_allocation_90_percent": float(net_vendor_earnings)
+            },
+            "settlement_receipt": {
+                "receipt_url": receipt_url,
+                "reference_number": ref_code,
+                "settlement_status": "settled"
+            }
+        }, "30% Downpayment completed successfully. Booking is now confirmed!", 200)
+
+    except Exception as e:
+        return error_response(f"Database error during payment: {str(e)}", 500)
+
+# ------------------------------------------------------------
+# 2. Payment & Commission History (Role-Aware)
+# ------------------------------------------------------------
+@payments_bp.route('/history', methods=['GET'])
+@token_required
+def get_payment_history():
+    user = request.current_user
+    user_id = user['user_id']
+    role = user['role']
+
+    query = """
+        SELECT 
+            p.payment_id,
+            p.booking_id,
+            p.amount,
+            p.payment_type,
+            p.payment_method,
+            p.reference_number,
+            p.status AS payment_status,
+            p.paid_at,
+            b.total_amount AS booking_total,
+            b.event_date,
+            s.studio_name,
+            c.commission_rate,
+            c.commission_amount,
+            c.net_vendor_earnings,
+            c.settlement_status,
+            c.settlement_receipt_url
+        FROM payments p
+        JOIN bookings b ON p.booking_id = b.booking_id
+        JOIN studios s ON b.studio_id = s.studio_id
+        LEFT JOIN commissions c ON b.booking_id = c.booking_id
+    """
+    params = []
+
+    if role == 'client':
+        query += " WHERE b.client_id = %s"
+        params.append(user_id)
+    elif role == 'vendor':
+        query += " WHERE s.vendor_id = %s"
+        params.append(user_id)
+
+    query += " ORDER BY p.paid_at DESC;"
+
+    try:
+        with get_db_cursor() as cur:
+            cur.execute(query, tuple(params))
+            records = _format_rows(cur.fetchall())
+        return success_response(records, "Payment ledger retrieved successfully.")
+    except Exception as e:
+        return error_response(f"Database error: {str(e)}", 500)
+
+# ------------------------------------------------------------
+# 3. View Settlement Receipt
+# ------------------------------------------------------------
+@payments_bp.route('/receipt/<int:booking_id>', methods=['GET'])
+@token_required
+def get_receipt(booking_id):
+    user = request.current_user
+    user_id = user['user_id']
+    role = user['role']
+
+    try:
+        with get_db_cursor() as cur:
+            cur.execute("""
+                SELECT 
+                    b.booking_id,
+                    b.event_date,
+                    b.event_time,
+                    b.event_location,
+                    b.total_amount,
+                    u.full_name AS client_name,
+                    u.email AS client_email,
+                    s.studio_name,
+                    s.vendor_id,
+                    p.amount AS amount_paid,
+                    p.payment_method,
+                    p.reference_number,
+                    p.paid_at,
+                    c.commission_rate,
+                    c.commission_amount,
+                    c.net_vendor_earnings,
+                    c.settlement_status
+                FROM bookings b
+                JOIN users u ON b.client_id = u.user_id
+                JOIN studios s ON b.studio_id = s.studio_id
+                JOIN payments p ON b.booking_id = p.booking_id AND p.status = 'completed'
+                LEFT JOIN commissions c ON b.booking_id = c.booking_id
+                WHERE b.booking_id = %s;
+            """, (booking_id,))
+            receipt = cur.fetchone()
+
+            if not receipt:
+                return error_response("No completed payment receipt found for this booking.", 404)
+
+            # Access check
+            if role == 'client' and receipt['client_email'] != user['email']:
+                return error_response("Unauthorized.", 403)
+            if role == 'vendor' and receipt['vendor_id'] != user_id:
+                return error_response("Unauthorized.", 403)
+
+        return success_response(_format_row(receipt), "Settlement receipt retrieved successfully.")
+    except Exception as e:
+        return error_response(f"Database error: {str(e)}", 500)

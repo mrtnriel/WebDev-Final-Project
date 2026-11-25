@@ -59,6 +59,24 @@ def create_app(config_class=Config):
 def register_blueprints(app):
     from app.blueprints.auth import auth_bp
     from app.blueprints.marketplace import marketplace_bp
+    from app.blueprints.users import users_bp
+    from app.blueprints.uploads import uploads_bp
+    from app.blueprints.vendor import vendor_bp
+    from app.blueprints.bookings import bookings_bp
+    from app.blueprints.payments import payments_bp
+    from app.blueprints.reviews import reviews_bp
+    from app.blueprints.chat import chat_bp
+    from app.blueprints.notifications import notifications_bp
+    from app.blueprints.admin import admin_bp
     
     app.register_blueprint(auth_bp, url_prefix='/api/v1/auth')
     app.register_blueprint(marketplace_bp, url_prefix='/api/v1/marketplace')
+    app.register_blueprint(users_bp, url_prefix='/api/v1/users')
+    app.register_blueprint(uploads_bp, url_prefix='/api/v1/uploads')
+    app.register_blueprint(vendor_bp, url_prefix='/api/v1/vendor')
+    app.register_blueprint(bookings_bp, url_prefix='/api/v1/bookings')
+    app.register_blueprint(payments_bp, url_prefix='/api/v1/payments')
+    app.register_blueprint(reviews_bp, url_prefix='/api/v1/reviews')
+    app.register_blueprint(chat_bp, url_prefix='/api/v1/conversations')
+    app.register_blueprint(notifications_bp, url_prefix='/api/v1/notifications')
+    app.register_blueprint(admin_bp, url_prefix='/api/v1/admin')

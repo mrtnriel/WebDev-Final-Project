@@ -1,0 +1,546 @@
+{
+  "info": {
+    "name": "Flicksy Photobooth Marketplace API",
+    "_postman_id": "flicksy-collection-id",
+    "description": "Comprehensive Postman test collection for Flicksy Flask REST API on Neon PostgreSQL.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. System Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Authentication & Demo Personas",
+      "item": [
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"full_name\":\"John Doe\",\"email\":\"newuser@example.com\",\"password\":\"password123\",\"role\":\"client\"}"
+            }
+          }
+        },
+        {
+          "name": "Login as Client",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"client@flicksy.com\",\"password\":\"password123\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "if (res.data && res.data.token) {",
+                  "    pm.environment.set(\"client_token\", res.data.token);",
+                  "    console.log(\"client_token auto-captured\");",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login as Vendor",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"lumina@flicksy.com\",\"password\":\"password123\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "if (res.data && res.data.token) {",
+                  "    pm.environment.set(\"vendor_token\", res.data.token);",
+                  "    console.log(\"vendor_token auto-captured\");",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login as Admin",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"admin@flicksy.com\",\"password\":\"password123\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "if (res.data && res.data.token) {",
+                  "    pm.environment.set(\"admin_token\", res.data.token);",
+                  "    console.log(\"admin_token auto-captured\");",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Switch Demo Persona",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/switch-demo",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"persona\":\"lumina\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "if (res.data && res.data.token) {",
+                  "    var role = res.data.user.role;",
+                  "    if (role === \"admin\") { pm.environment.set(\"admin_token\", res.data.token); }",
+                  "    else if (role === \"vendor\") { pm.environment.set(\"vendor_token\", res.data.token); }",
+                  "    else { pm.environment.set(\"client_token\", res.data.token); }",
+                  "    console.log(\"Auto-switched token for role: \" + role);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Current Profile (Me)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. User Profile Management",
+      "item": [
+        {
+          "name": "Get Profile",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/users/profile"
+          }
+        },
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/users/profile",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"full_name\":\"Updated Name\"}"
+            }
+          }
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/users/change-password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"old_password\":\"password123\",\"new_password\":\"newpass456\"}"
+            }
+          }
+        },
+        {
+          "name": "Soft Delete Account",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/users/account"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Public Marketplace & Catalog",
+      "item": [
+        {
+          "name": "List Active Categories",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/marketplace/categories"
+          }
+        },
+        {
+          "name": "Browse Studios",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/marketplace/studios"
+          }
+        },
+        {
+          "name": "Get Studio Details",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/marketplace/studios/{{current_studio_id}}"
+          }
+        },
+        {
+          "name": "Get Studio Availability Calendar",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/marketplace/studios/{{current_studio_id}}/calendar?year=2026&month=12"
+          }
+        },
+        {
+          "name": "Browse Packages",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/marketplace/packages"
+          }
+        },
+        {
+          "name": "Get Package Details & Quote",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/marketplace/packages/1"
+          }
+        },
+        {
+          "name": "Browse Photostrip Templates",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/marketplace/templates"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Vendor Management",
+      "item": [
+        {
+          "name": "Get Studio Settings",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/vendor/studio"
+          }
+        },
+        {
+          "name": "Update Studio Settings",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/vendor/studio"
+          }
+        },
+        {
+          "name": "List Packages",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/vendor/packages"
+          }
+        },
+        {
+          "name": "List Addons",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/vendor/addons"
+          }
+        },
+        {
+          "name": "List Templates",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/vendor/templates"
+          }
+        },
+        {
+          "name": "Toggle Manual Calendar Blackout",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/vendor/availability/toggle-block"
+          }
+        },
+        {
+          "name": "Get KYC Verification History",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/vendor/verification"
+          }
+        },
+        {
+          "name": "Submit KYC Application",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/vendor/verification"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Bookings & 5-Step Lifecycle Tracker",
+      "item": [
+        {
+          "name": "Create Booking Request (Zero Upfront)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/bookings"
+          }
+        },
+        {
+          "name": "List User Bookings",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/bookings"
+          }
+        },
+        {
+          "name": "Get Booking Details",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/bookings/{{current_booking_id}}"
+          }
+        },
+        {
+          "name": "Vendor Accept Booking",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/bookings/{{current_booking_id}}/accept"
+          }
+        },
+        {
+          "name": "Vendor Decline Booking",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/bookings/{{current_booking_id}}/decline"
+          }
+        },
+        {
+          "name": "Vendor Advance Order Stage",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/bookings/{{current_booking_id}}/tracker"
+          }
+        },
+        {
+          "name": "Cancel Booking",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/bookings/{{current_booking_id}}/cancel"
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Payments & Direct Split Settlements",
+      "item": [
+        {
+          "name": "Pay 30% Downpayment (Direct Split)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/payments/downpayment"
+          }
+        },
+        {
+          "name": "Get Payment History",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/payments/history"
+          }
+        },
+        {
+          "name": "Get Settlement Receipt",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/payments/receipt/{{current_booking_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Messaging & Chat",
+      "item": [
+        {
+          "name": "List Conversations",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/conversations"
+          }
+        },
+        {
+          "name": "Create / Get Conversation",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/conversations"
+          }
+        },
+        {
+          "name": "Get Messages in Conversation",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/conversations/1/messages"
+          }
+        },
+        {
+          "name": "Send Message",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/conversations/1/messages"
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Notifications",
+      "item": [
+        {
+          "name": "Get Notifications Feed",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/notifications"
+          }
+        },
+        {
+          "name": "Mark Notification as Read",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/notifications/1/read"
+          }
+        },
+        {
+          "name": "Mark All Notifications as Read",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/notifications/mark-all-read"
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Verified Reviews",
+      "item": [
+        {
+          "name": "Submit Review",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/reviews"
+          }
+        },
+        {
+          "name": "Vendor Reply to Review",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/reviews/reply"
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Content Moderation & Admin Governance",
+      "item": [
+        {
+          "name": "Submit Moderation Report",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/admin/reports/submit"
+          }
+        },
+        {
+          "name": "Admin KPI Dashboard",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/admin/analytics/kpis"
+          }
+        },
+        {
+          "name": "Admin KYC Verification Queue",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/admin/verifications"
+          }
+        },
+        {
+          "name": "Admin Review KYC Application",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/admin/verifications/1"
+          }
+        },
+        {
+          "name": "Admin List Users",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/admin/users"
+          }
+        },
+        {
+          "name": "Admin Update User Status",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/admin/users/1/status"
+          }
+        },
+        {
+          "name": "Admin Moderation Queue",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/admin/moderation-reports"
+          }
+        },
+        {
+          "name": "Admin Resolve Moderation Report",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/admin/moderation-reports/1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Cloudinary Media Uploads",
+      "item": [
+        {
+          "name": "Upload Single Image",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/uploads/image"
+          }
+        },
+        {
+          "name": "Delete Image from Cloudinary",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/uploads/image"
+          }
+        }
+      ]
+    }
+  ]
+}
