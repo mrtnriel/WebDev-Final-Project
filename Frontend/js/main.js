@@ -71,6 +71,50 @@
   window.addEventListener("resize", updateStageScale);
 
   /* ------------------------------------------------------------------------
+     1b. Photobooth Strip Printing Animation (Cycles Through Hanging Strips)
+     ------------------------------------------------------------------------ */
+  const boothPhotoEl = document.querySelector(".booth-side-photo");
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  if (boothPhotoEl && !prefersReducedMotion) {
+    const BOOTH_PRINT_STRIPS = [
+      { src: "assets/95654.png", width: "199.71%", objectFit: "fill" },
+      { src: "assets/5daf8.png", width: "192.85%", objectFit: "fill" },
+      { src: "assets/f49fb.png", width: "100%", objectFit: "cover" },
+      { src: "assets/c67a0.png", width: "200.56%", objectFit: "fill" },
+      { src: "assets/af27d.png", width: "100%", objectFit: "cover" },
+      { src: "assets/14bb3.png", width: "200%", objectFit: "fill" },
+      { src: "assets/b6e8a.png", width: "100%", objectFit: "cover" },
+    ];
+
+    let stripIndex = 0;
+
+    function cycleBoothStrip() {
+      // 1. Retract current strip back into the slot
+      boothPhotoEl.classList.remove("is-printing");
+      boothPhotoEl.classList.add("is-retracting");
+
+      setTimeout(() => {
+        // 2. Swap to the next hanging strip while hidden above the slot
+        stripIndex = (stripIndex + 1) % BOOTH_PRINT_STRIPS.length;
+        const nextStrip = BOOTH_PRINT_STRIPS[stripIndex];
+        boothPhotoEl.src = nextStrip.src;
+        boothPhotoEl.style.width = nextStrip.width;
+        boothPhotoEl.style.objectFit = nextStrip.objectFit;
+
+        // Force reflow before printing down
+        void boothPhotoEl.offsetWidth;
+
+        // 3. Print new strip out from the slot
+        boothPhotoEl.classList.remove("is-retracting");
+        boothPhotoEl.classList.add("is-printing");
+      }, 580);
+    }
+
+    setInterval(cycleBoothStrip, 3400);
+  }
+
+  /* ------------------------------------------------------------------------
      2. Mobile Navigation Toggle
      ------------------------------------------------------------------------ */
   const menuBtn = document.querySelector(".mobile-menu-btn");
