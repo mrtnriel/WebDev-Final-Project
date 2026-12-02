@@ -58,11 +58,12 @@
   function updateStageScale() {
     const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
     const viewportHeight = window.innerHeight || 800;
-    const widthScale = Math.min(0.78, viewportWidth / 1920);
-    const heroHeightScale = Math.max(0.42, (viewportHeight - 64) / 1070);
+    const headerHeight = document.querySelector(".site-header")?.offsetHeight || 56;
+    const widthScale = Math.min(1, viewportWidth / 1920);
+    const heroHeightScale = Math.max(0.42, (viewportHeight - headerHeight) / 1066);
     const heroScale = Math.min(widthScale, heroHeightScale);
 
-    document.documentElement.style.setProperty("--stage-scale", widthScale.toFixed(4));
+    document.documentElement.style.setProperty("--stage-scale", Math.min(0.78, widthScale).toFixed(4));
     document.documentElement.style.setProperty("--hero-scale", heroScale.toFixed(4));
   }
 

@@ -272,21 +272,25 @@ button {
 .hero-section {
   background-image: var(--grad-maroon-hero);
   width: 100%;
+  min-height: calc(100vh - 56px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
   overflow: hidden;
   position: relative;
 }
 
 .hero-stage-wrapper {
   width: 100%;
-  height: calc(1070px * var(--hero-scale));
+  height: calc(1066px * var(--hero-scale));
   position: relative;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .hero-stage {
   position: relative;
   width: 1920px;
-  height: 1070px;
+  height: 1066px;
   left: 50%;
   transform: translateX(-50%) scale(var(--hero-scale));
   transform-origin: top center;
@@ -294,7 +298,7 @@ button {
 
 .hero-copy {
   position: absolute;
-  top: 76px;
+  top: 64px;
   left: 50%;
   transform: translateX(-50%);
   width: 1203px;
@@ -330,8 +334,33 @@ button {
 /* Hanging Photo Rail */
 .hero-rail {
   position: absolute;
-  inset: 0;
+  left: 0;
+  right: 0;
+  top: -56px;
+  bottom: 0;
   pointer-events: none;
+}
+
+.hero-rail::before,
+.hero-rail::after {
+  content: "";
+  position: absolute;
+  top: 394px;
+  width: 1200px;
+  height: 3px;
+  background-color: #b08d57;
+}
+
+.hero-rail::before {
+  right: calc(100% - 1px);
+  transform-origin: right center;
+  transform: rotate(7.02deg);
+}
+
+.hero-rail::after {
+  left: calc(100% - 1px);
+  transform-origin: left center;
+  transform: rotate(-7.02deg);
 }
 
 .hero-rail-wire {
@@ -607,7 +636,7 @@ button {
 .hero-booth {
   position: absolute;
   left: 611px;
-  top: 371px;
+  top: 315px;
   width: 697px;
   display: flex;
   flex-direction: column;
@@ -735,7 +764,7 @@ button {
 .hero-cta-cluster {
   position: absolute;
   left: 699px;
-  top: 707px;
+  top: 651px;
   width: 156px;
   height: 197px;
   z-index: 6;
@@ -884,7 +913,7 @@ button {
   width: 100%;
   height: calc(640px * var(--stage-scale));
   position: relative;
-  overflow: hidden;
+  overflow: visible;
   margin-top: -10px;
 }
 
@@ -895,6 +924,19 @@ button {
   left: 50%;
   transform: translateX(-50%) scale(var(--stage-scale));
   transform-origin: top center;
+}
+
+.occasions-rail-stage::before {
+  content: "";
+  position: absolute;
+  right: calc(100% - 1px);
+  top: 130px;
+  width: 800px;
+  height: 3px;
+  background-color: #b08d57;
+  transform-origin: right center;
+  transform: rotate(4.79deg);
+  pointer-events: none;
 }
 
 .occasion-wire {
