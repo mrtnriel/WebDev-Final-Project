@@ -1,0 +1,14 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="Star">
+<g id="Vector">
+<use xlink:href="#stroke0_0_111" fill="#FEC601"/>
+<mask id="stroke1_0_111" fill="white">
+<use xlink:href="#stroke0_0_111"/>
+</mask>
+<path d="M11 1.375L13.9333 7.425L20.625 8.34167L15.7667 13.0167L16.9583 19.7083L11 16.5917L5.04167 19.7083L6.23333 13.0167L1.375 8.34167L8.06667 7.425L11 1.375Z" stroke-width="2" stroke="#5C0D10" mask="url(#stroke1_0_111)"/>
+</g>
+</g>
+<defs>
+<path id="stroke0_0_111" d="M11 1.375L13.9333 7.425L20.625 8.34167L15.7667 13.0167L16.9583 19.7083L11 16.5917L5.04167 19.7083L6.23333 13.0167L1.375 8.34167L8.06667 7.425L11 1.375Z"/>
+</defs>
+</svg>

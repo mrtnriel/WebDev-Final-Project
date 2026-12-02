@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flicksy — Your Shortcut to Curated Photobooth Bookings</title>
+  <meta
+    name="description"
+    content="Every event deserves a flicksy moment. Browse curated photobooth packages, compare vetted studios, and book with zero upfront charge."
+  />
+
+  <!-- Google Fonts matching Figma typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Gothic+A1:wght@400;600;700&family=Libre+Franklin:wght@400;600;700;800&family=Special+Gothic+Condensed+One&family=Special+Gothic+Expanded+One&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Sticky / Top Navigation Bar -->
+  <header class="site-header" id="top">
+    <nav class="navbar" aria-label="Primary Navigation">
+      <div class="navbar-left">
+        <a href="#top" class="navbar-logo" aria-label="Flicksy Home">
+          <img src="assets/8c15c.svg" alt="Flicksy Photobooth Rentals" width="185" height="53" />
+        </a>
+
+        <button
+          type="button"
+          class="mobile-menu-btn"
+          aria-label="Toggle navigation menu"
+          aria-expanded="false"
+          aria-controls="primary-nav-links"
+        >
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+
+        <ul class="nav-links" id="primary-nav-links">
+          <li><a href="#top" class="nav-link is-active" aria-current="page">Home</a></li>
+          <li><a href="#occasions" class="nav-link">Packages</a></li>
+          <li><a href="#studios" class="nav-link">Studios</a></li>
+          <li><a href="#how-it-works" class="nav-link">Gallery</a></li>
+        </ul>
+      </div>
+
+      <div class="navbar-actions">
+        <button
+          type="button"
+          class="nav-icon-group-btn"
+          id="nav-search-bag-btn"
+          aria-label="Search packages and view saved bookings"
+          title="Search &amp; Saved"
+        >
+          <img src="assets/58890.svg" alt="" width="66" height="20" />
+        </button>
+        <button
+          type="button"
+          class="nav-avatar-btn"
+          id="nav-account-btn"
+          aria-label="Account and Demo Persona Switcher"
+          title="Account / Switch Persona"
+        >
+          <img src="assets/063c1.svg" alt="" width="40" height="40" />
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <!-- =========================================================
+         HERO SECTION
+         ========================================================= -->
+    <section class="hero-section" aria-labelledby="hero-title">
+      <div class="hero-stage-wrapper">
+        <div class="hero-stage">
+          <!-- Hero Headline -->
+          <div class="hero-copy">
+            <p class="hero-eyebrow">YOUR SHORTCUT TO CURATED PHOTOBOOTH BOOKINGS.</p>
+            <h1 class="hero-title" id="hero-title">
+              Every event deserves a <span class="hero-title-accent">flicksy</span> moment.
+            </h1>
+          </div>
+
+          <!-- Hanging Photo Rail -->
+          <div class="hero-rail" aria-hidden="true">
+            <img src="assets/bab54.svg" alt="" class="hero-rail-wire" />
+
+            <!-- Strip Left 1 -->
+            <a href="#occasions" class="hero-strip hero-strip--l1" data-package-price="₱5.5k" tabindex="-1">
+              <img src="assets/d46ca.svg" alt="" class="strip-clip strip-clip--l1" />
+              <div class="strip-photo-wrap strip-photo-wrap--l1">
+                <img src="assets/5daf8.png" alt="Classic photobooth strip sample" class="strip-photo-crop-l1" />
+              </div>
+              <div class="strip-price-tag strip-price-tag--l1">
+                <img src="assets/f99f0.svg" alt="" class="strip-tag-bg" />
+                <span class="strip-tag-text">₱5.5k</span>
+              </div>
+            </a>
+
+            <!-- Strip Left 2 -->
+            <a href="#occasions" class="hero-strip hero-strip--l2" data-package-price="₱8.5k" tabindex="-1">
+              <img src="assets/6024a.svg" alt="" class="strip-clip strip-clip--l2" />
+              <div class="strip-photo-wrap strip-photo-wrap--l2">
+                <img src="assets/f49fb.png" alt="Editorial photobooth strip sample" />
+              </div>
+              <div class="strip-price-tag strip-price-tag--l2">
+                <img src="assets/2776d.svg" alt="" class="strip-tag-bg" />
+                <span class="strip-tag-text">₱8.5k</span>
+              </div>
+            </a>
+
+            <!-- Strip Left 3 -->
+            <a href="#occasions" class="hero-strip hero-strip--l3" data-package-price="₱5.5k" tabindex="-1">
+              <img src="assets/8c0a9.svg" alt="" class="strip-clip strip-clip--l3" />
+              <div class="strip-photo-wrap strip-photo-wrap--l3">
+                <img src="assets/c67a0.png" alt="Vintage monochrome strip sample" class="strip-photo-crop-l3" />
+              </div>
+              <div class="strip-price-tag strip-price-tag--l3">
+                <img src="assets/0d519.svg" alt="" class="strip-tag-bg" />
+                <span class="strip-tag-text">₱5.5k</span>
+              </div>
+            </a>
+
+            <!-- Strip Right 1 -->
+            <a href="#occasions" class="hero-strip hero-strip--r1" data-package-price="₱5.8k" tabindex="-1">
+              <img src="assets/21de7.svg" alt="" class="strip-clip strip-clip--r1" />
+              <div class="strip-photo-wrap strip-photo-wrap--r1">
+                <img src="assets/af27d.png" alt="Red curtain photobooth strip sample" />
+              </div>
+              <div class="strip-price-tag strip-price-tag--r1">
+                <img src="assets/8cf23.svg" alt="" class="strip-tag-bg" />
+                <span class="strip-tag-text">₱5.8k</span>
+              </div>
+            </a>
+
+            <!-- Strip Right 2 -->
+            <a href="#occasions" class="hero-strip hero-strip--r2" data-package-price="₱7.2k" tabindex="-1">
+              <img src="assets/ab72e.svg" alt="" class="strip-clip strip-clip--r2" />
+              <div class="strip-photo-wrap strip-photo-wrap--r2">
+                <img src="assets/14bb3.png" alt="B&amp;W portrait photobooth strip sample" class="strip-photo-crop-r2" />
+              </div>
+              <div class="strip-price-tag strip-price-tag--r2">
+                <img src="assets/0978e.svg" alt="" class="strip-tag-bg" />
+                <span class="strip-tag-text">₱7.2k</span>
+              </div>
+            </a>
+
+            <!-- Strip Right 3 -->
+            <a href="#occasions" class="hero-strip hero-strip--r3" data-package-price="₱9.8k" tabindex="-1">
+              <img src="assets/dd09a.svg" alt="" class="strip-clip strip-clip--r3" />
+              <div class="strip-photo-wrap strip-photo-wrap--r3">
+                <img src="assets/b6e8a.png" alt="Celebration photobooth strip sample" />
+              </div>
+              <div class="strip-price-tag strip-price-tag--r3">
+                <img src="assets/bad2e.svg" alt="" class="strip-tag-bg" />
+                <span class="strip-tag-text">₱9.8k</span>
+              </div>
+            </a>
+          </div>
+
+          <!-- Centerpiece Flicksy Photobooth -->
+          <div class="hero-booth">
+            <div class="booth-top-sign">
+              <img src="assets/5e389.svg" alt="" class="booth-sign-pole" />
+              <div class="booth-sign-board">
+                <img src="assets/d028a.svg" alt="" class="booth-sign-frame" />
+                <img src="assets/638b8.svg" alt="" class="booth-sign-trim booth-sign-trim--top" />
+                <img src="assets/eb09c.svg" alt="" class="booth-sign-trim booth-sign-trim--bottom" />
+                <img src="assets/8097c.svg" alt="" class="booth-sign-rivet rivet-tl" />
+                <img src="assets/8097c.svg" alt="" class="booth-sign-rivet rivet-tc" />
+                <img src="assets/8097c.svg" alt="" class="booth-sign-rivet rivet-tr" />
+                <img src="assets/8097c.svg" alt="" class="booth-sign-rivet rivet-bl" />
+                <img src="assets/8097c.svg" alt="" class="booth-sign-rivet rivet-bc" />
+                <img src="assets/8097c.svg" alt="" class="booth-sign-rivet rivet-br" />
+                <img src="assets/fcf7a.svg" alt="" class="booth-sign-inner" />
+                <span class="booth-sign-wordmark">flicksy.</span>
+              </div>
+            </div>
+
+            <div class="booth-cabinet">
+              <img src="assets/889f7.png" alt="Flicksy vintage enclosed photobooth" class="booth-cabinet-img" />
+            </div>
+
+            <div class="booth-side-strip" aria-hidden="true">
+              <img src="assets/44a54.svg" alt="" class="booth-side-slot" />
+              <div class="booth-side-photo-wrap">
+                <img src="assets/95654.png" alt="" class="booth-side-photo" />
+              </div>
+            </div>
+          </div>
+
+          <!-- CTA · Book Now / See Packages -->
+          <div class="hero-cta-cluster">
+            <a href="#studios" class="book-now-pill">BOOK NOW!</a>
+            <a href="#occasions" class="see-packages-sign" aria-label="Click to see packages">
+              <img src="assets/05419.svg" alt="" class="sign-string" />
+              <img src="assets/21812.svg" alt="" class="sign-pin" />
+              <div class="sign-board">
+                <div class="sign-board-inner">
+                  <img src="assets/1f4c4.svg" alt="" class="sign-eyelet sign-eyelet--left" />
+                  <img src="assets/1f4c4.svg" alt="" class="sign-eyelet sign-eyelet--right" />
+                  <span class="sign-line-1">CLICK TO SEE</span>
+                  <span class="sign-line-2">PACKAGES</span>
+                </div>
+              </div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SECTION 2: WHAT ARE WE CELEBRATING? (PICK YOUR OCCASION)
+         ========================================================= -->
+    <section class="occasions-section" id="occasions" aria-labelledby="occasions-title">
+      <div class="occasions-header">
+        <p class="section-eyebrow">PICK YOUR OCCASION</p>
+        <h2 class="section-title" id="occasions-title">What are we celebrating?</h2>
+        <p class="occasions-subtitle">
+          Choose an occasion to browse photobooth packages curated for your kind of celebration.
+        </p>
+      </div>
+
+      <div class="occasions-rail-wrapper">
+        <div class="occasions-rail-stage">
+          <img src="assets/f7abe.svg" alt="" class="occasion-wire" aria-hidden="true" />
+
+          <!-- Vintage Booth Right -->
+          <div class="occasion-vintage-booth" aria-hidden="true">
+            <img src="assets/38c92.png" alt="" class="occasion-vintage-booth-img" />
+          </div>
+
+          <!-- 6 Hanging Occasion Photostrips -->
+          <!-- 1. Wedding -->
+          <a
+            href="#studios"
+            class="occasion-strip occasion-strip--wedding"
+            data-occasion="Wedding"
+            data-packages="5"
+          >
+            <img src="assets/3f15d.svg" alt="" class="occasion-clip" aria-hidden="true" />
+            <div class="occasion-card occasion-card--maroon">
+              <div class="occasion-photo"><img src="assets/0f8b4.png" alt="Wedding photobooth couple" /></div>
+              <div class="occasion-photo"><img src="assets/34cf8.png" alt="Wedding reception guests" /></div>
+              <div class="occasion-photo"><img src="assets/16fc7.png" alt="Wedding celebration pose" /></div>
+              <div class="occasion-label-band occasion-label-band--maroon">
+                <span>Wedding</span>
+              </div>
+              <p class="occasion-count">5 Packages</p>
+              <img src="assets/31e0e.svg" alt="" class="occasion-divider" aria-hidden="true" />
+              <span class="occasion-view-all occasion-view-all--maroon">View All</span>
+            </div>
+          </a>
+
+          <!-- 2. Debut -->
+          <a
+            href="#studios"
+            class="occasion-strip occasion-strip--debut"
+            data-occasion="Debut"
+            data-packages="6"
+          >
+            <img src="assets/e5a19.svg" alt="" class="occasion-clip" aria-hidden="true" />
+            <div class="occasion-card occasion-card--sage">
+              <div class="occasion-photo"><img src="assets/50754.png" alt="Debut celebration portrait" /></div>
+              <div class="occasion-photo"><img src="assets/5643d.png" alt="Debut party friends" /></div>
+              <div class="occasion-photo"><img src="assets/0170b.png" alt="Debut photobooth moment" /></div>
+              <div class="occasion-label-band occasion-label-band--sage">
+                <span>Debut</span>
+              </div>
+              <p class="occasion-count">6 Packages</p>
+              <img src="assets/31e0e.svg" alt="" class="occasion-divider" aria-hidden="true" />
+              <span class="occasion-view-all occasion-view-all--sage">View All</span>
+            </div>
+          </a>
+
+          <!-- 3. Birthday -->
+          <a
+            href="#studios"
+            class="occasion-strip occasion-strip--birthday"
+            data-occasion="Birthday"
+            data-packages="10"
+          >
+            <img src="assets/3f15d.svg" alt="" class="occasion-clip" aria-hidden="true" />
+            <div class="occasion-card occasion-card--rust">
+              <div class="occasion-photo"><img src="assets/be3a4.png" alt="Birthday party photobooth" /></div>
+              <div class="occasion-photo"><img src="assets/d97e4.png" alt="Birthday celebration props" /></div>
+              <div class="occasion-photo"><img src="assets/09332.png" alt="Birthday friends smiling" /></div>
+              <div class="occasion-label-band occasion-label-band--rust">
+                <span>Birthday</span>
+              </div>
+              <p class="occasion-count">10 Packages</p>
+              <img src="assets/31e0e.svg" alt="" class="occasion-divider" aria-hidden="true" />
+              <span class="occasion-view-all occasion-view-all--rust">View All</span>
+            </div>
+          </a>
+
+          <!-- 4. Corporate -->
+          <a
+            href="#studios"
+            class="occasion-strip occasion-strip--corporate"
+            data-occasion="Corporate"
+            data-packages="9"
+          >
+            <img src="assets/e5a19.svg" alt="" class="occasion-clip" aria-hidden="true" />
+            <div class="occasion-card occasion-card--maroon">
+              <div class="occasion-photo"><img src="assets/25114.png" alt="Corporate event team" /></div>
+              <div class="occasion-photo"><img src="assets/78fd2.png" alt="Corporate gala photobooth" /></div>
+              <div class="occasion-photo"><img src="assets/65838.png" alt="Corporate summit guests" /></div>
+              <div class="occasion-label-band occasion-label-band--maroon">
+                <span>Corporate</span>
+              </div>
+              <p class="occasion-count">9 Packages</p>
+              <img src="assets/31e0e.svg" alt="" class="occasion-divider" aria-hidden="true" />
+              <span class="occasion-view-all occasion-view-all--maroon">View All</span>
+            </div>
+          </a>
+
+          <!-- 5. Graduation -->
+          <a
+            href="#studios"
+            class="occasion-strip occasion-strip--graduation"
+            data-occasion="Graduation"
+            data-packages="3"
+          >
+            <img src="assets/3f15d.svg" alt="" class="occasion-clip" aria-hidden="true" />
+            <div class="occasion-card occasion-card--sage">
+              <div class="occasion-photo"><img src="assets/6af7a.png" alt="Graduation celebration pose" /></div>
+              <div class="occasion-photo"><img src="assets/5172f.png" alt="Graduates with family" /></div>
+              <div class="occasion-photo"><img src="assets/54200.png" alt="Graduation photobooth strip" /></div>
+              <div class="occasion-label-band occasion-label-band--sage">
+                <span class="label-graduation">Graduation</span>
+              </div>
+              <p class="occasion-count">3 Packages</p>
+              <img src="assets/31e0e.svg" alt="" class="occasion-divider" aria-hidden="true" />
+              <span class="occasion-view-all occasion-view-all--sage">View All</span>
+            </div>
+          </a>
+
+          <!-- 6. Others -->
+          <a
+            href="#studios"
+            class="occasion-strip occasion-strip--others"
+            data-occasion="Others"
+            data-packages="14"
+          >
+            <img src="assets/e5a19.svg" alt="" class="occasion-clip" aria-hidden="true" />
+            <div class="occasion-card occasion-card--rust">
+              <div class="occasion-photo occasion-photo--crop-1">
+                <img src="assets/1cd87.png" alt="Custom event photobooth" />
+              </div>
+              <div class="occasion-photo occasion-photo--crop-2">
+                <img src="assets/feedd.png" alt="Pop-up event photobooth" />
+              </div>
+              <div class="occasion-photo"><img src="assets/f6ef9.png" alt="Private party photobooth" /></div>
+              <div class="occasion-label-band occasion-label-band--rust">
+                <span>Others</span>
+              </div>
+              <p class="occasion-count">14 Packages</p>
+              <img src="assets/31e0e.svg" alt="" class="occasion-divider" aria-hidden="true" />
+              <span class="occasion-view-all occasion-view-all--rust">View All</span>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SECTION 3: MEET YOUR PHOTOBOOTH CREW (FEATURED STUDIOS)
+         ========================================================= -->
+    <section class="studios-section" id="studios" aria-labelledby="studios-title">
+      <div class="container">
+        <div class="studios-header-row">
+          <div class="studios-heading-group">
+            <p class="section-eyebrow">FEATURED VENDORS &amp; TOP STUDIOS</p>
+            <h2 class="section-title" id="studios-title">Meet your photobooth crew</h2>
+            <p class="studios-subtitle">
+              Independent studios, unforgettable snapshots. Meet the creatives bringing your best moments to life.
+            </p>
+          </div>
+          <a href="#studios" class="view-all-link" id="view-all-studios-link">
+            <span>View All</span>
+            <img src="assets/c39da.svg" alt="" width="23" height="17" />
+          </a>
+        </div>
+
+        <div class="studios-grid">
+          <!-- Studio Card 1: Photo Booth by PB&J -->
+          <article class="studio-card" data-studio-id="pbj" data-categories="Birthday,Corporate,Debut,Wedding">
+            <div class="studio-card-bg">
+              <img src="assets/d1b79.png" alt="Photo Booth by PB&amp;J vintage booth" class="studio-img-pbj" />
+              <div class="studio-bg-tint"></div>
+            </div>
+            <div class="studio-scrim" aria-hidden="true"></div>
+
+            <div class="studio-card-top">
+              <div class="rating-pill">
+                <img src="assets/57da6.svg" alt="" width="17" height="17" />
+                <span>5.0 (67)</span>
+              </div>
+              <button
+                type="button"
+                class="save-studio-btn"
+                aria-label="Save Photo Booth by PB&amp;J"
+                aria-pressed="false"
+                data-studio="pbj"
+              >
+                <img src="assets/bb8cd.svg" alt="" width="21" height="21" />
+              </button>
+            </div>
+
+            <div class="studio-card-body">
+              <h3 class="studio-name">Photo Booth by PB&amp;J</h3>
+              <div class="studio-tags">
+                <span class="studio-tag">Birthday</span>
+                <span class="studio-tag">Corporate</span>
+                <span class="studio-tag">Debut</span>
+                <span class="studio-tag">Wedding</span>
+              </div>
+              <p class="studio-desc">
+                Vintage-style booths for events, with unlimited sessions, printed matte strips and customizable curtains and frames.
+              </p>
+              <div class="studio-location">
+                <img src="assets/e0323.svg" alt="" width="19" height="19" />
+                <span>Metro Manila</span>
+              </div>
+              <button type="button" class="studio-cta-btn" data-studio-name="Photo Booth by PB&amp;J">
+                View Full Studio
+              </button>
+            </div>
+          </article>
+
+          <!-- Studio Card 2: MVN Photostudio Photobooth -->
+          <article class="studio-card" data-studio-id="mvn" data-categories="Birthday,Corporate,Wedding">
+            <div class="studio-card-bg">
+              <img src="assets/41f77.png" alt="MVN Photostudio Photobooth wooden booth" class="studio-img-mvn" />
+              <div class="studio-bg-tint"></div>
+            </div>
+            <div class="studio-scrim" aria-hidden="true"></div>
+
+            <div class="studio-card-top">
+              <div class="rating-pill">
+                <img src="assets/57da6.svg" alt="" width="17" height="17" />
+                <span>5.0 (49)</span>
+              </div>
+              <button
+                type="button"
+                class="save-studio-btn"
+                aria-label="Save MVN Photostudio Photobooth"
+                aria-pressed="false"
+                data-studio="mvn"
+              >
+                <img src="assets/6ad53.svg" alt="" width="21" height="21" />
+              </button>
+            </div>
+
+            <div class="studio-card-body">
+              <h3 class="studio-name">MVN Photostudio Photobooth</h3>
+              <div class="studio-tags">
+                <span class="studio-tag">Birthday</span>
+                <span class="studio-tag">Corporate</span>
+                <span class="studio-tag">Wedding</span>
+              </div>
+              <p class="studio-desc">
+                Classic, interactive and 360° photobooths for events, with custom print layouts and digital photo galleries to keep every captured moment close.
+              </p>
+              <div class="studio-location">
+                <img src="assets/e0323.svg" alt="" width="19" height="19" />
+                <span>Metro Manila</span>
+              </div>
+              <button type="button" class="studio-cta-btn" data-studio-name="MVN Photostudio Photobooth">
+                View Full Studio
+              </button>
+            </div>
+          </article>
+
+          <!-- Studio Card 3: The Flashbox -->
+          <article class="studio-card" data-studio-id="flashbox" data-categories="Wedding">
+            <div class="studio-card-bg">
+              <img src="assets/71f78.png" alt="The Flashbox retro enclosed photobooth" class="studio-img-flashbox" />
+              <div class="studio-bg-tint"></div>
+            </div>
+            <div class="studio-scrim" aria-hidden="true"></div>
+
+            <div class="studio-card-top">
+              <div class="rating-pill">
+                <img src="assets/57da6.svg" alt="" width="17" height="17" />
+                <span>5.0 (34)</span>
+              </div>
+              <button
+                type="button"
+                class="save-studio-btn"
+                aria-label="Save The Flashbox"
+                aria-pressed="false"
+                data-studio="flashbox"
+              >
+                <img src="assets/6ad53.svg" alt="" width="21" height="21" />
+              </button>
+            </div>
+
+            <div class="studio-card-body">
+              <h3 class="studio-name">The Flashbox</h3>
+              <div class="studio-tags">
+                <span class="studio-tag">Wedding</span>
+              </div>
+              <p class="studio-desc">
+                Open-air and enclosed retro booths with custom photo strips, GIFs, boomerangs and instant digital sharing.
+              </p>
+              <div class="studio-location">
+                <img src="assets/e0323.svg" alt="" width="19" height="19" />
+                <span>Metro Manila</span>
+              </div>
+              <button type="button" class="studio-cta-btn" data-studio-name="The Flashbox">
+                View Full Studio
+              </button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SECTION 4: HOW CLICKSY WORKS FOR CLIENTS
+         ========================================================= -->
+    <section class="steps-section" id="how-it-works" aria-labelledby="steps-title">
+      <div class="container">
+        <div class="steps-header">
+          <p class="steps-eyebrow">HOW CLICKSY WORKS FOR CLIENTS</p>
+          <h2 class="steps-title" id="steps-title">Book your booth in 4 easy steps</h2>
+        </div>
+
+        <div class="steps-board">
+          <article class="step-card step-card--rust">
+            <div class="step-marker">
+              <span class="step-num">01</span>
+              <span class="step-verb">EXPLORE</span>
+            </div>
+            <h3 class="step-heading">Standardized Packages</h3>
+            <p class="step-text">
+              Compare all-inclusive rates, operating hours, and equipment specs across 6 vetted studios.
+            </p>
+          </article>
+
+          <article class="step-card step-card--gold">
+            <div class="step-marker">
+              <span class="step-num">02</span>
+              <span class="step-verb">RESERVE</span>
+            </div>
+            <h3 class="step-heading">Date &amp; Availability</h3>
+            <p class="step-text">
+              Check live studio calendars and send a hold request with zero upfront charge.
+            </p>
+          </article>
+
+          <article class="step-card step-card--sage">
+            <div class="step-marker">
+              <span class="step-num">03</span>
+              <span class="step-verb">ESCROW</span>
+            </div>
+            <h3 class="step-heading">Direct Split Payment</h3>
+            <p class="step-text">
+              Pay the 30% downpayment only after the studio accepts to lock your date securely.
+            </p>
+          </article>
+
+          <article class="step-card step-card--maroon">
+            <div class="step-marker">
+              <span class="step-num">04</span>
+              <span class="step-verb">COORDINATE</span>
+            </div>
+            <h3 class="step-heading">Studio Inbox Chat</h3>
+            <p class="step-text">
+              Coordinate load-in schedule, venue power, and backdrop selection directly with your attendant.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SECTION 5: INTERESTED IN BECOMING A VENDOR?
+         ========================================================= -->
+    <section class="vendor-section" id="vendors" aria-labelledby="vendor-title">
+      <div class="container vendor-layout">
+        <div class="vendor-content">
+          <p class="section-eyebrow">FOR PHOTOBOOTH STUDIOS &amp; VENDORS</p>
+          <h2 class="section-title vendor-title" id="vendor-title">
+            Interested in becoming <span class="text-rust">a vendor?</span>
+          </h2>
+          <p class="vendor-body">
+            Join flicksy and put your studio in front of hosts planning their next celebration. List your packages, manage your calendar, and get booked with the downpayment secured.
+          </p>
+
+          <div class="vendor-pills">
+            <span class="vendor-pill">List your Packages</span>
+            <span class="vendor-pill">Manage your Calendar</span>
+            <span class="vendor-pill">Communicate in the App</span>
+          </div>
+
+          <button type="button" class="vendor-cta-btn" id="become-vendor-btn">
+            Become a Vendor
+          </button>
+        </div>
+
+        <div class="vendor-strips" aria-hidden="true">
+          <div class="swatch-strip swatch-strip--left">
+            <div class="swatch-block swatch-maroon"></div>
+            <div class="swatch-block swatch-sage"></div>
+            <div class="swatch-block swatch-gold"></div>
+            <div class="swatch-block swatch-rust"></div>
+            <img src="assets/dfcb6.png" alt="Flicksy logo" class="swatch-logo" />
+          </div>
+          <div class="swatch-strip swatch-strip--right">
+            <div class="swatch-block swatch-maroon"></div>
+            <div class="swatch-block swatch-sage"></div>
+            <div class="swatch-block swatch-gold"></div>
+            <div class="swatch-block swatch-rust"></div>
+            <img src="assets/dfcb6.png" alt="Flicksy logo" class="swatch-logo" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SECTION 6: STRAIGHT FROM THE BOOTH (REVIEWS)
+         ========================================================= -->
+    <section class="reviews-section" id="reviews" aria-labelledby="reviews-title">
+      <div class="container">
+        <div class="reviews-header">
+          <p class="section-eyebrow text-center">VERIFIED HOST REVIEWS &amp; EXPERIENCES</p>
+          <h2 class="section-title text-center" id="reviews-title">Straight from the booth</h2>
+        </div>
+
+        <div class="reviews-grid">
+          <!-- Review 1 -->
+          <article class="review-card">
+            <div class="review-top">
+              <div class="review-meta-row">
+                <div class="review-stars" aria-label="5 out of 5 stars">
+                  <img src="assets/09a90.svg" alt="" width="22" height="22" />
+                  <img src="assets/09a90.svg" alt="" width="22" height="22" />
+                  <img src="assets/09a90.svg" alt="" width="22" height="22" />
+                  <img src="assets/09a90.svg" alt="" width="22" height="22" />
+                  <img src="assets/c92a0.svg" alt="" width="22" height="22" />
+                </div>
+                <span class="verified-badge">Verified</span>
+              </div>
+              <blockquote class="review-quote">
+                “Flicksy made photobooth booking completely stress-free. The transparent split-payment breakdown gave us total peace of mind, and Lumina was 10/10.”
+              </blockquote>
+            </div>
+            <div class="review-footer">
+              <div class="review-divider"></div>
+              <div class="reviewer-row">
+                <div class="reviewer-avatar" aria-hidden="true">S</div>
+                <div class="reviewer-info">
+                  <p class="reviewer-name">Sarah</p>
+                  <p class="reviewer-event">Wedding Reception at Antonio’s, Tagaytay</p>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Review 2 -->
+          <article class="review-card">
+            <div class="review-top">
+              <div class="review-meta-row">
+                <div class="review-stars" aria-label="5 out of 5 stars">
+                  <img src="assets/09a90.svg" alt="" width="22" height="22" />
+                  <img src="assets/09a90.svg" alt="" width="22" height="22" />
+                  <img src="assets/09a90.svg" alt="" width="22" height="22" />
+                  <img src="assets/09a90.svg" alt="" width="22" height="22" />
+                  <img src="assets/c92a0.svg" alt="" width="22" height="22" />
+                </div>
+                <span class="verified-badge">Verified</span>
+              </div>
+              <blockquote class="review-quote">
+                “Selfie Booth PH was a hit at our corporate event. Guests loved the filters and custom print templates, and instant file sharing made the experience even better.”
+              </blockquote>
+            </div>
+            <div class="review-footer">
+              <div class="review-divider"></div>
+              <div class="reviewer-row">
+                <div class="reviewer-avatar" aria-hidden="true">M</div>
+                <div class="reviewer-info">
+                  <p class="reviewer-name">Marcus Vance</p>
+                  <p class="reviewer-event">Annual Tech Summit · BGC, Taguig</p>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Review 3 -->
+          <article class="review-card">
+            <div class="review-top">
+              <div class="review-meta-row">
+                <div class="review-stars" aria-label="5 out of 5 stars">
+                  <img src="assets/09a90.svg" alt="" width="22" height="22" />
+                  <img src="assets/09a90.svg" alt="" width="22" height="22" />
+                  <img src="assets/09a90.svg" alt="" width="22" height="22" />
+                  <img src="assets/09a90.svg" alt="" width="22" height="22" />
+                  <img src="assets/c92a0.svg" alt="" width="22" height="22" />
+                </div>
+                <span class="verified-badge">Verified</span>
+              </div>
+              <blockquote class="review-quote">
+                “MVN Photostudio Photobooth made my birthday extra special. The 360° booth was a crowd favorite, and the digital gallery let us relive all the fun.”
+              </blockquote>
+            </div>
+            <div class="review-footer">
+              <div class="review-divider"></div>
+              <div class="reviewer-row">
+                <div class="reviewer-avatar" aria-hidden="true">C</div>
+                <div class="reviewer-info">
+                  <p class="reviewer-name">Chloe Laurent</p>
+                  <p class="reviewer-event">21st Birthday Gala · Rockwell, Makati</p>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       FOOTER
+       ========================================================= -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <img src="assets/e7cfb.svg" alt="Flicksy Photobooth Rentals" class="footer-logo" width="300" height="86" />
+          <p class="footer-tagline">YOUR SHORTCUT TO CURATED PHOTOBOOTH BOOKINGS.</p>
+        </div>
+
+        <div class="footer-col">
+          <h3 class="footer-col-title">NAVIGATION</h3>
+          <ul class="footer-links">
+            <li><a href="#top">Home</a></li>
+            <li><a href="#occasions">Browse Packages</a></li>
+            <li><a href="#studios">Studios Directory</a></li>
+            <li><a href="#how-it-works">Gallery</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h3 class="footer-col-title">PLATFORM PORTALS</h3>
+          <ul class="footer-links">
+            <li><a href="#vendors">Vendor Portal (Sellers)</a></li>
+            <li><a href="#admin" data-portal="admin">Platform Admin</a></li>
+            <li><a href="#schema" data-portal="schema">Database Schema (.md)</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h3 class="footer-col-title">HOST PROTECTION</h3>
+          <ul class="footer-links">
+            <li><a href="#bookings" data-portal="bookings">My Active Bookings</a></li>
+            <li><span>Emergency Dispatch: (800) 555-CLIK</span></li>
+            <li><span>COI Liability Check: Insured ($2M)</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <img src="assets/0d264.svg" alt="" class="footer-divider" aria-hidden="true" />
+        <p class="footer-copyright">© 2026 Flicksy Photobooth Rentals Inc. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Interactive Quick-View / Filter / Account Modal -->
+  <div class="flicksy-modal-backdrop" id="flicksy-modal" hidden aria-hidden="true">
+    <div class="flicksy-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button type="button" class="modal-close-btn" id="modal-close-btn" aria-label="Close modal">×</button>
+      <p class="modal-eyebrow" id="modal-eyebrow">FLICKSY</p>
+      <h3 class="modal-title" id="modal-title">Studio Details</h3>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="flicksy-toast" id="flicksy-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/main.js"></script>
+</body>
+</html>
