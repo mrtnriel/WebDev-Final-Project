@@ -57,8 +57,13 @@
      ------------------------------------------------------------------------ */
   function updateStageScale() {
     const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
-    const scale = Math.min(1, viewportWidth / 1920);
-    document.documentElement.style.setProperty("--stage-scale", scale.toFixed(4));
+    const viewportHeight = window.innerHeight || 800;
+    const widthScale = Math.min(0.78, viewportWidth / 1920);
+    const heroHeightScale = Math.max(0.42, (viewportHeight - 64) / 1070);
+    const heroScale = Math.min(widthScale, heroHeightScale);
+
+    document.documentElement.style.setProperty("--stage-scale", widthScale.toFixed(4));
+    document.documentElement.style.setProperty("--hero-scale", heroScale.toFixed(4));
   }
 
   updateStageScale();
