@@ -60,7 +60,7 @@
     const viewportHeight = window.innerHeight || 800;
     const headerHeight = document.querySelector(".site-header")?.offsetHeight || 56;
     const widthScale = Math.min(1, viewportWidth / 1920);
-    const heroHeightScale = Math.max(0.42, (viewportHeight - headerHeight) / 1066);
+    const heroHeightScale = Math.max(0.42, (viewportHeight - headerHeight) / 1114);
     const heroScale = Math.min(widthScale, heroHeightScale);
 
     document.documentElement.style.setProperty("--stage-scale", Math.min(0.78, widthScale).toFixed(4));

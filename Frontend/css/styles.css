@@ -282,7 +282,7 @@ button {
 
 .hero-stage-wrapper {
   width: 100%;
-  height: calc(1066px * var(--hero-scale));
+  height: calc(1114px * var(--hero-scale));
   position: relative;
   overflow: visible;
 }
@@ -290,7 +290,7 @@ button {
 .hero-stage {
   position: relative;
   width: 1920px;
-  height: 1066px;
+  height: 1114px;
   left: 50%;
   transform: translateX(-50%) scale(var(--hero-scale));
   transform-origin: top center;
@@ -386,8 +386,8 @@ button {
 
 /* Strip Left 1 */
 .hero-strip--l1 {
-  left: 98px;
-  top: 394px;
+  left: -55px;
+  top: 386px;
   width: 152px;
   height: 365px;
 }
@@ -426,8 +426,8 @@ button {
 
 /* Strip Left 2 */
 .hero-strip--l2 {
-  left: 268px;
-  top: 420px;
+  left: 188px;
+  top: 410px;
   width: 156px;
   height: 416px;
 }
@@ -463,8 +463,8 @@ button {
 
 /* Strip Left 3 */
 .hero-strip--l3 {
-  left: 477px;
-  top: 438px;
+  left: 432px;
+  top: 434px;
   width: 151px;
   height: 414px;
 }
@@ -503,8 +503,8 @@ button {
 
 /* Strip Right 1 */
 .hero-strip--r1 {
-  left: 1299px;
-  top: 436px;
+  left: 1335px;
+  top: 433px;
   width: 139px;
   height: 384px;
 }
@@ -540,8 +540,8 @@ button {
 
 /* Strip Right 2 */
 .hero-strip--r2 {
-  left: 1494px;
-  top: 422px;
+  left: 1575px;
+  top: 411px;
   width: 152px;
   height: 398px;
 }
@@ -580,8 +580,8 @@ button {
 
 /* Strip Right 3 */
 .hero-strip--r3 {
-  left: 1666px;
-  top: 403px;
+  left: 1820px;
+  top: 386px;
   width: 159px;
   height: 406px;
 }
@@ -980,12 +980,12 @@ button {
   z-index: 10;
 }
 
-.occasion-strip--wedding    { left: 134px;   top: 138px; }
-.occasion-strip--debut      { left: 336px;   top: 144px; }
-.occasion-strip--birthday   { left: 541px;   top: 144px; }
-.occasion-strip--corporate  { left: 743px;   top: 146px; }
-.occasion-strip--graduation { left: 948px;   top: 145px; }
-.occasion-strip--others     { left: 1150px;  top: 141px; }
+.occasion-strip--wedding    { left: 24px;   top: 129px; }
+.occasion-strip--debut      { left: 253px;  top: 140px; }
+.occasion-strip--birthday   { left: 482px;  top: 144px; }
+.occasion-strip--corporate  { left: 711px;  top: 146px; }
+.occasion-strip--graduation { left: 940px;  top: 145px; }
+.occasion-strip--others     { left: 1168px; top: 140px; }
 
 .occasion-clip {
   position: absolute;
