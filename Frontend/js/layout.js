@@ -38,7 +38,7 @@
     const homeHref = onHome ? "#top" : `${base}index.html`;
     const packagesHref = `${base}pages/packages/packages.html`;
     const studiosHref = `${base}pages/studios/studios.html`;
-    const galleryHref = onHome ? "#how-it-works" : `${base}index.html#how-it-works`;
+    const galleryHref = `${base}gallery.html`;
 
     const navItems = [
       { key: "home", label: "Home", href: homeHref },
@@ -132,7 +132,7 @@
     const homeHref = onHome ? "#top" : `${base}index.html`;
     const packagesHref = `${base}pages/packages/packages.html`;
     const studiosHref = `${base}pages/studios/studios.html`;
-    const galleryHref = onHome ? "#how-it-works" : `${base}index.html#how-it-works`;
+    const galleryHref = `${base}gallery.html`;
     const vendorsHref = onHome ? "#vendors" : `${base}index.html#vendors`;
 
     footerEl.innerHTML = `
