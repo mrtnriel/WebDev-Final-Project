@@ -6,7 +6,7 @@
   "use strict";
 
   const CART_STORAGE_KEY = "flicksy_package_cart";
-  const BOOKINGS_STORAGE_KEY = "flicksy_submitted_bookings";
+  const PENDING_CHECKOUT_KEY = "flicksy_pending_checkout";
 
   const PACKAGES = {
     "pbj-og": {
@@ -91,15 +91,22 @@
   function calculateTotals() {
     let addonsTotal = extraHours * HOUR_UNIT_PRICE;
     const selectedAddons = [];
+    const addonItems = [];
 
     if (extraHours > 0) {
-      selectedAddons.push(`+${extraHours} Extra Hour${extraHours > 1 ? "s" : ""}`);
+      const hourLabel = `+${extraHours} Hour${extraHours > 1 ? "s" : ""}`;
+      const hourCost = extraHours * HOUR_UNIT_PRICE;
+      selectedAddons.push(hourLabel);
+      addonItems.push({ label: hourLabel, price: hourCost });
     }
 
     toggleBtns.forEach((btn) => {
       if (btn.classList.contains("is-checked")) {
-        addonsTotal += Number(btn.dataset.addonPrice || 0);
-        selectedAddons.push(btn.dataset.addonName || "Add-on");
+        const price = Number(btn.dataset.addonPrice || 0);
+        const label = btn.dataset.addonName || "Add-on";
+        addonsTotal += price;
+        selectedAddons.push(label);
+        addonItems.push({ label, price });
       }
     });
 
@@ -109,7 +116,7 @@
     if (amountAddonsEl) amountAddonsEl.textContent = formatPeso(addonsTotal);
     if (amountTotalEl) amountTotalEl.textContent = formatPeso(grandTotal);
 
-    return { addonsTotal, grandTotal, selectedAddons };
+    return { addonsTotal, grandTotal, selectedAddons, addonItems };
   }
 
   if (hourMinusBtn) {
@@ -253,13 +260,17 @@
         return;
       }
 
-      const { addonsTotal, grandTotal, selectedAddons } = calculateTotals();
-      const refCode = `FLK-${Math.floor(100000 + Math.random() * 900000)}`;
-      const bookingRecord = {
-        refCode,
+      const { addonsTotal, grandTotal, addonItems } = calculateTotals();
+      const pendingCheckout = {
         packageId: currentPkg.id,
+        packageBadge: currentPkg.badge,
         packageName: currentPkg.name,
         studio: currentPkg.studio,
+        packageImage: currentPkg.image,
+        packagePrice: currentPkg.price,
+        addonItems,
+        addonsTotal,
+        total: grandTotal,
         eventDate: document.getElementById("bk-event-date").value,
         eventTime: document.getElementById("bk-event-time").value,
         eventType: document.getElementById("bk-event-type").value,
@@ -268,36 +279,15 @@
         phone: document.getElementById("bk-phone").value.trim(),
         email: document.getElementById("bk-email").value.trim(),
         requests: (requestsEl?.value || "").trim(),
-        addons: selectedAddons,
-        total: grandTotal,
-        downpayment: grandTotal * 0.3,
-        createdAt: new Date().toISOString(),
       };
 
       try {
-        const existing = JSON.parse(localStorage.getItem(BOOKINGS_STORAGE_KEY) || "[]");
-        existing.push(bookingRecord);
-        localStorage.setItem(BOOKINGS_STORAGE_KEY, JSON.stringify(existing));
+        localStorage.setItem(PENDING_CHECKOUT_KEY, JSON.stringify(pendingCheckout));
       } catch {
         // Ignore storage errors
       }
 
-      openModal({
-        eyebrow: `BOOKING REQUEST SUBMITTED · ${refCode}`,
-        title: "Zero-Upfront Date Hold Confirmed",
-        html: `
-          <p>Thank you, <strong>${bookingRecord.fullName}</strong>! Your booking request for <strong>${bookingRecord.packageName}</strong> has been sent to <strong>${bookingRecord.studio}</strong>.</p>
-          <div class="bk-modal-box">
-            <div class="bk-modal-line"><span>Event</span><strong>${bookingRecord.eventType} · ${bookingRecord.eventDate} (${bookingRecord.eventTime})</strong></div>
-            <div class="bk-modal-line"><span>Venue</span><strong>${bookingRecord.eventVenue}</strong></div>
-            <div class="bk-modal-line"><span>Package Price</span><span>${formatPeso(currentPkg.price)}</span></div>
-            <div class="bk-modal-line"><span>Add-ons (${selectedAddons.length})</span><span>${formatPeso(addonsTotal)}</span></div>
-            <div class="bk-modal-line bk-modal-line--bold"><span>Total Amount</span><span>${formatPeso(grandTotal)}</span></div>
-            <div class="bk-modal-line" style="color:#5c0d10;"><span>30% Downpayment (only after vendor accepts)</span><strong>${formatPeso(bookingRecord.downpayment)}</strong></div>
-          </div>
-          <a href="packages.html" class="modal-action-btn" style="text-align:center;">Back to Packages</a>
-        `,
-      });
+      window.location.href = "checkout.html";
     });
   }
 

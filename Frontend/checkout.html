@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Checkout &amp; Payment — Flicksy Photobooth Rentals</title>
+  <meta
+    name="description"
+    content="Review your Flicksy photobooth booking summary, choose your payment method, and place your order."
+  />
+
+  <!-- Google Fonts matching Figma & Flicksy design system -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Gothic+A1:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Libre+Franklin:wght@400;600;700;800&family=Special+Gothic+Condensed+One&family=Special+Gothic+Expanded+One&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="css/styles.css?v=2" />
+  <link rel="stylesheet" href="css/checkout.css" />
+</head>
+<body class="checkout-page">
+  <!-- Shared Sticky Top Navigation Bar (rendered by js/layout.js) -->
+  <header class="site-header" id="top" data-shared-header data-active-nav="packages"></header>
+
+  <main class="co-main">
+    <div class="co-shell">
+      <div class="co-layout">
+        <!-- Left Card: Booking Summary -->
+        <section class="co-card co-summary-card" aria-labelledby="co-summary-heading">
+          <div class="co-card-header">
+            <h1 class="co-title" id="co-summary-heading">Booking Summary</h1>
+            <p class="co-subtitle">Review your booking details</p>
+          </div>
+
+          <!-- Selected Package -->
+          <div class="co-block">
+            <h2 class="co-block-heading">Selected Package</h2>
+            <div class="co-pkg-row">
+              <div class="co-pkg-thumb">
+                <img src="assets/e31f4.png" alt="PB&amp;J OG MAX photobooth" id="co-pkg-img" />
+              </div>
+              <div class="co-pkg-meta">
+                <span class="co-pkg-badge" id="co-pkg-badge">Birthday / Wedding</span>
+                <p class="co-pkg-name" id="co-pkg-name">PB&amp;J OG MAX</p>
+                <p class="co-pkg-studio" id="co-pkg-studio">Photobooth by PB&amp;J</p>
+                <p class="co-pkg-price" id="co-pkg-price">₱20,000.00</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Add ons -->
+          <div class="co-block">
+            <h2 class="co-block-heading">Add ons</h2>
+            <div class="co-addons-list" id="co-summary-addons">
+              <div class="co-addon-line">
+                <span class="co-addon-label">+3 Hours</span>
+                <span class="co-addon-val">₱6,000.00</span>
+              </div>
+              <div class="co-addon-line">
+                <span class="co-addon-label">Decal</span>
+                <span class="co-addon-val">₱2,000.00</span>
+              </div>
+              <div class="co-addon-line">
+                <span class="co-addon-label">Photo Strip</span>
+                <span class="co-addon-val">₱2,000.00</span>
+              </div>
+            </div>
+          </div>
+
+          <hr class="co-divider" />
+
+          <!-- Customer Information -->
+          <div class="co-block">
+            <h2 class="co-block-heading">Customer Information</h2>
+            <div class="co-info-list">
+              <div class="co-info-row">
+                <span class="co-info-key">Name:</span>
+                <span class="co-info-val" id="co-cust-name">Harvey O. Noma</span>
+              </div>
+              <div class="co-info-row">
+                <span class="co-info-key">Email:</span>
+                <span class="co-info-val" id="co-cust-email">harveynoma0889@gmail.com</span>
+              </div>
+              <div class="co-info-row">
+                <span class="co-info-key">Contact Number:</span>
+                <span class="co-info-val" id="co-cust-phone">09932342382</span>
+              </div>
+            </div>
+          </div>
+
+          <hr class="co-divider" />
+
+          <!-- Event Details -->
+          <div class="co-block">
+            <h2 class="co-block-heading">Event Details</h2>
+            <div class="co-event-grid">
+              <div class="co-event-col">
+                <div class="co-event-row">
+                  <span class="co-event-key">Event Time:</span>
+                  <span class="co-event-val" id="co-event-time">3:00 PM</span>
+                </div>
+                <div class="co-event-row">
+                  <span class="co-event-key">Event Date:</span>
+                  <span class="co-event-val" id="co-event-date">December 24, 2026</span>
+                </div>
+              </div>
+              <div class="co-event-col">
+                <div class="co-event-row">
+                  <span class="co-event-key">Event Type:</span>
+                  <span class="co-event-val" id="co-event-type">Birthday</span>
+                </div>
+                <div class="co-event-row">
+                  <span class="co-event-key">Location / Venue:</span>
+                  <span class="co-event-val" id="co-event-venue">Albina St., Sta. Mesa, Manila</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right Card: Payment -->
+        <aside class="co-card co-payment-card" aria-labelledby="co-payment-heading">
+          <div class="co-payment-top">
+            <div class="co-card-header co-card-header--tight">
+              <h2 class="co-title" id="co-payment-heading">Payment</h2>
+              <p class="co-subtitle">Choose your mode of payment</p>
+            </div>
+
+            <hr class="co-divider" />
+
+            <!-- Amount Breakdown -->
+            <div class="co-amount-block">
+              <h3 class="co-subhead">Amount</h3>
+              <div class="co-amount-row">
+                <span>Package</span>
+                <span id="co-pay-base">₱20,000.00</span>
+              </div>
+              <div class="co-amount-row">
+                <span>Add ons</span>
+                <span id="co-pay-addons-total">₱10,000.00</span>
+              </div>
+              <div class="co-pay-subaddons" id="co-pay-subaddons">
+                <div class="co-subaddon-line">
+                  <span>+3 Hours</span>
+                  <span>₱6,000.00</span>
+                </div>
+                <div class="co-subaddon-line">
+                  <span>Decal</span>
+                  <span>₱2,000.00</span>
+                </div>
+                <div class="co-subaddon-line">
+                  <span>Photo Strip</span>
+                  <span>₱2,000.00</span>
+                </div>
+              </div>
+            </div>
+
+            <hr class="co-divider" />
+
+            <!-- Total Amount Bar -->
+            <div class="co-total-bar">
+              <span>Total Amount</span>
+              <span id="co-pay-total">₱30,000.00</span>
+            </div>
+
+            <div class="co-balance-rows">
+              <div class="co-amount-row">
+                <span>Required Downpayment (20%)</span>
+                <span id="co-pay-downpayment">₱6,000.00</span>
+              </div>
+              <div class="co-amount-row">
+                <span>Remaining Balance</span>
+                <span id="co-pay-remaining">₱24,000.00</span>
+              </div>
+            </div>
+
+            <!-- Payment Method -->
+            <div class="co-method-block">
+              <h3 class="co-subhead">Payment Method</h3>
+
+              <!-- Credit / Debit Card Dropdown (Figma Node 879:2657) -->
+              <div class="co-card-accordion" id="co-card-accordion">
+                <button
+                  type="button"
+                  class="co-method-row co-method-row--accordion"
+                  id="co-card-toggle"
+                  aria-expanded="false"
+                  aria-controls="co-card-panel"
+                >
+                  <span>Credit / Debit Card</span>
+                  <svg class="co-chevron" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path d="M5 7.5L10 12.5L15 7.5" stroke="#1e1c1a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+
+                <div class="co-card-panel" id="co-card-panel" hidden>
+                  <p class="co-card-details-label">Card Details</p>
+
+                  <div class="co-card-fields">
+                    <input
+                      type="text"
+                      id="co-card-number"
+                      class="co-card-input"
+                      placeholder="Card Number"
+                      inputmode="numeric"
+                      maxlength="19"
+                      autocomplete="cc-number"
+                    />
+
+                    <div class="co-card-split">
+                      <input
+                        type="text"
+                        id="co-card-expiry"
+                        class="co-card-input"
+                        placeholder="Expiry date (MM/YY)"
+                        inputmode="numeric"
+                        maxlength="5"
+                        autocomplete="cc-exp"
+                      />
+                      <input
+                        type="text"
+                        id="co-card-cvv"
+                        class="co-card-input"
+                        placeholder="CVV"
+                        inputmode="numeric"
+                        maxlength="4"
+                        autocomplete="cc-csc"
+                      />
+                    </div>
+
+                    <input
+                      type="text"
+                      id="co-card-name"
+                      class="co-card-input"
+                      placeholder="Name of Card"
+                      autocomplete="cc-name"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Gcash Option -->
+              <div class="co-method-row">
+                <span>Gcash</span>
+                <button
+                  type="button"
+                  class="co-radio-circle"
+                  id="co-gcash-radio"
+                  role="radio"
+                  aria-checked="false"
+                  aria-label="Pay with GCash"
+                ></button>
+              </div>
+            </div>
+
+            <!-- Payment Plan Selection -->
+            <div class="co-plan-list" role="radiogroup" aria-label="Payment plan">
+              <div class="co-plan-card" id="co-plan-full-card" data-plan="full">
+                <div class="co-plan-left">
+                  <button
+                    type="button"
+                    class="co-radio-circle"
+                    id="co-plan-full-radio"
+                    role="radio"
+                    aria-checked="false"
+                    aria-label="Full Payment"
+                  ></button>
+                  <div class="co-plan-copy">
+                    <p class="co-plan-title">Full Payment</p>
+                    <p class="co-plan-sub">Pay the entire booking amount upfront</p>
+                  </div>
+                </div>
+                <span class="co-plan-amount" id="co-plan-full-amount">₱30,000.00</span>
+              </div>
+
+              <div class="co-plan-card is-selected" id="co-plan-down-card" data-plan="downpayment">
+                <div class="co-plan-left">
+                  <button
+                    type="button"
+                    class="co-radio-circle is-selected"
+                    id="co-plan-down-radio"
+                    role="radio"
+                    aria-checked="true"
+                    aria-label="Down Payment"
+                  ></button>
+                  <div class="co-plan-copy">
+                    <p class="co-plan-title">Down Payment</p>
+                    <p class="co-plan-sub">Pay 20% of the total booking amount</p>
+                  </div>
+                </div>
+                <span class="co-plan-amount" id="co-plan-down-amount">₱6,000.00</span>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" class="co-place-order-btn" id="co-place-order-btn">
+            Place Order
+          </button>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <!-- Shared Flicksy Footer (rendered by js/layout.js) -->
+  <footer class="site-footer" data-shared-footer data-active-nav="packages"></footer>
+
+  <!-- Interactive Order Confirmation / Cart / Account Modal -->
+  <div class="flicksy-modal-backdrop" id="flicksy-modal" hidden aria-hidden="true">
+    <div class="flicksy-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button type="button" class="modal-close-btn" id="modal-close-btn" aria-label="Close modal">×</button>
+      <p class="modal-eyebrow" id="modal-eyebrow">FLICKSY</p>
+      <h3 class="modal-title" id="modal-title">Order Confirmed</h3>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="flicksy-toast" id="flicksy-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/layout.js"></script>
+  <script src="js/checkout.js"></script>
+</body>
+</html>
