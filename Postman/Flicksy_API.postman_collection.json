@@ -2,7 +2,7 @@
   "info": {
     "name": "Flicksy Photobooth Marketplace API",
     "_postman_id": "flicksy-collection-id",
-    "description": "Comprehensive Postman test collection for Flicksy Flask REST API on Neon PostgreSQL.",
+    "description": "Complete 73-endpoint Postman test collection for the Flicksy Flask REST API on Neon PostgreSQL & Cloudinary.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -25,6 +25,9 @@
           "name": "Register User",
           "request": {
             "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
             "url": "{{base_url}}/auth/register",
             "body": {
               "mode": "raw",
@@ -36,6 +39,9 @@
           "name": "Login as Client",
           "request": {
             "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
             "url": "{{base_url}}/auth/login",
             "body": {
               "mode": "raw",
@@ -59,13 +65,16 @@
           ]
         },
         {
-          "name": "Login as Vendor",
+          "name": "Login as Vendor (PB&J)",
           "request": {
             "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
             "url": "{{base_url}}/auth/login",
             "body": {
               "mode": "raw",
-              "raw": "{\"email\":\"lumina@flicksy.com\",\"password\":\"password123\"}"
+              "raw": "{\"email\":\"pbj@flicksy.com\",\"password\":\"password123\"}"
             }
           },
           "event": [
@@ -88,6 +97,9 @@
           "name": "Login as Admin",
           "request": {
             "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
             "url": "{{base_url}}/auth/login",
             "body": {
               "mode": "raw",
@@ -114,10 +126,13 @@
           "name": "Switch Demo Persona",
           "request": {
             "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
             "url": "{{base_url}}/auth/switch-demo",
             "body": {
               "mode": "raw",
-              "raw": "{\"persona\":\"lumina\"}"
+              "raw": "{\"persona\":\"pbj\"}"
             }
           },
           "event": [
@@ -143,18 +158,34 @@
           "name": "Get Current Profile (Me)",
           "request": {
             "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{client_token}}" }
+            ],
             "url": "{{base_url}}/auth/me"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{client_token}}" }
+            ],
+            "url": "{{base_url}}/auth/logout"
           }
         }
       ]
     },
     {
-      "name": "3. User Profile Management",
+      "name": "3. User Profile & Saved Studios",
       "item": [
         {
           "name": "Get Profile",
           "request": {
             "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{client_token}}" }
+            ],
             "url": "{{base_url}}/users/profile"
           }
         },
@@ -162,10 +193,14 @@
           "name": "Update Profile",
           "request": {
             "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{client_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
             "url": "{{base_url}}/users/profile",
             "body": {
               "mode": "raw",
-              "raw": "{\"full_name\":\"Updated Name\"}"
+              "raw": "{\"full_name\":\"Sarah Jenkins\",\"phone\":\"09171234567\"}"
             }
           }
         },
@@ -173,10 +208,14 @@
           "name": "Change Password",
           "request": {
             "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{client_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
             "url": "{{base_url}}/users/change-password",
             "body": {
               "mode": "raw",
-              "raw": "{\"old_password\":\"password123\",\"new_password\":\"newpass456\"}"
+              "raw": "{\"current_password\":\"password123\",\"new_password\":\"newpass456\"}"
             }
           }
         },
@@ -184,7 +223,45 @@
           "name": "Soft Delete Account",
           "request": {
             "method": "DELETE",
-            "url": "{{base_url}}/users/account"
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{client_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/users/account",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"password\":\"password123\"}"
+            }
+          }
+        },
+        {
+          "name": "List Saved Studios (Favorites)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{client_token}}" }
+            ],
+            "url": "{{base_url}}/users/favorites"
+          }
+        },
+        {
+          "name": "Save Studio to Favorites",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{client_token}}" }
+            ],
+            "url": "{{base_url}}/users/favorites/{{current_studio_id}}"
+          }
+        },
+        {
+          "name": "Remove Studio from Favorites",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{client_token}}" }
+            ],
+            "url": "{{base_url}}/users/favorites/{{current_studio_id}}"
           }
         }
       ]
@@ -231,7 +308,7 @@
           "name": "Get Package Details & Quote",
           "request": {
             "method": "GET",
-            "url": "{{base_url}}/marketplace/packages/1"
+            "url": "{{base_url}}/marketplace/packages/{{current_package_id}}"
           }
         },
         {
@@ -250,6 +327,9 @@
           "name": "Get Studio Settings",
           "request": {
             "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{vendor_token}}" }
+            ],
             "url": "{{base_url}}/vendor/studio"
           }
         },
@@ -257,41 +337,226 @@
           "name": "Update Studio Settings",
           "request": {
             "method": "PUT",
-            "url": "{{base_url}}/vendor/studio"
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{vendor_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/vendor/studio",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"location\":\"Makati City\",\"travel_fee\":500,\"max_bookings_per_day\":2}"
+            }
           }
         },
         {
-          "name": "List Packages",
+          "name": "Get Vendor Availability",
           "request": {
             "method": "GET",
-            "url": "{{base_url}}/vendor/packages"
-          }
-        },
-        {
-          "name": "List Addons",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/vendor/addons"
-          }
-        },
-        {
-          "name": "List Templates",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/vendor/templates"
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{vendor_token}}" }
+            ],
+            "url": "{{base_url}}/vendor/availability?year=2026&month=12"
           }
         },
         {
           "name": "Toggle Manual Calendar Blackout",
           "request": {
             "method": "POST",
-            "url": "{{base_url}}/vendor/availability/toggle-block"
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{vendor_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/vendor/availability/toggle-block",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"event_date\":\"2026-12-28\",\"notes\":\"Studio maintenance\"}"
+            }
+          }
+        },
+        {
+          "name": "List Packages",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{vendor_token}}" }
+            ],
+            "url": "{{base_url}}/vendor/packages"
+          }
+        },
+        {
+          "name": "Create Package",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{vendor_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/vendor/packages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Holiday Glam Booth\",\"price\":12500,\"duration_hours\":3,\"description\":\"3-hour DSLR booth with unlimited prints.\",\"inclusions\":[\"Unlimited 2x6 strips\",\"Custom layout\",\"Live attendant\"]}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "if (res.data && res.data.package_id) {",
+                  "    pm.environment.set(\"current_package_id\", res.data.package_id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Package",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{vendor_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/vendor/packages/{{current_package_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"price\":13000,\"duration_hours\":4}"
+            }
+          }
+        },
+        {
+          "name": "Delete Package",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{vendor_token}}" }
+            ],
+            "url": "{{base_url}}/vendor/packages/{{current_package_id}}"
+          }
+        },
+        {
+          "name": "List Addons",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{vendor_token}}" }
+            ],
+            "url": "{{base_url}}/vendor/addons"
+          }
+        },
+        {
+          "name": "Create Addon",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{vendor_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/vendor/addons",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Extra Operating Hour\",\"price\":2500,\"description\":\"Extend booth service by 1 hour.\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "if (res.data && res.data.addon_id) {",
+                  "    pm.environment.set(\"current_addon_id\", res.data.addon_id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Addon",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{vendor_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/vendor/addons/{{current_addon_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"price\":2800}"
+            }
+          }
+        },
+        {
+          "name": "Delete Addon",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{vendor_token}}" }
+            ],
+            "url": "{{base_url}}/vendor/addons/{{current_addon_id}}"
+          }
+        },
+        {
+          "name": "List Templates",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{vendor_token}}" }
+            ],
+            "url": "{{base_url}}/vendor/templates"
+          }
+        },
+        {
+          "name": "Create Photostrip Template",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{vendor_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/vendor/templates",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Classic Editorial 2x6\",\"layout_type\":\"2x6\",\"preview_image_url\":\"https://res.cloudinary.com/demo/image/upload/sample.jpg\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "if (res.data && res.data.template_id) {",
+                  "    pm.environment.set(\"current_template_id\", res.data.template_id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Photostrip Template",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{vendor_token}}" }
+            ],
+            "url": "{{base_url}}/vendor/templates/{{current_template_id}}"
           }
         },
         {
           "name": "Get KYC Verification History",
           "request": {
             "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{vendor_token}}" }
+            ],
             "url": "{{base_url}}/vendor/verification"
           }
         },
@@ -299,7 +564,15 @@
           "name": "Submit KYC Application",
           "request": {
             "method": "POST",
-            "url": "{{base_url}}/vendor/verification"
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{vendor_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/vendor/verification",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"business_name\":\"Photo Booth by PB&J Corp.\",\"business_info\":\"DTI & Mayor's Permit 2026\",\"documents\":[]}"
+            }
           }
         }
       ]
@@ -311,13 +584,38 @@
           "name": "Create Booking Request (Zero Upfront)",
           "request": {
             "method": "POST",
-            "url": "{{base_url}}/bookings"
-          }
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{client_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"studio_id\":1,\"package_id\":1,\"event_date\":\"2026-12-29\",\"event_time\":\"18:00\",\"event_location\":\"Shangri-La The Fort, BGC\",\"event_type\":\"Wedding\",\"special_requests\":\"Near ballroom entrance\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "if (res.data && res.data.booking_id) {",
+                  "    pm.environment.set(\"current_booking_id\", res.data.booking_id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
         },
         {
           "name": "List User Bookings",
           "request": {
             "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{client_token}}" }
+            ],
             "url": "{{base_url}}/bookings"
           }
         },
@@ -325,6 +623,9 @@
           "name": "Get Booking Details",
           "request": {
             "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{client_token}}" }
+            ],
             "url": "{{base_url}}/bookings/{{current_booking_id}}"
           }
         },
@@ -332,6 +633,9 @@
           "name": "Vendor Accept Booking",
           "request": {
             "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{vendor_token}}" }
+            ],
             "url": "{{base_url}}/bookings/{{current_booking_id}}/accept"
           }
         },
@@ -339,21 +643,45 @@
           "name": "Vendor Decline Booking",
           "request": {
             "method": "PATCH",
-            "url": "{{base_url}}/bookings/{{current_booking_id}}/decline"
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{vendor_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/bookings/{{current_booking_id}}/decline",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reason\":\"Unavailable on selected date\"}"
+            }
           }
         },
         {
           "name": "Vendor Advance Order Stage",
           "request": {
             "method": "PATCH",
-            "url": "{{base_url}}/bookings/{{current_booking_id}}/tracker"
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{vendor_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/bookings/{{current_booking_id}}/tracker",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"next_stage\":\"dispatched\"}"
+            }
           }
         },
         {
           "name": "Cancel Booking",
           "request": {
             "method": "PATCH",
-            "url": "{{base_url}}/bookings/{{current_booking_id}}/cancel"
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{client_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/bookings/{{current_booking_id}}/cancel",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reason\":\"Event rescheduled\"}"
+            }
           }
         }
       ]
@@ -365,13 +693,24 @@
           "name": "Pay 30% Downpayment (Direct Split)",
           "request": {
             "method": "POST",
-            "url": "{{base_url}}/payments/downpayment"
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{client_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/payments/downpayment",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"booking_id\":{{current_booking_id}},\"payment_method\":\"gcash\"}"
+            }
           }
         },
         {
           "name": "Get Payment History",
           "request": {
             "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{client_token}}" }
+            ],
             "url": "{{base_url}}/payments/history"
           }
         },
@@ -379,6 +718,9 @@
           "name": "Get Settlement Receipt",
           "request": {
             "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{client_token}}" }
+            ],
             "url": "{{base_url}}/payments/receipt/{{current_booking_id}}"
           }
         }
@@ -391,6 +733,9 @@
           "name": "List Conversations",
           "request": {
             "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{client_token}}" }
+            ],
             "url": "{{base_url}}/conversations"
           }
         },
@@ -398,13 +743,24 @@
           "name": "Create / Get Conversation",
           "request": {
             "method": "POST",
-            "url": "{{base_url}}/conversations"
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{client_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/conversations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"studio_id\":{{current_studio_id}}}"
+            }
           }
         },
         {
           "name": "Get Messages in Conversation",
           "request": {
             "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{client_token}}" }
+            ],
             "url": "{{base_url}}/conversations/1/messages"
           }
         },
@@ -412,7 +768,15 @@
           "name": "Send Message",
           "request": {
             "method": "POST",
-            "url": "{{base_url}}/conversations/1/messages"
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{client_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/conversations/1/messages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"body\":\"Hi! Is your classic booth available for our reception?\"}"
+            }
           }
         }
       ]
@@ -424,6 +788,9 @@
           "name": "Get Notifications Feed",
           "request": {
             "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{client_token}}" }
+            ],
             "url": "{{base_url}}/notifications"
           }
         },
@@ -431,6 +798,9 @@
           "name": "Mark Notification as Read",
           "request": {
             "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{client_token}}" }
+            ],
             "url": "{{base_url}}/notifications/1/read"
           }
         },
@@ -438,6 +808,9 @@
           "name": "Mark All Notifications as Read",
           "request": {
             "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{client_token}}" }
+            ],
             "url": "{{base_url}}/notifications/mark-all-read"
           }
         }
@@ -447,17 +820,69 @@
       "name": "10. Verified Reviews",
       "item": [
         {
+          "name": "Get Studio Reviews",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/reviews/studio/{{current_studio_id}}"
+          }
+        },
+        {
           "name": "Submit Review",
           "request": {
             "method": "POST",
-            "url": "{{base_url}}/reviews"
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{client_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/reviews",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"booking_id\":{{current_booking_id}},\"rating\":5,\"comment\":\"Crisp prints and super friendly attendants!\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "if (res.data && res.data.review_id) {",
+                  "    pm.environment.set(\"current_review_id\", res.data.review_id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit Existing Review",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{client_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/reviews/{{current_review_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"rating\":5,\"comment\":\"Updated review: best photobooth team in Metro Manila!\"}"
+            }
           }
         },
         {
           "name": "Vendor Reply to Review",
           "request": {
             "method": "POST",
-            "url": "{{base_url}}/reviews/reply"
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{vendor_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/reviews/{{current_review_id}}/reply",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reply\":\"Thank you so much for having us at your celebration!\"}"
+            }
           }
         }
       ]
@@ -469,13 +894,24 @@
           "name": "Submit Moderation Report",
           "request": {
             "method": "POST",
-            "url": "{{base_url}}/admin/reports/submit"
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{client_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/admin/reports/submit",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"target_type\":\"studio\",\"target_id\":1,\"reason\":\"Listing pricing mismatch\",\"evidence_url\":\"\"}"
+            }
           }
         },
         {
           "name": "Admin KPI Dashboard",
           "request": {
             "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
             "url": "{{base_url}}/admin/analytics/kpis"
           }
         },
@@ -483,6 +919,9 @@
           "name": "Admin KYC Verification Queue",
           "request": {
             "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
             "url": "{{base_url}}/admin/verifications"
           }
         },
@@ -490,13 +929,24 @@
           "name": "Admin Review KYC Application",
           "request": {
             "method": "PATCH",
-            "url": "{{base_url}}/admin/verifications/1"
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/admin/verifications/1",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"approved\",\"admin_remarks\":\"Verified DTI & COI documents.\"}"
+            }
           }
         },
         {
           "name": "Admin List Users",
           "request": {
             "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
             "url": "{{base_url}}/admin/users"
           }
         },
@@ -504,13 +954,24 @@
           "name": "Admin Update User Status",
           "request": {
             "method": "PATCH",
-            "url": "{{base_url}}/admin/users/1/status"
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/admin/users/1/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"active\"}"
+            }
           }
         },
         {
           "name": "Admin Moderation Queue",
           "request": {
             "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
             "url": "{{base_url}}/admin/moderation-reports"
           }
         },
@@ -518,7 +979,69 @@
           "name": "Admin Resolve Moderation Report",
           "request": {
             "method": "PATCH",
-            "url": "{{base_url}}/admin/moderation-reports/1"
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/admin/moderation-reports/1",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"resolved\"}"
+            }
+          }
+        },
+        {
+          "name": "Admin List All Categories",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "url": "{{base_url}}/admin/categories"
+          }
+        },
+        {
+          "name": "Admin Create Category",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/admin/categories",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Brand Activations\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "if (res.data && res.data.category_id) {",
+                  "    pm.environment.set(\"current_category_id\", res.data.category_id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin Update Category",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/admin/categories/{{current_category_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"is_active\":true}"
+            }
           }
         }
       ]
@@ -530,14 +1053,78 @@
           "name": "Upload Single Image",
           "request": {
             "method": "POST",
-            "url": "{{base_url}}/uploads/image"
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{vendor_token}}" }
+            ],
+            "url": "{{base_url}}/uploads/image",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "" }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "if (res.data && res.data.public_id) {",
+                  "    pm.environment.set(\"last_uploaded_public_id\", res.data.public_id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Upload Studio Portfolio Photos",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{vendor_token}}" }
+            ],
+            "url": "{{base_url}}/uploads/portfolio",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "files", "type": "file", "src": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Upload KYC Document (PDF/Image)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{vendor_token}}" }
+            ],
+            "url": "{{base_url}}/uploads/document",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "" },
+                { "key": "document_type", "type": "text", "value": "business_permit_or_coi" }
+              ]
+            }
           }
         },
         {
           "name": "Delete Image from Cloudinary",
           "request": {
             "method": "DELETE",
-            "url": "{{base_url}}/uploads/image"
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{vendor_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/uploads/image",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"public_id\":\"{{last_uploaded_public_id}}\"}"
+            }
           }
         }
       ]
