@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="../../assets/favicon.png" />
+  <link rel="apple-touch-icon" href="../../assets/favicon.png" />
+  <title>Messages — Flicksy Photobooth Rentals</title>
+  <meta name="description" content="Chat directly with photobooth studio staff about your strip designs, setup logistics, and event schedule." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Gothic+A1:wght@400;500;600;700;800&family=Libre+Franklin:wght@400;600;700;800;900&family=Special+Gothic+Condensed+One&family=Special+Gothic+Expanded+One&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="../../css/styles.css?v=2" />
+  <link rel="stylesheet" href="../../css/client/client.css" />
+</head>
+<body class="client-page">
+  <header class="site-header" id="top" data-shared-header data-base-path="../../" data-active-nav="client"></header>
+
+  <main class="cp-main">
+    <div class="cp-container">
+      <section class="cp-heading">
+        <h1 class="cp-title">Messages</h1>
+        <p class="cp-subtitle">Communicate with studio’s staff</p>
+      </section>
+
+      <section class="cp-messages-shell" aria-label="Studio messaging workspace">
+        <!-- Left Column: Studio Inbox -->
+        <aside class="cp-inbox-col" aria-label="Conversations">
+          <div class="cp-inbox-head">
+            <h2>All chats</h2>
+            <span class="cp-unread-pill" id="cm-unread-badge">0 unread</span>
+          </div>
+
+          <div class="cp-inbox-controls">
+            <input
+              type="search"
+              id="cm-search"
+              class="cp-search-input"
+              placeholder="Search conversations"
+              aria-label="Search conversations"
+            />
+            <div class="cp-filter-pills" role="tablist" aria-label="Filter conversations">
+              <button type="button" class="cp-filter-pill is-active" data-filter="all" role="tab" aria-selected="true">All</button>
+              <button type="button" class="cp-filter-pill" data-filter="unread" id="cm-unread-tab" role="tab" aria-selected="false">Unread (0)</button>
+            </div>
+          </div>
+
+          <div class="cp-thread-list" id="cm-thread-list" aria-live="polite">
+            <div class="flicksy-loading-state" style="padding:20px;border:none;background:transparent;">
+              <div class="flicksy-loading-spinner" aria-hidden="true"></div>
+              <p>Loading chats...</p>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Center Column: Active Chat Workspace -->
+        <div class="cp-chat-col">
+          <header class="cp-chat-header" id="cm-chat-header">
+            <div class="cp-avatar-circle" id="cm-active-avatar">F</div>
+            <div>
+              <h2 class="cp-chat-header__name" id="cm-active-name">Select a conversation</h2>
+              <p class="cp-chat-header__sub" id="cm-active-sub">Choose a studio thread from the left to read or reply</p>
+            </div>
+          </header>
+
+          <div class="cp-chat-history" id="cm-chat-history" aria-live="polite">
+            <p style="margin:auto;color:#6b6b6b;font-size:15px;text-align:center;">
+              Select a conversation to view your messages.
+            </p>
+          </div>
+
+          <form class="cp-composer" id="cm-composer-form">
+            <textarea
+              id="cm-composer-input"
+              class="cp-composer-input"
+              placeholder="Write a message..."
+              rows="2"
+              disabled
+            ></textarea>
+            <div class="cp-composer-actions">
+              <div>
+                <input type="file" id="cm-file-input" accept="image/*" hidden />
+                <button type="button" class="cp-attach-btn" id="cm-attach-btn" disabled>
+                  <span>＋</span>
+                  <span id="cm-attach-label">Attach file</span>
+                </button>
+              </div>
+              <button type="submit" class="cp-send-btn" id="cm-send-btn" disabled>Send</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Right Column: About the Booking -->
+        <aside class="cp-booking-side" aria-label="About the Booking">
+          <div class="cp-booking-side__head">About the Booking</div>
+          <div class="cp-booking-side__body" id="cm-booking-side-body">
+            <p style="color:#6b6b6b;font-size:14px;margin:0;">
+              Select a studio conversation to see your related booking summary and shared files.
+            </p>
+          </div>
+        </aside>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer" data-shared-footer data-base-path="../../" data-active-nav="client"></footer>
+
+  <div class="flicksy-toast" id="flicksy-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="../../js/api.js"></script>
+  <script src="../../js/layout.js"></script>
+  <script src="../../js/client/messages.js"></script>
+</body>
+</html>

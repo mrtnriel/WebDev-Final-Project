@@ -184,7 +184,7 @@
         <div class="footer-col">
           <h3 class="footer-col-title">HOST PROTECTION</h3>
           <ul class="footer-links">
-            <li><a href="#bookings" data-portal="bookings">My Active Bookings</a></li>
+            <li><a href="${base}pages/client/bookings.html">My Active Bookings</a></li>
             <li><span>Emergency Dispatch: (800) 555-FLIK</span></li>
             <li><span>COI Liability Check: Insured (₱10M)</span></li>
           </ul>
@@ -271,19 +271,37 @@
       return;
     }
 
+    if (action === "bookings") {
+      window.location.href = `${base}pages/client/bookings.html`;
+      return;
+    }
+
+    if (action === "messages") {
+      window.location.href = `${base}pages/client/messages.html`;
+      return;
+    }
+
     if (action === "saved") {
-      window.location.href = `${base}pages/studios/studios.html`;
+      window.location.href = `${base}pages/client/saved.html`;
+      return;
+    }
+
+    if (action === "payments") {
+      window.location.href = `${base}pages/client/payments.html`;
       return;
     }
 
     if (action === "settings") {
-      window.location.href = `${base}pages/auth/login.html`;
+      window.location.href = `${base}pages/client/settings.html`;
       return;
     }
 
     if (action === "signout") {
       if (api) await api.logout();
       updateAccountIndicator();
+      if (window.location.pathname.includes("/pages/client/")) {
+        window.location.href = `${base}pages/auth/login.html`;
+      }
       return;
     }
 

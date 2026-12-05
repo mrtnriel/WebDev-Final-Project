@@ -1,0 +1,1738 @@
+/* ==========================================================================
+   Flicksy — Client Portal (My Bookings, Detail, Messages, Saved, Payments, Settings)
+   Matches Figma Section 1012:8227 ("Profile")
+   ========================================================================== */
+
+.client-page {
+  background: #fafafa;
+  color: #1e1c1a;
+  font-family: "Gothic A1", "Libre Franklin", -apple-system, BlinkMacSystemFont, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.client-page [hidden] {
+  display: none !important;
+}
+
+.cp-main {
+  flex: 1 0 auto;
+  background: #fafafa;
+  padding: clamp(48px, 6vw, 96px) clamp(20px, 6vw, 140px) clamp(64px, 7vw, 110px);
+}
+
+.cp-container {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+
+/* --------------------------------------------------------------------------
+   Headings & Common Controls
+   -------------------------------------------------------------------------- */
+.cp-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cp-title {
+  margin: 0;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 800;
+  font-size: clamp(36px, 4.2vw, 58px);
+  line-height: 1.1;
+  color: #5c0d10;
+  letter-spacing: -0.02em;
+}
+
+.cp-subtitle {
+  margin: 0;
+  font-family: "Gothic A1", sans-serif;
+  font-weight: 700;
+  font-size: clamp(16px, 1.4vw, 20px);
+  line-height: 1.4;
+  color: #000000;
+}
+
+.cp-card {
+  background: #ffffff;
+  border: 1px solid #9ba1a6;
+  border-radius: 20px;
+  padding: 28px 30px;
+}
+
+.cp-divider {
+  width: 100%;
+  height: 1px;
+  background: #e6e6e6;
+  border: 0;
+  margin: 0;
+}
+
+.cp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 45px;
+  padding: 10px 26px;
+  border-radius: 15px;
+  border: 1px solid transparent;
+  font-family: "Gothic A1", sans-serif;
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease, opacity 0.16s ease;
+  white-space: nowrap;
+}
+
+.cp-btn:active {
+  transform: translateY(1px);
+}
+
+.cp-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cp-btn--primary {
+  background: #851d21;
+  color: #ffffff;
+}
+
+.cp-btn--primary:hover:not(:disabled) {
+  background: #5c0d10;
+}
+
+.cp-btn--pill {
+  border-radius: 20px;
+}
+
+.cp-btn--outline {
+  background: #ffffff;
+  border-color: #851d21;
+  color: #851d21;
+}
+
+.cp-btn--outline:hover:not(:disabled) {
+  background: #fff6f3;
+}
+
+.cp-btn--ghost {
+  background: transparent;
+  color: #1f1f1f;
+  font-weight: 500;
+  padding: 10px 14px;
+}
+
+.cp-btn--ghost:hover:not(:disabled) {
+  color: #5c0d10;
+}
+
+.cp-btn--full {
+  width: 100%;
+}
+
+.cp-empty-card {
+  background: #ffffff;
+  border: 1px dashed #c8cdd1;
+  border-radius: 20px;
+  padding: 42px 28px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.cp-empty-card h3 {
+  margin: 0;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 22px;
+  color: #5c0d10;
+}
+
+.cp-empty-card p {
+  margin: 0;
+  max-width: 460px;
+  font-size: 15px;
+  color: #4a4e52;
+  line-height: 1.5;
+}
+
+/* ==========================================================================
+   01 · MY BOOKINGS (bookings.html)
+   ========================================================================== */
+.cp-bookings-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.95fr) minmax(300px, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.cp-bookings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.cp-booking-card {
+  background: #ffffff;
+  border: 1px solid #9ba1a6;
+  border-radius: 20px;
+  padding: 28px 30px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 248px;
+  gap: 26px;
+  align-items: center;
+}
+
+.cp-booking-card__body {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  min-width: 0;
+}
+
+.cp-booking-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.cp-status-eyebrow {
+  margin: 0 0 12px;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #aa390d;
+}
+
+.cp-status-eyebrow--green {
+  color: #45533f;
+}
+
+.cp-status-eyebrow--muted {
+  color: #6b6b6b;
+}
+
+.cp-booking-card__title {
+  margin: 0 0 4px;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 22px;
+  color: #1f1f1f;
+  line-height: 1.25;
+}
+
+.cp-booking-card__meta {
+  margin: 0;
+  font-family: "Gothic A1", sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+  color: #1e1c1a;
+}
+
+.cp-booking-card__date {
+  text-align: right;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #1f1f1f;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.cp-booking-card__date span {
+  display: block;
+}
+
+.cp-booking-card__countdown {
+  color: #5c5c5c;
+}
+
+.cp-booking-card__bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.cp-booking-card__price {
+  margin: 0;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 22px;
+  color: #5c0d10;
+}
+
+.cp-booking-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cp-booking-card__thumb {
+  width: 248px;
+  height: 150px;
+  border-radius: 20px;
+  border: 2px solid #5c0d10;
+  overflow: hidden;
+  background: #f0ebe3;
+  flex-shrink: 0;
+}
+
+.cp-booking-card__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cp-bookings-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.cp-review-card {
+  background: #ffffff;
+  border: 1px solid #9ba1a6;
+  border-radius: 20px;
+  padding: 26px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cp-review-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cp-review-card__date {
+  font-size: 12px;
+  color: #888888;
+}
+
+.cp-review-card__title {
+  margin: 0 0 4px;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 20px;
+  color: #1f1f1f;
+}
+
+.cp-review-card__sub {
+  margin: 0;
+  font-size: 13px;
+  color: #1f1f1f;
+}
+
+.cp-plan-new-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 64px;
+  padding: 16px 24px;
+  border-radius: 10px;
+  border: 1.5px dashed #851d21;
+  background: transparent;
+  color: #851d21;
+  font-family: "Gothic A1", sans-serif;
+  font-weight: 700;
+  font-size: 19px;
+  text-decoration: none;
+  transition: background-color 0.16s ease;
+}
+
+.cp-plan-new-btn:hover {
+  background: #fff6f3;
+}
+
+/* ==========================================================================
+   02 · BOOKING DETAIL (booking-detail.html)
+   ========================================================================== */
+.cp-back-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.cp-progress-card {
+  background: #ffffff;
+  border: 1px solid #e6e6e6;
+  border-radius: 20px;
+  padding: 34px 36px 30px;
+}
+
+.cp-stepper {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.cp-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  z-index: 1;
+}
+
+.cp-step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 32px;
+  left: calc(50% + 36px);
+  width: calc(100% - 72px);
+  height: 4px;
+  border-radius: 2px;
+  background: #e6e6e6;
+  z-index: 0;
+}
+
+.cp-step.is-done:not(:last-child)::after {
+  background: #5c6e54;
+}
+
+.cp-step__circle {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e6e6e6;
+  position: relative;
+  z-index: 2;
+  margin-bottom: 12px;
+}
+
+.cp-step.is-done .cp-step__circle {
+  background: #5c6e54;
+}
+
+.cp-step.is-current .cp-step__circle {
+  background: #fec601;
+  box-shadow: 0 0 0 6px #fff9e6;
+}
+
+.cp-step__icon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.cp-step__label {
+  margin: 0 0 2px;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 18px;
+  color: rgba(0, 0, 0, 0.65);
+}
+
+.cp-step.is-done .cp-step__label {
+  color: #45533f;
+}
+
+.cp-step.is-current .cp-step__label {
+  color: #d9a400;
+}
+
+.cp-step__sub {
+  margin: 0;
+  font-size: 15px;
+  color: #1e1c1a;
+}
+
+.cp-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(320px, 430px);
+  gap: 28px;
+  align-items: start;
+}
+
+.cp-detail-left {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.cp-status-card__eyebrow {
+  margin: 0 0 4px;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #5c0d10;
+}
+
+.cp-status-card__title {
+  margin: 0 0 10px;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 26px;
+  color: #5c0d10;
+}
+
+.cp-status-card__desc {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+  color: #1e1c1a;
+}
+
+.cp-status-card__cta {
+  margin-top: 18px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cp-section-heading {
+  margin: 0 0 24px;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 26px;
+  color: #5c0d10;
+}
+
+.cp-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 32px;
+  margin-bottom: 26px;
+}
+
+.cp-meta-item__label {
+  margin: 0 0 6px;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #1e1c1a;
+}
+
+.cp-meta-item__val {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.4;
+  color: #1e1c1a;
+}
+
+.cp-request-block {
+  padding-top: 24px;
+}
+
+.cp-studio-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.cp-studio-head__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.cp-verified-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 16px;
+  border-radius: 50px;
+  background: #fec601;
+  color: #1e1c1a;
+  font-family: "Special Gothic Condensed One", "Libre Franklin", sans-serif;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.cp-studio-head__name {
+  margin: 0 0 8px;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 24px;
+  color: #5c0d10;
+}
+
+.cp-studio-rating-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 16px;
+  font-weight: 600;
+  color: #000000;
+}
+
+.cp-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cp-stars img {
+  width: 18px;
+  height: 18px;
+}
+
+.cp-breakdown-title {
+  margin: 0 0 14px;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 22px;
+  color: #5c0d10;
+}
+
+.cp-breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.cp-breakdown-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 17px;
+  color: #1e1c1a;
+}
+
+.cp-breakdown-row strong {
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  color: #000000;
+  text-align: right;
+}
+
+.cp-breakdown-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+}
+
+.cp-breakdown-total span {
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 20px;
+  color: #000000;
+}
+
+.cp-breakdown-total strong {
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 800;
+  font-size: 28px;
+  color: #5c0d10;
+}
+
+.cp-payment-status-note {
+  margin: 4px 0 0;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  color: #1e1c1a;
+}
+
+/* ==========================================================================
+   03 · MESSAGES (messages.html)
+   ========================================================================== */
+.cp-messages-shell {
+  background: #ffffff;
+  border: 1px solid #e6e6e6;
+  border-radius: 12px;
+  display: grid;
+  grid-template-columns: 330px minmax(0, 1fr) 350px;
+  min-height: 760px;
+  overflow: hidden;
+}
+
+.cp-inbox-col {
+  border-right: 1px solid #e6e6e6;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  background: #ffffff;
+}
+
+.cp-inbox-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cp-inbox-head h2 {
+  margin: 0;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 21px;
+  color: #5c0d10;
+}
+
+.cp-unread-pill {
+  background: #efe7e7;
+  color: #5c0d10;
+  border-radius: 14px;
+  padding: 4px 12px;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.cp-inbox-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cp-search-input {
+  width: 100%;
+  height: 40px;
+  padding: 8px 16px;
+  border-radius: 20px;
+  border: 1px solid #e6e6e6;
+  background: #f7f7f7;
+  font-family: "Gothic A1", sans-serif;
+  font-size: 14px;
+  color: #1e1c1a;
+  box-sizing: border-box;
+}
+
+.cp-search-input:focus {
+  outline: 2px solid rgba(92, 13, 16, 0.2);
+  border-color: #5c0d10;
+  background: #ffffff;
+}
+
+.cp-filter-pills {
+  display: flex;
+  gap: 8px;
+}
+
+.cp-filter-pill {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 20px;
+  border: 1px solid #e6e6e6;
+  background: #ffffff;
+  color: #5c0d10;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.cp-filter-pill.is-active {
+  background: #5c0d10;
+  border-color: #5c0d10;
+  color: #ffffff;
+}
+
+.cp-thread-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  max-height: 580px;
+}
+
+.cp-thread-item {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.cp-thread-item:hover {
+  background: #faf8f4;
+}
+
+.cp-thread-item.is-active {
+  background: #f8f7f2;
+}
+
+.cp-avatar-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #5c0d10;
+  color: #fcffd4;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 17px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.cp-avatar-circle img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cp-thread-preview {
+  min-width: 0;
+  flex: 1;
+}
+
+.cp-thread-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.cp-thread-name {
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  color: #1e1c1a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cp-unread-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #5c0d10;
+  flex-shrink: 0;
+}
+
+.cp-thread-snippet {
+  margin: 0;
+  font-size: 13px;
+  color: #6b6b6b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.35;
+}
+
+.cp-chat-col {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #e6e6e6;
+  min-width: 0;
+  background: #f7f7f7;
+}
+
+.cp-chat-header {
+  height: 76px;
+  padding: 0 22px;
+  background: #ffffff;
+  border-bottom: 1px solid #e6e6e6;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cp-chat-header__name {
+  margin: 0;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 18px;
+  color: #5c0d10;
+}
+
+.cp-chat-header__sub {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: #6b6b6b;
+}
+
+.cp-chat-history {
+  flex: 1;
+  padding: 22px 24px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 550px;
+}
+
+.cp-chat-timestamp {
+  text-align: center;
+  font-size: 12px;
+  color: #888888;
+  margin: 4px 0;
+}
+
+.cp-msg-row {
+  display: flex;
+  width: 100%;
+}
+
+.cp-msg-row--client {
+  justify-content: flex-end;
+}
+
+.cp-msg-bubble {
+  max-width: 76%;
+  padding: 13px 18px;
+  border-radius: 16px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #1e1c1a;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  word-break: break-word;
+}
+
+.cp-msg-row--client .cp-msg-bubble {
+  background: #efe7e7;
+  color: #1e1c1a;
+}
+
+.cp-msg-attachment {
+  display: block;
+  margin-top: 8px;
+  max-width: 240px;
+  border-radius: 10px;
+  border: 1px solid #e0d6d6;
+}
+
+.cp-composer {
+  background: #ffffff;
+  border-top: 1px solid #e6e6e6;
+  padding: 14px 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cp-composer-input {
+  width: 100%;
+  min-height: 44px;
+  max-height: 110px;
+  border: 0;
+  resize: none;
+  font-family: "Gothic A1", sans-serif;
+  font-size: 15px;
+  color: #1e1c1a;
+  background: transparent;
+  outline: none;
+}
+
+.cp-composer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cp-attach-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: #6b6b6b;
+  font-family: "Gothic A1", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+
+.cp-attach-btn:hover {
+  background: #f5f5f5;
+  color: #5c0d10;
+}
+
+.cp-send-btn {
+  height: 38px;
+  padding: 0 22px;
+  border-radius: 20px;
+  border: 0;
+  background: #851d21;
+  color: #ffffff;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.cp-send-btn:hover:not(:disabled) {
+  background: #5c0d10;
+}
+
+.cp-booking-side {
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+}
+
+.cp-booking-side__head {
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid #e6e6e6;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  color: #5c0d10;
+}
+
+.cp-booking-side__body {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cp-booking-side__photo {
+  width: 100%;
+  height: 175px;
+  border-radius: 12px;
+  border: 1.5px solid #5c0d10;
+  object-fit: cover;
+  background: #f0ebe3;
+}
+
+.cp-booking-side__title {
+  margin: 0 0 2px;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 20px;
+  color: #5c0d10;
+}
+
+.cp-booking-side__sub {
+  margin: 0;
+  font-size: 14px;
+  color: #6b6b6b;
+}
+
+.cp-booking-side__kv {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 0;
+  border-top: 1px solid #e6e6e6;
+  border-bottom: 1px solid #e6e6e6;
+}
+
+.cp-kv-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.cp-kv-row span {
+  color: #888888;
+}
+
+.cp-kv-row strong {
+  color: #1e1c1a;
+  text-align: right;
+}
+
+.cp-kv-row strong.is-paid {
+  color: #2f7d4b;
+}
+
+.cp-status-pill-soft {
+  background: #f5f3f0;
+  color: #1e1c1a;
+  border-radius: 10px;
+  padding: 9px 12px;
+  text-align: center;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.cp-shared-files__title {
+  margin: 4px 0 10px;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  color: #1e1c1a;
+}
+
+.cp-shared-files__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.cp-shared-thumb {
+  aspect-ratio: 1 / 1;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #f0ebe3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: #ffffff;
+  font-size: 14px;
+}
+
+.cp-shared-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ==========================================================================
+   04 · SAVED STUDIOS (saved.html)
+   ========================================================================== */
+.cp-saved-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+}
+
+.cp-saved-card {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  min-height: 410px;
+  border-radius: 12px;
+  border-top: 5px solid #5c0d10;
+  border-left: 5px solid #5c0d10;
+  border-right: 5px solid #5c0d10;
+  border-bottom: 15px solid #5c0d10;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px;
+  background: #3d090b;
+}
+
+.cp-saved-card__bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+}
+
+.cp-saved-card__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.12) 0%,
+    rgba(92, 13, 16, 0.25) 35%,
+    rgba(92, 13, 16, 0.88) 70%,
+    rgb(92, 13, 16) 100%
+  );
+  z-index: 1;
+}
+
+.cp-saved-card__top,
+.cp-saved-card__bottom {
+  position: relative;
+  z-index: 2;
+}
+
+.cp-saved-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cp-rating-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 50px;
+  background: #5c0d10;
+  color: #fcffd4;
+  font-family: "Special Gothic Condensed One", "Libre Franklin", sans-serif;
+  font-size: 14px;
+}
+
+.cp-heart-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 0;
+  background: #5c0d10;
+  color: #fcffd4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.14s ease;
+}
+
+.cp-heart-btn:hover {
+  transform: scale(1.06);
+  background: #851d21;
+}
+
+.cp-saved-card__bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cp-saved-card__name {
+  margin: 0;
+  font-family: "Special Gothic Expanded One", "Libre Franklin", sans-serif;
+  font-size: 22px;
+  line-height: 1.2;
+  color: #fcffd4;
+}
+
+.cp-saved-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cp-saved-tag {
+  padding: 4px 14px;
+  border-radius: 16px;
+  background: rgba(252, 255, 212, 0.2);
+  border: 1px solid #fcffd4;
+  color: #fcffd4;
+  font-family: "Special Gothic Condensed One", "Gothic A1", sans-serif;
+  font-size: 14px;
+}
+
+.cp-saved-card__desc {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.38;
+  color: #fcffd4;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.cp-saved-card__loc {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: #fcffd4;
+}
+
+.cp-saved-card__cta {
+  margin-top: 4px;
+  width: 100%;
+  padding: 11px 16px;
+  border-radius: 14px;
+  background: #fcffd4;
+  color: #5c0d10;
+  font-family: "Gothic A1", sans-serif;
+  font-weight: 700;
+  font-size: 18px;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 0.14s ease;
+}
+
+.cp-saved-card__cta:hover {
+  background: #ffffff;
+}
+
+/* ==========================================================================
+   05 · PAYMENTS (payments.html)
+   ========================================================================== */
+.cp-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.cp-kpi-card {
+  background: #ffffff;
+  border: 1px solid #9ba1a6;
+  border-radius: 20px;
+  padding: 28px 30px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  min-height: 164px;
+}
+
+.cp-kpi-card__label {
+  margin: 0;
+  font-size: 18px;
+  color: #000000;
+}
+
+.cp-kpi-card__value {
+  margin: 0;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: clamp(30px, 3vw, 40px);
+  color: #5c0d10;
+}
+
+.cp-kpi-card__sub {
+  margin: 0;
+  font-size: 16px;
+  color: #45533f;
+}
+
+.cp-history-card__head {
+  margin-bottom: 26px;
+}
+
+.cp-history-card__title {
+  margin: 0 0 6px;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 24px;
+  color: #1f1f1f;
+}
+
+.cp-history-card__count {
+  margin: 0;
+  font-size: 15px;
+  color: #555555;
+}
+
+.cp-table-wrap {
+  overflow-x: auto;
+}
+
+.cp-pay-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 680px;
+}
+
+.cp-pay-table th {
+  text-align: left;
+  padding: 0 12px 14px 0;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: #1e1c1a;
+  border-bottom: 1px solid #e6e6e6;
+}
+
+.cp-pay-table td {
+  padding: 20px 12px 20px 0;
+  border-bottom: 1px solid #e6e6e6;
+  vertical-align: middle;
+}
+
+.cp-pay-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.cp-pay-booking-name {
+  margin: 0 0 4px;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 18px;
+  color: #1f1f1f;
+}
+
+.cp-pay-studio-name {
+  margin: 0;
+  font-size: 15px;
+  color: #555555;
+}
+
+.cp-pay-amount {
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 21px;
+  color: #5c0d10;
+}
+
+/* ==========================================================================
+   06 · ACCOUNT SETTINGS (settings.html)
+   ========================================================================== */
+.cp-settings-grid {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.cp-settings-nav {
+  background: #ffffff;
+  border: 1px solid #9ba1a6;
+  border-radius: 20px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cp-settings-tab {
+  width: 100%;
+  height: 50px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  font-family: "Gothic A1", sans-serif;
+  font-weight: 600;
+  font-size: 17px;
+  color: #1e1c1a;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.cp-settings-tab:hover {
+  background: #faf8f4;
+}
+
+.cp-settings-tab.is-active {
+  background: #f8f7f2;
+  color: #5c0d10;
+}
+
+.cp-settings-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 30px;
+}
+
+.cp-settings-avatar {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  background: #5c6e54;
+  color: #ffffff;
+  font-family: "Gothic A1", sans-serif;
+  font-weight: 700;
+  font-size: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cp-settings-panel-title {
+  margin: 0 0 6px;
+  font-family: "Libre Franklin", sans-serif;
+  font-weight: 700;
+  font-size: 24px;
+  color: #1f1f1f;
+}
+
+.cp-settings-panel-sub {
+  margin: 0;
+  font-size: 17px;
+  color: #4a4e52;
+}
+
+.cp-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.cp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cp-field--full {
+  grid-column: 1 / -1;
+}
+
+.cp-field label {
+  font-family: "Gothic A1", sans-serif;
+  font-weight: 600;
+  font-size: 15px;
+  color: #1f1f1f;
+}
+
+.cp-input {
+  width: 100%;
+  height: 54px;
+  padding: 12px 16px;
+  border-radius: 9px;
+  border: 1px solid #8a9094;
+  background: #ffffff;
+  font-family: "Gothic A1", sans-serif;
+  font-size: 16px;
+  color: #1f1f1f;
+  box-sizing: border-box;
+}
+
+.cp-input:focus {
+  outline: 2px solid rgba(92, 13, 16, 0.2);
+  border-color: #5c0d10;
+}
+
+.cp-input:disabled {
+  background: #f5f5f5;
+  color: #6b6b6b;
+}
+
+.cp-password-current-row {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+}
+
+.cp-password-current-row .cp-field {
+  flex: 1;
+}
+
+.cp-forgot-link {
+  padding-bottom: 16px;
+  color: #5c0d10;
+  font-size: 15px;
+  font-weight: 600;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cp-forgot-link:hover {
+  text-decoration: underline;
+}
+
+.cp-form-hint {
+  margin: 14px 0 0;
+  font-size: 15px;
+  color: #4a4e52;
+}
+
+.cp-form-actions {
+  margin-top: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 22px;
+}
+
+/* Notification Toggle Matrix */
+.cp-notif-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px 90px;
+  align-items: center;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #e6e6e6;
+  font-size: 15px;
+  font-weight: 600;
+  color: #4a4e52;
+}
+
+.cp-notif-header span:nth-child(2),
+.cp-notif-header span:nth-child(3) {
+  text-align: center;
+}
+
+.cp-notif-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px 90px;
+  align-items: center;
+  padding: 18px 0;
+  border-bottom: 1px solid #e6e6e6;
+  gap: 12px;
+}
+
+.cp-notif-row__title {
+  margin: 0 0 4px;
+  font-weight: 700;
+  font-size: 16px;
+  color: #1f1f1f;
+}
+
+.cp-notif-row__desc {
+  margin: 0;
+  font-size: 15px;
+  color: #4a4e52;
+}
+
+.cp-switch-cell {
+  display: flex;
+  justify-content: center;
+}
+
+.cp-switch {
+  position: relative;
+  width: 48px;
+  height: 28px;
+  border-radius: 14px;
+  border: 0;
+  background: #c5c9cc;
+  cursor: pointer;
+  transition: background-color 0.16s ease;
+  padding: 0;
+}
+
+.cp-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.16s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.cp-switch[aria-checked="true"] {
+  background: #5c0d10;
+}
+
+.cp-switch[aria-checked="true"]::after {
+  transform: translateX(20px);
+}
+
+/* Star Rating Picker inside Review Modal */
+.cp-star-picker {
+  display: inline-flex;
+  gap: 8px;
+  margin: 6px 0 12px;
+}
+
+.cp-star-btn {
+  border: 0;
+  background: transparent;
+  font-size: 30px;
+  line-height: 1;
+  color: #d6d6d6;
+  cursor: pointer;
+  padding: 0;
+}
+
+.cp-star-btn.is-active {
+  color: #fec601;
+}
+
+/* ==========================================================================
+   Responsive Breakpoints
+   ========================================================================== */
+@media (max-width: 1180px) {
+  .cp-bookings-grid,
+  .cp-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cp-messages-shell {
+    grid-template-columns: 280px minmax(0, 1fr);
+  }
+
+  .cp-booking-side {
+    display: none;
+  }
+
+  .cp-saved-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .cp-booking-card {
+    grid-template-columns: 1fr;
+  }
+
+  .cp-booking-card__thumb {
+    width: 100%;
+    height: 190px;
+    order: -1;
+  }
+
+  .cp-stepper {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px 14px;
+  }
+
+  .cp-step:not(:last-child)::after {
+    display: none;
+  }
+
+  .cp-meta-grid,
+  .cp-kpi-grid,
+  .cp-settings-grid,
+  .cp-form-grid,
+  .cp-saved-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cp-messages-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .cp-inbox-col {
+    border-right: 0;
+    border-bottom: 1px solid #e6e6e6;
+  }
+
+  .cp-chat-col {
+    border-right: 0;
+  }
+
+  .cp-password-current-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cp-forgot-link {
+    padding-bottom: 0;
+    text-align: left;
+  }
+}

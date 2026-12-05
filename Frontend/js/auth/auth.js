@@ -72,16 +72,25 @@
     return api && api.isAuthenticated() ? api.getUser() : null;
   }
 
+  function escapeHtml(val) {
+    return String(val ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   function renderSessionBanner() {
     if (!sessionBanner || !sessionText) return;
     const user = getSavedUser();
     if (user && user.email) {
-      const displayName = user.full_name || user.name || user.email;
-      const roleSuffix = user.role ? ` (${user.role})` : "";
+      const displayName = escapeHtml(user.full_name || user.name || user.email);
+      const roleSuffix = user.role ? ` (${escapeHtml(user.role)})` : "";
       if (user.role === "vendor") {
         sessionText.innerHTML = `Signed in as ${displayName}${roleSuffix} · <a href="../vendor/dashboard.html" style="color:#5c0d10;font-weight:700;text-decoration:underline;">Open Vendor Dashboard</a>`;
       } else {
-        sessionText.textContent = `Signed in as ${displayName}${roleSuffix}`;
+        sessionText.innerHTML = `Signed in as ${displayName}${roleSuffix} · <a href="../client/bookings.html" style="color:#5c0d10;font-weight:700;text-decoration:underline;">Go to My Bookings</a>`;
       }
       sessionBanner.hidden = false;
     } else {
@@ -104,17 +113,21 @@
 
   function redirectAfterAuth(user) {
     const nextUrl = new URLSearchParams(window.location.search).get("next");
-    if (nextUrl && !/^https?:\/\//i.test(nextUrl)) {
+    if (nextUrl && !/^(https?:|\/\/|javascript:|data:)/i.test(nextUrl.trim())) {
       setTimeout(() => {
         window.location.href = nextUrl;
-      }, 500);
+      }, 450);
       return;
     }
     if (user && user.role === "vendor") {
       setTimeout(() => {
         window.location.href = "../vendor/dashboard.html";
-      }, 500);
+      }, 450);
+      return;
     }
+    setTimeout(() => {
+      window.location.href = "../client/bookings.html";
+    }, 450);
   }
 
   if (sessionLogoutBtn) {
