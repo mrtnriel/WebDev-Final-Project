@@ -367,19 +367,26 @@
       }
 
       packagesListEl.innerHTML = pkgs
-        .map(
-          (p) => `
-          <article class="vd-item-card">
+        .map((p) => {
+          const thumbSrc = api.resolveAssetUrl(p.image_url || "assets/e31f4.png", "../../");
+          return `
+          <article class="vd-item-card vd-pkg-card">
+            <div class="vd-pkg-thumb">
+              <img src="${escapeHtml(thumbSrc)}" alt="${escapeHtml(p.name)}" loading="lazy" />
+            </div>
             <div class="vd-item-main">
-              <h3 class="vd-item-title">${escapeHtml(p.name)} — ${formatPeso(p.price)}</h3>
-              <p class="vd-item-meta">${p.duration_hours} hrs · ${escapeHtml(p.description || "")}</p>
+              <div class="vd-pkg-card-head">
+                <h3 class="vd-item-title">${escapeHtml(p.name)}</h3>
+                <span class="vd-pkg-price-pill">${formatPeso(p.price)}</span>
+              </div>
+              <p class="vd-item-meta"><strong>${p.duration_hours} hrs</strong> · ${escapeHtml(p.description || "No description provided.")}</p>
             </div>
             <div class="vd-item-actions">
               <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm" data-edit-pkg="${p.package_id}">Edit</button>
               <button type="button" class="vd-btn vd-btn--danger vd-btn--sm" data-del-pkg="${p.package_id}">Deactivate</button>
             </div>
-          </article>`
-        )
+          </article>`;
+        })
         .join("");
 
       packagesListEl.querySelectorAll("[data-edit-pkg]").forEach((btn) => {
@@ -421,6 +428,10 @@
           </div>
           <textarea id="np-desc" class="vd-input" rows="2" placeholder="Short description"></textarea>
           <textarea id="np-inclusions" class="vd-input" rows="3" placeholder="Inclusions (one per line)" required></textarea>
+          <label class="vd-field">
+            <span>Package Photo (Optional)</span>
+            <input type="file" id="np-file" class="vd-input" accept="image/*" />
+          </label>
           <button type="submit" class="modal-action-btn" id="np-submit">Create Package</button>
         </form>
       `,
@@ -434,13 +445,21 @@
         submitBtn.disabled = true;
         submitBtn.textContent = "Creating...";
         try {
-          await api.post("/vendor/packages", {
+          const payload = {
             name: document.getElementById("np-name").value.trim(),
             price: Number(document.getElementById("np-price").value),
             duration_hours: Number(document.getElementById("np-hours").value),
             description: document.getElementById("np-desc").value.trim(),
             inclusions: document.getElementById("np-inclusions").value.trim(),
-          });
+          };
+          const fileInput = document.getElementById("np-file");
+          if (fileInput?.files?.[0]) {
+            const fd = new FormData();
+            fd.append("file", fileInput.files[0]);
+            const up = await api.post("/uploads/image", fd, true);
+            if (up.data?.image_url) payload.image_url = up.data.image_url;
+          }
+          await api.post("/vendor/packages", payload);
           closeModal();
           showToast("Package created!");
           await loadPackages();
@@ -566,14 +585,14 @@
       addonsListEl.innerHTML = addons
         .map(
           (a) => `
-          <article class="vd-item-card">
+          <article class="vd-item-card vd-addon-item">
             <div class="vd-item-main">
-              <h3 class="vd-item-title">${escapeHtml(a.name)}</h3>
+              <h3 class="vd-addon-title">${escapeHtml(a.name)}</h3>
               <p class="vd-item-meta">+${formatPeso(a.price)}</p>
             </div>
             <div class="vd-item-actions">
               <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm" data-edit-addon="${a.addon_id}">Edit</button>
-              <button type="button" class="vd-btn vd-btn--danger vd-btn--sm" data-del-addon="${a.addon_id}">Remove</button>
+              <button type="button" class="vd-btn vd-btn--danger vd-btn--sm" data-del-addon="${a.addon_id}">×</button>
             </div>
           </article>`
         )

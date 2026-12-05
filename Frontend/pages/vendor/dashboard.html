@@ -264,7 +264,7 @@
         <!-- TAB 3: Packages & Add-ons -->
         <section class="vd-surface" id="panel-packages" data-panel="packages" hidden>
           <div class="vd-surface-body">
-            <div class="vd-two-col">
+            <div class="vd-pkg-layout">
               <div>
                 <div class="vd-panel-head">
                   <h2 class="vd-panel-title">Packages</h2>
@@ -278,22 +278,24 @@
                 </div>
               </div>
 
-              <div>
+              <aside class="vd-addons-col">
                 <div class="vd-panel-head">
                   <h2 class="vd-panel-title">Add-ons</h2>
                 </div>
-                <form class="vd-inline-form" id="vd-addon-form">
+                <form class="vd-addon-compact-form" id="vd-addon-form">
                   <input type="text" id="vd-addon-name" class="vd-input" placeholder="Add-on name (e.g. Extra Hour)" required />
-                  <input type="number" id="vd-addon-price" class="vd-input vd-input--price" placeholder="Price (₱)" min="0" step="100" required />
-                  <button type="submit" class="vd-btn vd-btn--primary">Add</button>
+                  <div class="vd-addon-compact-row">
+                    <input type="number" id="vd-addon-price" class="vd-input" placeholder="Price (₱)" min="0" step="100" required />
+                    <button type="submit" class="vd-btn vd-btn--primary vd-btn--sm">Add</button>
+                  </div>
                 </form>
-                <div class="vd-list" id="vd-addons-list" aria-busy="true">
+                <div class="vd-list vd-list--compact" id="vd-addons-list" aria-busy="true">
                   <div class="flicksy-loading-state" role="status">
                     <div class="flicksy-loading-spinner" aria-hidden="true"></div>
                     <p>Loading add-ons...</p>
                   </div>
                 </div>
-              </div>
+              </aside>
             </div>
           </div>
         </section>
