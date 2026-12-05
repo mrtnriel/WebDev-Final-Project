@@ -14,7 +14,7 @@
     packageBadge: "Birthday / Wedding",
     packageName: "PB&J OG MAX",
     studio: "Photobooth by PB&J",
-    packageImage: "assets/e31f4.png",
+    packageImage: "../../assets/e31f4.png",
     packagePrice: 20000,
     addonItems: [
       { label: "+3 Hours", price: 6000 },
@@ -75,7 +75,12 @@
   // Populate Left Card (Booking Summary)
   const pkgImgEl = document.getElementById("co-pkg-img");
   if (pkgImgEl) {
-    pkgImgEl.src = booking.packageImage || "assets/e31f4.png";
+    const rawImg = booking.packageImage || "../../assets/e31f4.png";
+    pkgImgEl.src = rawImg.startsWith("assets/")
+      ? `../../${rawImg}`
+      : rawImg.startsWith("../assets/")
+      ? `../${rawImg}`
+      : rawImg;
     pkgImgEl.alt = `${booking.packageName} photobooth`;
   }
   const setText = (id, val) => {
@@ -376,7 +381,7 @@
             <div class="co-modal-line co-modal-line--bold"><span>Amount Paid Now</span><span>${formatPeso(amountDueNow)}</span></div>
             <div class="co-modal-line"><span>Remaining Balance</span><span>${formatPeso(balanceAfter)}</span></div>
           </div>
-          <a href="packages.html" class="modal-action-btn" style="text-align:center;">Browse More Packages</a>
+          <a href="../packages/packages.html" class="modal-action-btn" style="text-align:center;">Browse More Packages</a>
         `,
       });
     });
@@ -400,7 +405,7 @@
         html:
           cart.length === 0
             ? `<p>Your cart is empty.</p>`
-            : `<p>You have <strong>${cart.length}</strong> package(s) saved in your cart.</p><a href="packages.html" class="modal-action-btn">Manage Cart in Packages</a>`,
+            : `<p>You have <strong>${cart.length}</strong> package(s) saved in your cart.</p><a href="../packages/packages.html" class="modal-action-btn">Manage Cart in Packages</a>`,
       });
     });
   }

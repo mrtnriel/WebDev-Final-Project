@@ -36,8 +36,8 @@
     const onHome = isHomePage(active);
 
     const homeHref = onHome ? "#top" : `${base}index.html`;
-    const packagesHref = `${base}packages.html`;
-    const studiosHref = onHome ? "#studios" : `${base}index.html#studios`;
+    const packagesHref = `${base}pages/packages/packages.html`;
+    const studiosHref = `${base}pages/studios/studios.html`;
     const galleryHref = onHome ? "#how-it-works" : `${base}index.html#how-it-works`;
 
     const navItems = [
@@ -130,8 +130,8 @@
     const onHome = isHomePage(active);
 
     const homeHref = onHome ? "#top" : `${base}index.html`;
-    const packagesHref = `${base}packages.html`;
-    const studiosHref = onHome ? "#studios" : `${base}index.html#studios`;
+    const packagesHref = `${base}pages/packages/packages.html`;
+    const studiosHref = `${base}pages/studios/studios.html`;
     const galleryHref = onHome ? "#how-it-works" : `${base}index.html#how-it-works`;
     const vendorsHref = onHome ? "#vendors" : `${base}index.html#vendors`;
 
