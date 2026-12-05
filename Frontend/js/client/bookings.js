@@ -114,26 +114,30 @@
     if (e.key === "Escape" && modalBackdrop && !modalBackdrop.hidden) closeModal();
   });
 
-  function openReviewModal(booking) {
-    let selectedRating = 5;
+  let cachedBookings = [];
+  const reviewsByBookingId = {};
+
+  function openReviewModal(booking, existingReview = null) {
+    const isEdit = Boolean(existingReview && existingReview.review_id);
+    let selectedRating = isEdit ? Number(existingReview.rating || 5) : 5;
     openModal({
-      eyebrow: "VERIFIED EVENT REVIEW",
-      title: `Rate ${booking.studio_name}`,
+      eyebrow: isEdit ? "EDIT VERIFIED REVIEW" : "VERIFIED EVENT REVIEW",
+      title: isEdit ? `Edit Review for ${booking.studio_name}` : `Rate ${booking.studio_name}`,
       html: `
-        <p style="margin-top:0;">Share your experience with <strong>${escapeHtml(booking.package_name)}</strong> on ${escapeHtml(formatShortDate(booking.event_date))}.</p>
+        <p style="margin-top:0;">${isEdit ? "Update" : "Share"} your experience with <strong>${escapeHtml(booking.package_name)}</strong> on ${escapeHtml(formatShortDate(booking.event_date))}.</p>
         <div class="cp-star-picker" id="cp-review-stars" role="radiogroup" aria-label="Star rating">
           ${[1, 2, 3, 4, 5]
             .map(
               (n) =>
-                `<button type="button" class="cp-star-btn is-active" data-star="${n}" aria-label="${n} stars">★</button>`
+                `<button type="button" class="cp-star-btn ${n <= selectedRating ? "is-active" : ""}" data-star="${n}" aria-label="${n} stars">★</button>`
             )
             .join("")}
         </div>
-        <textarea id="cp-review-comment" class="cp-input" style="height:110px;resize:vertical;padding-top:12px;" placeholder="How were the booth quality, prints, and attendants?"></textarea>
+        <textarea id="cp-review-comment" class="cp-input" style="height:110px;resize:vertical;padding-top:12px;" placeholder="How were the booth quality, prints, and attendants?">${escapeHtml(existingReview?.comment || "")}</textarea>
         <p id="cp-review-err" style="color:#a61b1b;font-size:13px;font-weight:700;margin:8px 0 0;" hidden></p>
         <div style="margin-top:16px;display:flex;justify-content:flex-end;gap:10px;">
           <button type="button" class="cp-btn cp-btn--ghost" id="cp-review-cancel">Cancel</button>
-          <button type="button" class="cp-btn cp-btn--primary" id="cp-review-submit">Submit Review</button>
+          <button type="button" class="cp-btn cp-btn--primary" id="cp-review-submit">${isEdit ? "Save Changes" : "Submit Review"}</button>
         </div>
       `,
     });
@@ -152,23 +156,37 @@
       const errEl = document.getElementById("cp-review-err");
       const comment = (document.getElementById("cp-review-comment")?.value || "").trim();
       submitBtn.disabled = true;
-      submitBtn.textContent = "Submitting...";
+      submitBtn.textContent = isEdit ? "Saving..." : "Submitting...";
       if (errEl) errEl.hidden = true;
       try {
-        await api.post("/reviews", {
-          booking_id: Number(booking.booking_id),
-          rating: selectedRating,
-          comment,
-        });
+        let savedReview;
+        if (isEdit) {
+          const res = await api.patch(`/reviews/${existingReview.review_id}`, {
+            rating: selectedRating,
+            comment,
+          });
+          savedReview = res.data || { ...existingReview, rating: selectedRating, comment };
+        } else {
+          const res = await api.post("/reviews", {
+            booking_id: Number(booking.booking_id),
+            rating: selectedRating,
+            comment,
+          });
+          savedReview = res.data;
+        }
+        if (savedReview) {
+          reviewsByBookingId[Number(booking.booking_id)] = savedReview;
+        }
         closeModal();
-        showToast("Thank you! Your verified review has been published.");
+        renderBookings(cachedBookings);
+        showToast(isEdit ? "Your review has been updated." : "Thank you! Your verified review has been published.");
       } catch (err) {
         if (errEl) {
-          errEl.textContent = err.message || "Could not submit review.";
+          errEl.textContent = err.message || "Could not save review.";
           errEl.hidden = false;
         }
         submitBtn.disabled = false;
-        submitBtn.textContent = "Submit Review";
+        submitBtn.textContent = isEdit ? "Save Changes" : "Submit Review";
       }
     });
   }
@@ -234,11 +252,16 @@
         reviewCardsEl.innerHTML = "";
       } else {
         reviewCardsEl.innerHTML = completed
-          .map(
-            (b) => `
+          .map((b) => {
+            const existing = reviewsByBookingId[Number(b.booking_id)] || null;
+            const eyebrow = existing
+              ? `REVIEWED · ${"★".repeat(Number(existing.rating || 5))}`
+              : "REVIEW NEEDED";
+            const btnLabel = existing ? "Edit Review" : "Leave Review";
+            return `
             <article class="cp-review-card" style="margin-bottom:20px;">
               <div class="cp-review-card__top">
-                <p class="cp-status-eyebrow" style="margin:0;">REVIEW NEEDED</p>
+                <p class="cp-status-eyebrow" style="margin:0;">${escapeHtml(eyebrow)}</p>
                 <span class="cp-review-card__date">${escapeHtml(formatShortDate(b.event_date))}</span>
               </div>
               <div>
@@ -247,17 +270,17 @@
               </div>
               <div style="display:flex;gap:10px;flex-wrap:wrap;">
                 <a href="booking-detail.html?id=${b.booking_id}" class="cp-btn cp-btn--primary">View</a>
-                <button type="button" class="cp-btn cp-btn--outline" data-review-booking="${b.booking_id}">Leave Review</button>
+                <button type="button" class="cp-btn cp-btn--outline" data-review-booking="${b.booking_id}">${btnLabel}</button>
               </div>
-            </article>`
-          )
+            </article>`;
+          })
           .join("");
 
         reviewCardsEl.querySelectorAll("[data-review-booking]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const bid = Number(btn.dataset.reviewBooking);
             const target = completed.find((x) => Number(x.booking_id) === bid);
-            if (target) openReviewModal(target);
+            if (target) openReviewModal(target, reviewsByBookingId[bid] || null);
           });
         });
       }
@@ -297,7 +320,27 @@
         if (p.package_id && p.image_url) packageImagesById[p.package_id] = p.image_url;
       });
 
-      renderBookings(Array.isArray(bookingsRes.data) ? bookingsRes.data : []);
+      cachedBookings = Array.isArray(bookingsRes.data) ? bookingsRes.data : [];
+
+      const completedStudioIds = [
+        ...new Set(
+          cachedBookings
+            .filter((b) => String(b.status || "").toLowerCase() === "completed" && b.studio_id)
+            .map((b) => Number(b.studio_id))
+        ),
+      ];
+      if (completedStudioIds.length > 0) {
+        const reviewResponses = await Promise.all(
+          completedStudioIds.map((sid) => api.get(`/reviews/studio/${sid}`).catch(() => ({ data: [] })))
+        );
+        reviewResponses.forEach((rRes) => {
+          (rRes.data || []).forEach((rev) => {
+            if (rev.booking_id) reviewsByBookingId[Number(rev.booking_id)] = rev;
+          });
+        });
+      }
+
+      renderBookings(cachedBookings);
     } catch (err) {
       activeListEl.innerHTML = `
         <div class="cp-empty-card">

@@ -1125,6 +1125,7 @@
         document.getElementById("vd-set-contact").value = s.contact_info || "";
         document.getElementById("vd-set-travel").value = Number(s.travel_fee || 0);
         document.getElementById("vd-set-capacity").value = Number(s.max_bookings_per_day || 1);
+        loadPortfolioGallery(s.studio_id);
       }
 
       const kycItems = Array.isArray(kycRes.data) ? kycRes.data : [];
@@ -1225,6 +1226,55 @@
     });
   }
 
+  const portfolioGalleryEl = document.getElementById("vd-portfolio-gallery");
+
+  async function loadPortfolioGallery(studioId) {
+    if (!portfolioGalleryEl || !studioId) return;
+    try {
+      const detailRes = await api.get(`/marketplace/studios/${studioId}`);
+      const items = Array.isArray(detailRes.data?.portfolio) ? detailRes.data.portfolio : [];
+      if (items.length === 0) {
+        portfolioGalleryEl.innerHTML = `<p class="vd-muted" style="grid-column:1/-1;margin:0;">No portfolio photos uploaded yet.</p>`;
+        return;
+      }
+      portfolioGalleryEl.innerHTML = items
+        .map((img) => {
+          const src = api.resolveAssetUrl(img.image_url, "../../");
+          const canDelete = Boolean(img.public_id);
+          return `
+            <div style="position:relative;border:1px solid rgba(92,13,16,0.14);border-radius:10px;overflow:hidden;background:#faf7f5;">
+              <img src="${escapeHtml(src)}" alt="Portfolio photo" style="width:100%;height:84px;object-fit:cover;display:block;" />
+              ${
+                canDelete
+                  ? `<button type="button" class="vd-btn vd-btn--danger vd-btn--sm" data-del-public-id="${escapeHtml(img.public_id)}" style="width:100%;border-radius:0;padding:4px 6px;font-size:11px;">Remove</button>`
+                  : `<span style="display:block;text-align:center;font-size:11px;color:#7a5a5b;padding:4px;">Seeded</span>`
+              }
+            </div>`;
+        })
+        .join("");
+
+      portfolioGalleryEl.querySelectorAll("[data-del-public-id]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const publicId = btn.dataset.delPublicId;
+          if (!publicId || !window.confirm("Delete this photo from Cloudinary and your studio portfolio?")) return;
+          btn.disabled = true;
+          btn.textContent = "Deleting...";
+          try {
+            await api.delete("/uploads/image", { public_id: publicId });
+            showToast("Portfolio photo deleted from Cloudinary.");
+            await loadPortfolioGallery(studioId);
+          } catch (err) {
+            showToast(err.message || "Failed to delete photo.");
+            btn.disabled = false;
+            btn.textContent = "Remove";
+          }
+        });
+      });
+    } catch {
+      portfolioGalleryEl.innerHTML = "";
+    }
+  }
+
   const uploadPortfolioBtn = document.getElementById("vd-upload-portfolio-btn");
   if (uploadPortfolioBtn) {
     uploadPortfolioBtn.addEventListener("click", async () => {
@@ -1237,6 +1287,7 @@
         Array.from(files).forEach((f) => fd.append("files", f));
         const res = await api.post("/uploads/portfolio", fd, true);
         showToast(`Uploaded ${res.data?.uploaded_count || files.length} portfolio photo(s)!`);
+        if (currentStudioId) await loadPortfolioGallery(currentStudioId);
       } catch (err) {
         showToast(err.message || "Portfolio upload failed.");
       } finally {

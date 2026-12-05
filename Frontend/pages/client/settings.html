@@ -121,6 +121,24 @@
                 <button type="submit" class="cp-btn cp-btn--primary" id="set-pw-save">Update Password</button>
               </div>
             </form>
+
+            <hr style="border:none;border-top:1px solid rgba(92,13,16,0.14);margin:28px 0 22px;" />
+
+            <div class="cp-danger-zone">
+              <h3 class="cp-settings-panel-title" style="font-size:18px;color:#a61b1b;margin:0 0 6px;">Deactivate account</h3>
+              <p class="cp-settings-panel-sub" style="margin:0 0 16px;">Soft-delete your Flicksy account. Past bookings and financial receipts remain preserved for audit records.</p>
+              <form id="set-deactivate-form" novalidate>
+                <div class="cp-form-grid">
+                  <div class="cp-field">
+                    <label for="set-deactivate-pw">Confirm Password</label>
+                    <input type="password" id="set-deactivate-pw" class="cp-input" placeholder="Enter your current password to confirm" autocomplete="current-password" required />
+                  </div>
+                </div>
+                <div class="cp-form-actions" style="margin-top:14px;">
+                  <button type="submit" class="cp-btn cp-btn--ghost" id="set-deactivate-btn" style="color:#a61b1b;border-color:rgba(166,27,27,0.35);">Deactivate My Account</button>
+                </div>
+              </form>
+            </div>
           </section>
 
           <!-- 06c · Notifications -->

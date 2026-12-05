@@ -181,6 +181,40 @@
     });
   }
 
+  const deactivateForm = document.getElementById("set-deactivate-form");
+  const deactivatePwInput = document.getElementById("set-deactivate-pw");
+  const deactivateBtn = document.getElementById("set-deactivate-btn");
+
+  if (deactivateForm) {
+    deactivateForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const password = deactivatePwInput?.value || "";
+      if (!password) {
+        showToast("Please enter your password to confirm deactivation.");
+        deactivatePwInput?.focus();
+        return;
+      }
+      if (!window.confirm("Are you sure you want to deactivate your Flicksy account? You will be signed out immediately.")) {
+        return;
+      }
+
+      deactivateBtn.disabled = true;
+      deactivateBtn.textContent = "Deactivating...";
+      try {
+        await api.delete("/users/account", { password });
+        api.clearSession();
+        showToast("Account deactivated. Redirecting...");
+        setTimeout(() => {
+          window.location.replace("../../index.html");
+        }, 900);
+      } catch (err) {
+        showToast(err.message || "Could not deactivate account.");
+        deactivateBtn.disabled = false;
+        deactivateBtn.textContent = "Deactivate My Account";
+      }
+    });
+  }
+
   function loadNotifPrefs() {
     let saved = { ...DEFAULT_PREFS };
     try {
