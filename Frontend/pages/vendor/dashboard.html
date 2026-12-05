@@ -73,6 +73,21 @@
             <span>Packages &amp; Add-ons</span>
           </button>
 
+          <button type="button" class="vd-side-link" role="tab" aria-selected="false" data-tab="templates" data-title="Photostrip Templates">
+            <svg class="vd-side-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="4" y="3" width="16" height="18" rx="2" stroke="currentColor" stroke-width="1.8" />
+              <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+            <span>Templates</span>
+          </button>
+
+          <button type="button" class="vd-side-link" role="tab" aria-selected="false" data-tab="earnings" data-title="Earnings &amp; Reviews">
+            <svg class="vd-side-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Earnings &amp; Reviews</span>
+          </button>
+
           <button type="button" class="vd-side-link" role="tab" aria-selected="false" data-tab="messages" data-title="Client Inbox">
             <svg class="vd-side-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
@@ -147,7 +162,7 @@
           </div>
 
           <div class="vd-titlebar-actions">
-            <div class="vd-search-wrap">
+            <div class="vd-search-wrap" id="vd-search-wrap">
               <svg class="vd-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8" />
                 <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
@@ -161,8 +176,8 @@
 
       <!-- Workspace Content Body -->
       <div class="vd-content">
-        <!-- Compact KPI Strip -->
-        <section class="vd-kpi-grid" aria-label="Studio performance summary">
+        <!-- Compact KPI Strip (Shown ONLY on Bookings & Tracker tab) -->
+        <section class="vd-kpi-grid" id="vd-kpi-strip" aria-label="Studio performance summary">
           <article class="vd-kpi-card">
             <span class="vd-kpi-label">Pending Requests</span>
             <strong class="vd-kpi-value" id="vd-kpi-pending">—</strong>
@@ -202,27 +217,46 @@
           </div>
         </section>
 
-        <!-- TAB 2: Calendar Blackouts -->
+        <!-- TAB 2: Interactive Monthly Calendar -->
         <section class="vd-surface" id="panel-availability" data-panel="availability" hidden>
           <div class="vd-surface-body">
-            <div class="vd-panel-head">
+            <div class="vd-cal-topbar">
               <div>
-                <h2 class="vd-panel-title">Calendar Availability &amp; Blackout Dates</h2>
-                <p class="vd-panel-sub">Block dates for maintenance or private events. Accepted bookings lock dates automatically.</p>
+                <h2 class="vd-panel-title">Studio Availability Calendar</h2>
+                <p class="vd-panel-sub">Click any open or manually blocked date to toggle a blackout. Accepted bookings lock dates automatically.</p>
+              </div>
+              <div class="vd-cal-nav">
+                <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm" id="vd-cal-prev" aria-label="Previous month">← Prev</button>
+                <strong class="vd-cal-month-label" id="vd-cal-month-label">Month Year</strong>
+                <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm" id="vd-cal-today">Today</button>
+                <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm" id="vd-cal-next" aria-label="Next month">Next →</button>
               </div>
             </div>
 
-            <form class="vd-inline-form" id="vd-block-date-form">
-              <input type="date" id="vd-block-date" class="vd-input" required />
-              <input type="text" id="vd-block-reason" class="vd-input" placeholder="Reason (e.g. Equipment maintenance)" />
-              <button type="submit" class="vd-btn vd-btn--primary">Toggle Block</button>
-            </form>
+            <div class="vd-cal-legend" aria-label="Calendar legend">
+              <span class="vd-cal-legend-item"><i class="vd-cal-dot vd-cal-dot--open"></i>Open</span>
+              <span class="vd-cal-legend-item"><i class="vd-cal-dot vd-cal-dot--booked"></i>Booked</span>
+              <span class="vd-cal-legend-item"><i class="vd-cal-dot vd-cal-dot--blocked"></i>Manual Blackout</span>
+              <span class="vd-cal-legend-item"><i class="vd-cal-dot vd-cal-dot--today"></i>Today</span>
+            </div>
 
-            <div class="vd-list" id="vd-availability-list" aria-busy="true">
-              <div class="flicksy-loading-state" role="status">
-                <div class="flicksy-loading-spinner" aria-hidden="true"></div>
-                <p>Loading blocked dates...</p>
+            <div class="vd-calendar-wrap">
+              <div class="vd-cal-weekdays" aria-hidden="true">
+                <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
               </div>
+              <div class="vd-cal-grid" id="vd-calendar-grid" aria-live="polite"></div>
+            </div>
+
+            <div class="vd-cal-drawer" id="vd-cal-selected-bar" hidden>
+              <div>
+                <strong id="vd-cal-selected-date">Select a date</strong>
+                <p class="vd-item-meta" id="vd-cal-selected-info"></p>
+              </div>
+              <form class="vd-inline-form" id="vd-block-date-form" style="margin:0;">
+                <input type="hidden" id="vd-block-date" />
+                <input type="text" id="vd-block-reason" class="vd-input" placeholder="Blackout reason (e.g. Equipment maintenance)" />
+                <button type="submit" class="vd-btn vd-btn--primary" id="vd-cal-toggle-btn">Block Date</button>
+              </form>
             </div>
           </div>
         </section>
@@ -260,6 +294,87 @@
                   </div>
                 </div>
               </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3b: Photostrip Templates CRUD -->
+        <section class="vd-surface" id="panel-templates" data-panel="templates" hidden>
+          <div class="vd-surface-body">
+            <div class="vd-panel-head">
+              <div>
+                <h2 class="vd-panel-title">Photostrip Templates</h2>
+                <p class="vd-panel-sub">Upload print-ready strip layouts that clients can preview in the Gallery and select during booking.</p>
+              </div>
+            </div>
+
+            <form class="vd-inline-form" id="vd-template-form">
+              <input type="text" id="vd-tpl-name" class="vd-input" placeholder="Template name (e.g. Classic Cream 3-Shot)" required />
+              <input type="file" id="vd-tpl-file" class="vd-input" accept="image/*" required />
+              <button type="submit" class="vd-btn vd-btn--primary" id="vd-tpl-submit">Upload Template</button>
+            </form>
+
+            <div class="vd-tpl-grid" id="vd-templates-grid" aria-busy="true">
+              <div class="flicksy-loading-state" role="status">
+                <div class="flicksy-loading-spinner" aria-hidden="true"></div>
+                <p>Loading templates...</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3c: 90/10 Direct Split Earnings & Reviews -->
+        <section class="vd-surface" id="panel-earnings" data-panel="earnings" hidden>
+          <div class="vd-surface-body">
+            <div class="vd-panel-head">
+              <div>
+                <h2 class="vd-panel-title">90 / 10 Direct Split Earnings Ledger</h2>
+                <p class="vd-panel-sub">Automatic 10% platform commission deduction and 90% net studio allocation per settled payment.</p>
+              </div>
+            </div>
+
+            <div class="vd-split-summary">
+              <article class="vd-kpi-card">
+                <span class="vd-kpi-label">Gross Collected</span>
+                <strong class="vd-kpi-value" id="vd-earn-gross">₱0.00</strong>
+              </article>
+              <article class="vd-kpi-card">
+                <span class="vd-kpi-label">Platform Commission (10%)</span>
+                <strong class="vd-kpi-value" id="vd-earn-fee">₱0.00</strong>
+              </article>
+              <article class="vd-kpi-card vd-kpi-card--accent">
+                <span class="vd-kpi-label">Net Studio Allocation (90%)</span>
+                <strong class="vd-kpi-value" id="vd-earn-net">₱0.00</strong>
+              </article>
+            </div>
+
+            <div class="vd-table-wrap" style="margin-bottom:32px;">
+              <table class="vd-table">
+                <thead>
+                  <tr>
+                    <th>Booking / Reference</th>
+                    <th>Event Date</th>
+                    <th>Method</th>
+                    <th>Gross</th>
+                    <th>10% Fee</th>
+                    <th>90% Net</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="vd-ledger-tbody">
+                  <tr><td colspan="7" class="vd-muted">Loading settlement ledger...</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="vd-panel-head">
+              <div>
+                <h2 class="vd-panel-title">Verified Client Reviews</h2>
+                <p class="vd-panel-sub">Respond publicly to client reviews displayed on your studio storefront.</p>
+              </div>
+            </div>
+            <div class="vd-list" id="vd-reviews-list">
+              <p class="vd-muted">Loading studio reviews...</p>
             </div>
           </div>
         </section>
@@ -335,8 +450,46 @@
               </div>
 
               <div>
-                <h2 class="vd-panel-title">KYC Verification Status</h2>
-                <div class="vd-list" id="vd-kyc-list" style="margin-top:14px;">
+                <h2 class="vd-panel-title">Storefront Media (Cloudinary)</h2>
+                <div class="vd-media-upload-grid">
+                  <div class="vd-upload-box">
+                    <strong>Studio Logo</strong>
+                    <input type="file" id="vd-logo-file" class="vd-input" accept="image/*" />
+                    <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm" id="vd-upload-logo-btn">Upload Logo</button>
+                  </div>
+                  <div class="vd-upload-box">
+                    <strong>Cover Photo</strong>
+                    <input type="file" id="vd-cover-file" class="vd-input" accept="image/*" />
+                    <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm" id="vd-upload-cover-btn">Upload Cover</button>
+                  </div>
+                  <div class="vd-upload-box vd-field--full">
+                    <strong>Portfolio Gallery Photos (Multiple)</strong>
+                    <input type="file" id="vd-portfolio-files" class="vd-input" accept="image/*" multiple />
+                    <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm" id="vd-upload-portfolio-btn">Upload to Portfolio</button>
+                  </div>
+                </div>
+
+                <h2 class="vd-panel-title" style="margin-top:24px;">Submit / Resubmit KYC Verification</h2>
+                <form class="vd-form-grid" id="vd-kyc-submit-form" style="margin-top:12px;margin-bottom:20px;">
+                  <label class="vd-field vd-field--full">
+                    <span>Registered Business Name</span>
+                    <input type="text" id="vd-kyc-biz-name" class="vd-input" placeholder="e.g. Photo Booth by PB&J Events Corp." required />
+                  </label>
+                  <label class="vd-field vd-field--full">
+                    <span>Business &amp; Permit Details</span>
+                    <textarea id="vd-kyc-biz-info" class="vd-input" rows="2" placeholder="DTI/SEC registration, Mayor's Permit, COI details..." required></textarea>
+                  </label>
+                  <label class="vd-field vd-field--full">
+                    <span>Upload Permit / COI Document (PDF or Image)</span>
+                    <input type="file" id="vd-kyc-doc-file" class="vd-input" accept=".pdf,image/*" />
+                  </label>
+                  <div class="vd-field--full">
+                    <button type="submit" class="vd-btn vd-btn--primary" id="vd-kyc-submit-btn">Submit KYC for Review</button>
+                  </div>
+                </form>
+
+                <h2 class="vd-panel-title">KYC Submission History</h2>
+                <div class="vd-list" id="vd-kyc-list" style="margin-top:12px;">
                   <div class="flicksy-loading-state" role="status">
                     <div class="flicksy-loading-spinner" aria-hidden="true"></div>
                     <p>Loading verification history...</p>

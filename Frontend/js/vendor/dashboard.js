@@ -18,10 +18,21 @@
 
   let toastTimer = null;
   let currentUser = null;
+  let currentStudioId = null;
   let allBookings = [];
+  let allPayments = [];
+  let allPackages = [];
+  let allAddons = [];
+  let availabilityBlocks = [];
   let activeBookingFilter = "all";
   let bookingSearchQuery = "";
   let activeConversationId = null;
+
+  // Calendar state
+  const nowDate = new Date();
+  let calYear = nowDate.getFullYear();
+  let calMonth = nowDate.getMonth(); // 0-indexed
+  let selectedCalDate = null;
 
   /* ------------------------------------------------------------------------
      Helpers
@@ -156,6 +167,10 @@
     panels.forEach((panel) => {
       panel.hidden = panel.dataset.panel !== tabName;
     });
+    const kpiStrip = document.getElementById("vd-kpi-strip");
+    if (kpiStrip) kpiStrip.hidden = tabName !== "bookings";
+    const searchWrap = document.getElementById("vd-search-wrap");
+    if (searchWrap) searchWrap.hidden = tabName !== "bookings";
     if (breadcrumbCurrentEl) breadcrumbCurrentEl.textContent = activeTitle;
     if (pageTitleEl) pageTitleEl.textContent = activeTitle;
     closeMobileSidebar();
@@ -301,7 +316,8 @@
         api.get("/payments/history"),
       ]);
       allBookings = Array.isArray(bookRes.data) ? bookRes.data : [];
-      const payments = Array.isArray(payRes.data) ? payRes.data : [];
+      allPayments = Array.isArray(payRes.data) ? payRes.data : [];
+      const payments = allPayments;
 
       const pendingCount = allBookings.filter((b) => b.status === "pending").length;
       const activeCount = allBookings.filter((b) =>
@@ -325,6 +341,7 @@
       }
 
       renderBookingsList();
+      renderEarningsLedger();
     } catch (err) {
       setError(bookingsListEl, err.message || "Failed to load bookings.", loadBookingsAndKpis);
     }
@@ -341,6 +358,7 @@
     try {
       const res = await api.get("/vendor/packages");
       const pkgs = (res.data || []).filter((p) => p.is_active !== false);
+      allPackages = pkgs;
       packagesListEl.setAttribute("aria-busy", "false");
 
       if (pkgs.length === 0) {
@@ -357,11 +375,19 @@
               <p class="vd-item-meta">${p.duration_hours} hrs · ${escapeHtml(p.description || "")}</p>
             </div>
             <div class="vd-item-actions">
+              <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm" data-edit-pkg="${p.package_id}">Edit</button>
               <button type="button" class="vd-btn vd-btn--danger vd-btn--sm" data-del-pkg="${p.package_id}">Deactivate</button>
             </div>
           </article>`
         )
         .join("");
+
+      packagesListEl.querySelectorAll("[data-edit-pkg]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const pkg = allPackages.find((x) => Number(x.package_id) === Number(btn.dataset.editPkg));
+          if (pkg) openEditPackageModal(pkg);
+        });
+      });
 
       packagesListEl.querySelectorAll("[data-del-pkg]").forEach((btn) => {
         btn.addEventListener("click", async () => {
@@ -427,6 +453,100 @@
     }
   }
 
+  function openEditPackageModal(pkg) {
+    openModal({
+      eyebrow: `EDIT PACKAGE #${pkg.package_id}`,
+      title: `Edit ${pkg.name}`,
+      html: `
+        <form id="vd-edit-pkg-form" style="display:grid;gap:12px;">
+          <input type="text" id="ep-name" class="vd-input" value="${escapeHtml(pkg.name)}" placeholder="Package Name" required />
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <input type="number" id="ep-price" class="vd-input" value="${Number(pkg.price || 0)}" placeholder="Price (₱)" min="500" step="100" required />
+            <input type="number" id="ep-hours" class="vd-input" value="${Number(pkg.duration_hours || 3)}" placeholder="Duration (hrs)" min="1" max="12" required />
+          </div>
+          <textarea id="ep-desc" class="vd-input" rows="2" placeholder="Short description">${escapeHtml(pkg.description || "")}</textarea>
+          <textarea id="ep-inclusions" class="vd-input" rows="3" placeholder="Inclusions (one per line)" required>${escapeHtml(pkg.inclusions || "")}</textarea>
+          <label class="vd-field">
+            <span>Replace Package Photo (Optional)</span>
+            <input type="file" id="ep-file" class="vd-input" accept="image/*" />
+          </label>
+          <button type="submit" class="modal-action-btn" id="ep-submit">Save Changes</button>
+        </form>
+      `,
+    });
+
+    const form = document.getElementById("vd-edit-pkg-form");
+    if (form) {
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const submitBtn = document.getElementById("ep-submit");
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Saving...";
+        try {
+          const payload = {
+            name: document.getElementById("ep-name").value.trim(),
+            price: Number(document.getElementById("ep-price").value),
+            duration_hours: Number(document.getElementById("ep-hours").value),
+            description: document.getElementById("ep-desc").value.trim(),
+            inclusions: document.getElementById("ep-inclusions").value.trim(),
+          };
+          const fileInput = document.getElementById("ep-file");
+          if (fileInput?.files?.[0]) {
+            const fd = new FormData();
+            fd.append("file", fileInput.files[0]);
+            const up = await api.post("/uploads/image", fd, true);
+            if (up.data?.image_url) payload.image_url = up.data.image_url;
+          }
+          await api.put(`/vendor/packages/${pkg.package_id}`, payload);
+          closeModal();
+          showToast("Package updated!");
+          await loadPackages();
+        } catch (err) {
+          showToast(err.message || "Failed to update package.");
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Save Changes";
+        }
+      });
+    }
+  }
+
+  function openEditAddonModal(addon) {
+    openModal({
+      eyebrow: `EDIT ADD-ON #${addon.addon_id}`,
+      title: `Edit ${addon.name}`,
+      html: `
+        <form id="vd-edit-addon-form" style="display:grid;gap:12px;">
+          <input type="text" id="ea-name" class="vd-input" value="${escapeHtml(addon.name)}" placeholder="Add-on Name" required />
+          <input type="number" id="ea-price" class="vd-input" value="${Number(addon.price || 0)}" placeholder="Price (₱)" min="0" step="50" required />
+          <button type="submit" class="modal-action-btn" id="ea-submit">Save Changes</button>
+        </form>
+      `,
+    });
+
+    const form = document.getElementById("vd-edit-addon-form");
+    if (form) {
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const submitBtn = document.getElementById("ea-submit");
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Saving...";
+        try {
+          await api.put(`/vendor/addons/${addon.addon_id}`, {
+            name: document.getElementById("ea-name").value.trim(),
+            price: Number(document.getElementById("ea-price").value),
+          });
+          closeModal();
+          showToast("Add-on updated!");
+          await loadAddons();
+        } catch (err) {
+          showToast(err.message || "Failed to update add-on.");
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Save Changes";
+        }
+      });
+    }
+  }
+
   if (openAddPkgBtn) openAddPkgBtn.addEventListener("click", openNewPackageModal);
   if (primaryCtaBtn) primaryCtaBtn.addEventListener("click", openNewPackageModal);
 
@@ -435,6 +555,7 @@
     try {
       const res = await api.get("/vendor/addons");
       const addons = (res.data || []).filter((a) => a.is_active !== false);
+      allAddons = addons;
       addonsListEl.setAttribute("aria-busy", "false");
 
       if (addons.length === 0) {
@@ -451,11 +572,19 @@
               <p class="vd-item-meta">+${formatPeso(a.price)}</p>
             </div>
             <div class="vd-item-actions">
+              <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm" data-edit-addon="${a.addon_id}">Edit</button>
               <button type="button" class="vd-btn vd-btn--danger vd-btn--sm" data-del-addon="${a.addon_id}">Remove</button>
             </div>
           </article>`
         )
         .join("");
+
+      addonsListEl.querySelectorAll("[data-edit-addon]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const addon = allAddons.find((x) => Number(x.addon_id) === Number(btn.dataset.editAddon));
+          if (addon) openEditAddonModal(addon);
+        });
+      });
 
       addonsListEl.querySelectorAll("[data-del-addon]").forEach((btn) => {
         btn.addEventListener("click", async () => {
@@ -496,58 +625,158 @@
   }
 
   /* ------------------------------------------------------------------------
-     3. Calendar Availability Blackouts
+     3. Interactive Monthly Calendar Availability & Blackouts
      ------------------------------------------------------------------------ */
-  const availabilityListEl = document.getElementById("vd-availability-list");
+  const calGridEl = document.getElementById("vd-calendar-grid");
+  const calMonthLabelEl = document.getElementById("vd-cal-month-label");
+  const calSelectedBarEl = document.getElementById("vd-cal-selected-bar");
+  const calSelectedDateEl = document.getElementById("vd-cal-selected-date");
+  const calSelectedInfoEl = document.getElementById("vd-cal-selected-info");
+  const calToggleBtn = document.getElementById("vd-cal-toggle-btn");
+  const calPrevBtn = document.getElementById("vd-cal-prev");
+  const calNextBtn = document.getElementById("vd-cal-next");
+  const calTodayBtn = document.getElementById("vd-cal-today");
 
-  async function loadAvailability() {
-    setLoading(availabilityListEl, "Loading blocked dates...");
-    try {
-      const res = await api.get("/vendor/availability");
-      const blocks = Array.isArray(res.data) ? res.data : [];
-      availabilityListEl.setAttribute("aria-busy", "false");
+  function toIsoDate(y, mZeroIndexed, d) {
+    return `${y}-${String(mZeroIndexed + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  }
 
-      if (blocks.length === 0) {
-        availabilityListEl.innerHTML = `<p class="vd-muted">No blocked dates on your calendar.</p>`;
-        return;
+  function updateSelectedDateDrawer(iso) {
+    selectedCalDate = iso;
+    if (!calSelectedBarEl) return;
+    const entries = availabilityBlocks.filter((b) => String(b.date).slice(0, 10) === iso);
+    const manualBlock = entries.find((e) => !e.booking_id);
+    const bookedEntries = entries.filter((e) => e.booking_id);
+
+    calSelectedBarEl.hidden = false;
+    if (calSelectedDateEl) calSelectedDateEl.textContent = iso;
+    document.getElementById("vd-block-date").value = iso;
+
+    const reasonInput = document.getElementById("vd-block-reason");
+    if (manualBlock) {
+      calSelectedInfoEl.textContent = `Manual Blackout: ${manualBlock.reason || "Blocked by studio"}`;
+      if (reasonInput) {
+        reasonInput.value = manualBlock.reason || "";
+        reasonInput.hidden = true;
+      }
+      if (calToggleBtn) calToggleBtn.textContent = "Unblock Date";
+    } else if (bookedEntries.length > 0) {
+      calSelectedInfoEl.textContent = bookedEntries
+        .map((e) => e.reason || `Reserved for Booking #${e.booking_id}`)
+        .join(" · ");
+      if (reasonInput) {
+        reasonInput.value = "";
+        reasonInput.hidden = false;
+      }
+      if (calToggleBtn) calToggleBtn.textContent = "Add Manual Blackout";
+    } else {
+      calSelectedInfoEl.textContent = "Open date — available for client bookings.";
+      if (reasonInput) {
+        reasonInput.value = "";
+        reasonInput.hidden = false;
+      }
+      if (calToggleBtn) calToggleBtn.textContent = "Block Date";
+    }
+
+    renderCalendarGrid();
+  }
+
+  function renderCalendarGrid() {
+    if (!calGridEl) return;
+    const monthNames = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December",
+    ];
+    if (calMonthLabelEl) calMonthLabelEl.textContent = `${monthNames[calMonth]} ${calYear}`;
+
+    const firstWeekday = new Date(calYear, calMonth, 1).getDay();
+    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+    const todayIso = toIsoDate(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate());
+
+    const byDate = {};
+    availabilityBlocks.forEach((b) => {
+      const key = String(b.date).slice(0, 10);
+      if (!byDate[key]) byDate[key] = [];
+      byDate[key].push(b);
+    });
+
+    const cells = [];
+    for (let i = 0; i < firstWeekday; i++) {
+      cells.push(`<div class="vd-cal-cell vd-cal-cell--empty" aria-hidden="true"></div>`);
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const iso = toIsoDate(calYear, calMonth, day);
+      const entries = byDate[iso] || [];
+      const hasManual = entries.some((e) => !e.booking_id);
+      const bookedEntries = entries.filter((e) => e.booking_id);
+
+      const classes = ["vd-cal-cell"];
+      if (iso === todayIso) classes.push("is-today");
+      if (iso === selectedCalDate) classes.push("is-selected");
+      if (hasManual) classes.push("is-blocked");
+      else if (bookedEntries.length > 0) classes.push("is-booked");
+
+      const chips = [];
+      bookedEntries.slice(0, 2).forEach((e) => {
+        chips.push(`<span class="vd-cal-chip vd-cal-chip--booked">Booked #${e.booking_id}</span>`);
+      });
+      if (hasManual) {
+        chips.push(`<span class="vd-cal-chip vd-cal-chip--blocked">Blackout</span>`);
       }
 
-      availabilityListEl.innerHTML = blocks
-        .map(
-          (b) => `
-          <article class="vd-item-card">
-            <div class="vd-item-main">
-              <h3 class="vd-item-title">${escapeHtml(b.date)}</h3>
-              <p class="vd-item-meta">${escapeHtml(b.reason || "Blocked")} ${
-                b.booking_id ? `(Locked by Booking #${b.booking_id})` : "(Manual Blackout)"
-              }</p>
-            </div>
-            <div class="vd-item-actions">
-              ${
-                !b.booking_id
-                  ? `<button type="button" class="vd-btn vd-btn--ghost vd-btn--sm" data-unblock-date="${escapeHtml(b.date)}">Unblock</button>`
-                  : `<span class="vd-badge vd-badge--confirmed">Booked</span>`
-              }
-            </div>
-          </article>`
-        )
-        .join("");
+      cells.push(`
+        <button type="button" class="${classes.join(" ")}" data-cal-date="${iso}" aria-label="${iso}">
+          <span class="vd-cal-day-num">${day}</span>
+          ${chips.join("")}
+        </button>
+      `);
+    }
 
-      availabilityListEl.querySelectorAll("[data-unblock-date]").forEach((btn) => {
-        btn.addEventListener("click", async () => {
-          btn.disabled = true;
-          try {
-            await api.post("/vendor/availability/toggle-block", { date: btn.dataset.unblockDate });
-            showToast(`Date ${btn.dataset.unblockDate} unblocked.`);
-            await loadAvailability();
-          } catch (err) {
-            showToast(err.message || "Failed to unblock date.");
-            btn.disabled = false;
-          }
-        });
-      });
+    calGridEl.innerHTML = cells.join("");
+    calGridEl.querySelectorAll("[data-cal-date]").forEach((btn) => {
+      btn.addEventListener("click", () => updateSelectedDateDrawer(btn.dataset.calDate));
+    });
+  }
+
+  if (calPrevBtn) {
+    calPrevBtn.addEventListener("click", () => {
+      calMonth -= 1;
+      if (calMonth < 0) {
+        calMonth = 11;
+        calYear -= 1;
+      }
+      renderCalendarGrid();
+    });
+  }
+  if (calNextBtn) {
+    calNextBtn.addEventListener("click", () => {
+      calMonth += 1;
+      if (calMonth > 11) {
+        calMonth = 0;
+        calYear += 1;
+      }
+      renderCalendarGrid();
+    });
+  }
+  if (calTodayBtn) {
+    calTodayBtn.addEventListener("click", () => {
+      calYear = nowDate.getFullYear();
+      calMonth = nowDate.getMonth();
+      renderCalendarGrid();
+    });
+  }
+
+  async function loadAvailability() {
+    try {
+      const res = await api.get("/vendor/availability");
+      availabilityBlocks = Array.isArray(res.data) ? res.data : [];
+      renderCalendarGrid();
+      if (selectedCalDate) {
+        updateSelectedDateDrawer(selectedCalDate);
+      }
     } catch (err) {
-      setError(availabilityListEl, err.message || "Failed to load availability.", loadAvailability);
+      showToast(err.message || "Failed to load availability.");
     }
   }
 
@@ -564,12 +793,200 @@
           reason: reasonVal,
         });
         showToast(res.message || "Calendar updated.");
-        blockForm.reset();
         await loadAvailability();
       } catch (err) {
         showToast(err.message || "Could not update calendar.");
       }
     });
+  }
+
+  /* ------------------------------------------------------------------------
+     3b. Photostrip Templates CRUD
+     ------------------------------------------------------------------------ */
+  const templatesGridEl = document.getElementById("vd-templates-grid");
+  const templateForm = document.getElementById("vd-template-form");
+
+  async function loadTemplates() {
+    if (!templatesGridEl) return;
+    setLoading(templatesGridEl, "Loading templates...");
+    try {
+      const res = await api.get("/vendor/templates");
+      const list = (res.data || []).filter((t) => t.is_active !== false);
+      templatesGridEl.setAttribute("aria-busy", "false");
+
+      if (list.length === 0) {
+        templatesGridEl.innerHTML = `<p class="vd-muted">No active photostrip templates yet. Upload one above!</p>`;
+        return;
+      }
+
+      templatesGridEl.innerHTML = list
+        .map((t) => {
+          const src = api.resolveAssetUrl(t.preview_url || "assets/5daf8.png", "../../");
+          return `
+            <article class="vd-tpl-card">
+              <div class="vd-tpl-card__media">
+                <img src="${escapeHtml(src)}" alt="${escapeHtml(t.name)}" />
+              </div>
+              <div class="vd-tpl-card__body">
+                <strong style="font-size:14px;">${escapeHtml(t.name)}</strong>
+                <button type="button" class="vd-btn vd-btn--danger vd-btn--sm" data-del-tpl="${t.template_id}">Remove</button>
+              </div>
+            </article>`;
+        })
+        .join("");
+
+      templatesGridEl.querySelectorAll("[data-del-tpl]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          btn.disabled = true;
+          try {
+            await api.delete(`/vendor/templates/${btn.dataset.delTpl}`);
+            showToast("Template removed.");
+            await loadTemplates();
+          } catch (err) {
+            showToast(err.message || "Failed to remove template.");
+            btn.disabled = false;
+          }
+        });
+      });
+    } catch (err) {
+      setError(templatesGridEl, err.message || "Failed to load templates.", loadTemplates);
+    }
+  }
+
+  if (templateForm) {
+    templateForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const nameVal = document.getElementById("vd-tpl-name").value.trim();
+      const fileEl = document.getElementById("vd-tpl-file");
+      const submitBtn = document.getElementById("vd-tpl-submit");
+      if (!nameVal || !fileEl?.files?.[0]) {
+        showToast("Please provide a template name and image file.");
+        return;
+      }
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Uploading...";
+      try {
+        const fd = new FormData();
+        fd.append("file", fileEl.files[0]);
+        fd.append("folder", "flicksy/templates");
+        const up = await api.post("/uploads/image", fd, true);
+        await api.post("/vendor/templates", {
+          name: nameVal,
+          preview_url: up.data.image_url,
+        });
+        templateForm.reset();
+        showToast("Photostrip template uploaded!");
+        await loadTemplates();
+      } catch (err) {
+        showToast(err.message || "Failed to upload template.");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Upload Template";
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     3c. 90/10 Direct Split Earnings Ledger & Verified Reviews
+     ------------------------------------------------------------------------ */
+  function renderEarningsLedger() {
+    const grossEl = document.getElementById("vd-earn-gross");
+    const feeEl = document.getElementById("vd-earn-fee");
+    const netEl = document.getElementById("vd-earn-net");
+    const tbody = document.getElementById("vd-ledger-tbody");
+    if (!tbody) return;
+
+    const settled = allPayments.filter((p) => p.payment_status === "completed");
+    const totalGross = settled.reduce((s, p) => s + Number(p.amount || 0), 0);
+    const totalFee = settled.reduce((s, p) => s + Number(p.commission_amount || 0), 0);
+    const totalNet = settled.reduce((s, p) => s + Number(p.net_vendor_earnings || 0), 0);
+
+    if (grossEl) grossEl.textContent = formatPeso(totalGross);
+    if (feeEl) feeEl.textContent = formatPeso(totalFee);
+    if (netEl) netEl.textContent = formatPeso(totalNet);
+
+    if (allPayments.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" class="vd-muted">No settled payments yet.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = allPayments
+      .map(
+        (p) => `
+        <tr>
+          <td>
+            <strong>Booking #${p.booking_id}</strong>
+            <div class="vd-item-meta">${escapeHtml(p.reference_number || "—")}</div>
+          </td>
+          <td>${escapeHtml(p.event_date || "—")}</td>
+          <td>${escapeHtml(p.payment_method || "—")}</td>
+          <td>${formatPeso(p.amount)}</td>
+          <td>-${formatPeso(p.commission_amount)}</td>
+          <td><strong>${formatPeso(p.net_vendor_earnings)}</strong></td>
+          <td><span class="vd-badge vd-badge--confirmed">${escapeHtml(p.settlement_status || p.payment_status || "settled")}</span></td>
+        </tr>`
+      )
+      .join("");
+  }
+
+  async function loadStudioReviews() {
+    const listEl = document.getElementById("vd-reviews-list");
+    if (!listEl || !currentStudioId) return;
+    try {
+      const res = await api.get(`/reviews/studio/${currentStudioId}`);
+      const reviews = Array.isArray(res.data) ? res.data : [];
+
+      if (reviews.length === 0) {
+        listEl.innerHTML = `<p class="vd-muted">No verified client reviews yet.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = reviews
+        .map(
+          (r) => `
+          <article class="vd-item-card" style="flex-direction:column;align-items:stretch;">
+            <div class="vd-item-main">
+              <h3 class="vd-item-title">
+                ${escapeHtml(r.client_name || "Verified Client")} · ${"★".repeat(Number(r.rating || 5))} (${Number(r.rating || 5).toFixed(1)})
+              </h3>
+              <p class="vd-item-meta">${escapeHtml(r.comment || "")}</p>
+              ${
+                r.vendor_reply
+                  ? `<p class="vd-item-meta" style="margin-top:8px;padding-left:10px;border-left:3px solid var(--maroon-deep);"><strong>Your Reply:</strong> ${escapeHtml(r.vendor_reply)}</p>`
+                  : `<form class="vd-inline-form" style="margin-top:10px;" data-reply-form="${r.review_id}">
+                      <input type="text" class="vd-input" placeholder="Write a public reply to this review..." required />
+                      <button type="submit" class="vd-btn vd-btn--primary vd-btn--sm">Post Reply</button>
+                    </form>`
+              }
+            </div>
+          </article>`
+        )
+        .join("");
+
+      listEl.querySelectorAll("[data-reply-form]").forEach((form) => {
+        form.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const rid = Number(form.dataset.replyForm);
+          const input = form.querySelector("input");
+          const btn = form.querySelector("button");
+          const reply = (input?.value || "").trim();
+          if (!reply) return;
+          btn.disabled = true;
+          btn.textContent = "Posting...";
+          try {
+            await api.post(`/reviews/${rid}/reply`, { reply });
+            showToast("Public reply posted!");
+            await loadStudioReviews();
+          } catch (err) {
+            showToast(err.message || "Failed to post reply.");
+            btn.disabled = false;
+            btn.textContent = "Post Reply";
+          }
+        });
+      });
+    } catch (err) {
+      listEl.innerHTML = `<p class="vd-muted">${escapeHtml(err.message || "Could not load reviews.")}</p>`;
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -672,7 +1089,9 @@
       ]);
       const s = studioRes.data;
       if (s) {
-        document.getElementById("vd-studio-heading").textContent = s.studio_name;
+        currentStudioId = s.studio_id;
+        const headingEl = document.getElementById("vd-studio-heading");
+        if (headingEl) headingEl.textContent = s.studio_name;
         const sideStudioName = document.getElementById("vd-sidebar-studio-name");
         if (sideStudioName) sideStudioName.textContent = s.studio_name;
         document.getElementById("vd-studio-meta").textContent = `${s.location || "Metro Manila"} · Status: ${s.status}`;
@@ -742,6 +1161,113 @@
     });
   }
 
+  // Cloudinary Media Uploads (Logo, Cover, Portfolio) & KYC Submission
+  const uploadLogoBtn = document.getElementById("vd-upload-logo-btn");
+  if (uploadLogoBtn) {
+    uploadLogoBtn.addEventListener("click", async () => {
+      const file = document.getElementById("vd-logo-file")?.files?.[0];
+      if (!file) return showToast("Please choose a logo image first.");
+      uploadLogoBtn.disabled = true;
+      uploadLogoBtn.textContent = "Uploading...";
+      try {
+        const fd = new FormData();
+        fd.append("file", file);
+        const up = await api.post("/uploads/image", fd, true);
+        await api.put("/vendor/studio", { logo_url: up.data.image_url });
+        showToast("Studio logo updated!");
+      } catch (err) {
+        showToast(err.message || "Logo upload failed.");
+      } finally {
+        uploadLogoBtn.disabled = false;
+        uploadLogoBtn.textContent = "Upload Logo";
+      }
+    });
+  }
+
+  const uploadCoverBtn = document.getElementById("vd-upload-cover-btn");
+  if (uploadCoverBtn) {
+    uploadCoverBtn.addEventListener("click", async () => {
+      const file = document.getElementById("vd-cover-file")?.files?.[0];
+      if (!file) return showToast("Please choose a cover photo first.");
+      uploadCoverBtn.disabled = true;
+      uploadCoverBtn.textContent = "Uploading...";
+      try {
+        const fd = new FormData();
+        fd.append("file", file);
+        const up = await api.post("/uploads/image", fd, true);
+        await api.put("/vendor/studio", { cover_photo_url: up.data.image_url });
+        showToast("Studio cover photo updated!");
+      } catch (err) {
+        showToast(err.message || "Cover upload failed.");
+      } finally {
+        uploadCoverBtn.disabled = false;
+        uploadCoverBtn.textContent = "Upload Cover";
+      }
+    });
+  }
+
+  const uploadPortfolioBtn = document.getElementById("vd-upload-portfolio-btn");
+  if (uploadPortfolioBtn) {
+    uploadPortfolioBtn.addEventListener("click", async () => {
+      const files = document.getElementById("vd-portfolio-files")?.files;
+      if (!files || files.length === 0) return showToast("Please select one or more portfolio images.");
+      uploadPortfolioBtn.disabled = true;
+      uploadPortfolioBtn.textContent = "Uploading...";
+      try {
+        const fd = new FormData();
+        Array.from(files).forEach((f) => fd.append("files", f));
+        const res = await api.post("/uploads/portfolio", fd, true);
+        showToast(`Uploaded ${res.data?.uploaded_count || files.length} portfolio photo(s)!`);
+      } catch (err) {
+        showToast(err.message || "Portfolio upload failed.");
+      } finally {
+        uploadPortfolioBtn.disabled = false;
+        uploadPortfolioBtn.textContent = "Upload to Portfolio";
+      }
+    });
+  }
+
+  const kycSubmitForm = document.getElementById("vd-kyc-submit-form");
+  if (kycSubmitForm) {
+    kycSubmitForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const bizName = document.getElementById("vd-kyc-biz-name").value.trim();
+      const bizInfo = document.getElementById("vd-kyc-biz-info").value.trim();
+      const docFile = document.getElementById("vd-kyc-doc-file")?.files?.[0];
+      const btn = document.getElementById("vd-kyc-submit-btn");
+      btn.disabled = true;
+      btn.textContent = "Submitting KYC...";
+      try {
+        const documents = [];
+        if (docFile) {
+          const fd = new FormData();
+          fd.append("file", docFile);
+          fd.append("document_type", "business_permit_or_coi");
+          const up = await api.post("/uploads/document", fd, true);
+          if (up.data?.document_url) {
+            documents.push({
+              document_type: up.data.document_type || "business_permit_or_coi",
+              file_url: up.data.document_url,
+            });
+          }
+        }
+        await api.post("/vendor/verification", {
+          business_name: bizName,
+          business_info: bizInfo,
+          documents,
+        });
+        kycSubmitForm.reset();
+        showToast("KYC verification submitted for HQ Admin review!");
+        await loadStudioProfileAndKyc();
+      } catch (err) {
+        showToast(err.message || "Failed to submit KYC.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Submit KYC for Review";
+      }
+    });
+  }
+
   /* ------------------------------------------------------------------------
      Bootstrap Dashboard (Redirects Non-Vendors to login.html)
      ------------------------------------------------------------------------ */
@@ -773,9 +1299,11 @@
       loadBookingsAndKpis(),
       loadPackages(),
       loadAddons(),
+      loadTemplates(),
       loadAvailability(),
       loadConversations(),
     ]);
+    await loadStudioReviews();
   }
 
   initDashboard();
