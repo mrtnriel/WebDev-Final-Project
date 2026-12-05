@@ -1,5 +1,11 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "Frontend",
+  "functions": {
+    "api/index.py": {
+      "excludeFiles": "{Frontend/**,Documentation/**,Database/**,Postman/**,*.md}"
+    }
+  },
   "rewrites": [
     {
       "source": "/api/(.*)",
