@@ -1,0 +1,9 @@
+{
+  "outputDirectory": "Frontend",
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index.py"
+    }
+  ]
+}

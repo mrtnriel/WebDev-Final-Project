@@ -49,3 +49,6 @@ desktop.ini
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# 8. Vercel Deployment
+.vercel
