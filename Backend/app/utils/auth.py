@@ -1,6 +1,7 @@
 from datetime import datetime, timezone, timedelta
 from functools import wraps
 from flask import request, current_app
+from app.db import get_db_cursor
 from app.utils.responses import error_response
 
 try:
@@ -50,12 +51,29 @@ def token_required(f):
         try:
             secret = current_app.config['JWT_SECRET_KEY']
             decoded = jwt.decode(token, secret, algorithms=['HS256'])
-            request.current_user = decoded
         except jwt.ExpiredSignatureError:
             return error_response("Your session token has expired. Please log in again.", 401)
         except jwt.InvalidTokenError:
             return error_response("Invalid authentication token. Please log in again.", 401)
-        
+
+        # Live account status verification against PostgreSQL
+        try:
+            with get_db_cursor() as cur:
+                cur.execute(
+                    "SELECT account_status, role FROM users WHERE user_id = %s;",
+                    (decoded.get('user_id'),)
+                )
+                db_user = cur.fetchone()
+            if not db_user or db_user['account_status'] != 'active':
+                return error_response(
+                    "This account is suspended or deactivated. Access denied.",
+                    403
+                )
+            decoded['role'] = db_user['role']
+            request.current_user = decoded
+        except Exception:
+            return error_response("Unable to verify account status.", 500)
+
         return f(*args, **kwargs)
     return decorated
 

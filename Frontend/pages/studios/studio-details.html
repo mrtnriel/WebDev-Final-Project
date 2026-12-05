@@ -67,7 +67,7 @@
             <h1 class="sd-studio-name" id="sd-studio-name">Loading studio...</h1>
 
             <div class="sd-meta-row">
-              <div class="sd-stars" aria-label="Studio rating">
+              <div class="sd-stars" id="sd-stars" aria-label="Studio rating">
                 <img src="../../assets/09a90.svg" alt="" width="22" height="22" />
                 <img src="../../assets/09a90.svg" alt="" width="22" height="22" />
                 <img src="../../assets/09a90.svg" alt="" width="22" height="22" />
@@ -84,10 +84,15 @@
             </div>
           </div>
 
-          <button type="button" class="sd-message-btn" id="sd-message-btn">
-            <img src="../../assets/66156.svg" alt="" width="20" height="20" />
-            <span>Message Studio</span>
-          </button>
+          <div class="sd-header-actions" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="sd-message-btn" id="sd-message-btn">
+              <img src="../../assets/66156.svg" alt="" width="20" height="20" />
+              <span>Message Studio</span>
+            </button>
+            <button type="button" class="sd-report-btn" id="sd-report-btn" title="Report an issue with this studio" style="height:46px;padding:0 16px;border-radius:999px;border:1px solid rgba(92,13,16,0.28);background:transparent;color:#5c0d10;font:600 14px/1 inherit;cursor:pointer;">
+              Report
+            </button>
+          </div>
         </div>
 
         <!-- 4-Column Needs Bar -->

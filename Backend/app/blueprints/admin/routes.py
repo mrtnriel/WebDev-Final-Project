@@ -253,6 +253,12 @@ def update_user_status(user_id):
             if not user:
                 return error_response("User not found.", 404)
 
+            # Cascade studio visibility when a vendor account is suspended, deleted, or reactivated
+            if new_status in ('suspended', 'deleted'):
+                cur.execute("UPDATE studios SET status = 'suspended' WHERE vendor_id = %s;", (user_id,))
+            elif new_status == 'active':
+                cur.execute("UPDATE studios SET status = 'active' WHERE vendor_id = %s AND status = 'suspended';", (user_id,))
+
         return success_response(_format_row(user), f"User status updated to '{new_status}'.")
     except Exception as e:
         return error_response(f"Database error: {str(e)}", 500)
@@ -311,10 +317,21 @@ def resolve_moderation_report(report_id):
 # ------------------------------------------------------------
 # 6. Global Occasion Categories Management
 # ------------------------------------------------------------
+@admin_bp.route('/categories', methods=['GET'])
+@require_role('admin')
+def list_all_categories():
+    try:
+        with get_db_cursor() as cur:
+            cur.execute("SELECT category_id, name, is_active FROM categories ORDER BY category_id ASC;")
+            cats = _format_rows(cur.fetchall())
+        return success_response(cats, "All occasion categories retrieved successfully.")
+    except Exception as e:
+        return error_response(f"Database error: {str(e)}", 500)
+
 @admin_bp.route('/categories', methods=['POST'])
 @require_role('admin')
 def create_category():
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
     name = data.get('name', '').strip()
 
     if not name:
@@ -322,6 +339,9 @@ def create_category():
 
     try:
         with get_db_cursor(commit=True) as cur:
+            cur.execute("SELECT category_id FROM categories WHERE LOWER(name) = LOWER(%s);", (name,))
+            if cur.fetchone():
+                return error_response(f"Category '{name}' already exists.", 409)
             cur.execute("INSERT INTO categories (name, is_active) VALUES (%s, TRUE) RETURNING *;", (name,))
             new_cat = _format_row(cur.fetchone())
         return success_response(new_cat, "Category created successfully.", 201)
@@ -331,7 +351,7 @@ def create_category():
 @admin_bp.route('/categories/<int:category_id>', methods=['PATCH'])
 @require_role('admin')
 def update_category(category_id):
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
     name = data.get('name')
     is_active = data.get('is_active')
 

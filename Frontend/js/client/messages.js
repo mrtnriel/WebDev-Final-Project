@@ -1,0 +1,368 @@
+/* ==========================================================================
+   Flicksy — Client Portal: 03 / Messages
+   ========================================================================== */
+
+(function () {
+  "use strict";
+
+  const api = window.FlicksyAPI;
+  const unreadBadgeEl = document.getElementById("cm-unread-badge");
+  const unreadTabEl = document.getElementById("cm-unread-tab");
+  const searchInput = document.getElementById("cm-search");
+  const filterBtns = Array.from(document.querySelectorAll(".cp-filter-pill[data-filter]"));
+  const threadListEl = document.getElementById("cm-thread-list");
+  const activeAvatarEl = document.getElementById("cm-active-avatar");
+  const activeNameEl = document.getElementById("cm-active-name");
+  const activeSubEl = document.getElementById("cm-active-sub");
+  const historyEl = document.getElementById("cm-chat-history");
+  const composerForm = document.getElementById("cm-composer-form");
+  const composerInput = document.getElementById("cm-composer-input");
+  const attachBtn = document.getElementById("cm-attach-btn");
+  const attachLabel = document.getElementById("cm-attach-label");
+  const fileInput = document.getElementById("cm-file-input");
+  const sendBtn = document.getElementById("cm-send-btn");
+  const sideBodyEl = document.getElementById("cm-booking-side-body");
+  const toastEl = document.getElementById("flicksy-toast");
+
+  let toastTimer = null;
+  let currentUser = null;
+  let conversations = [];
+  let bookings = [];
+  let packagesById = {};
+  let activeFilter = "all";
+  let searchQuery = "";
+  let activeConvId = null;
+  let pendingAttachmentUrl = null;
+
+  function escapeHtml(val) {
+    return String(val ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function showToast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastEl.hidden = true;
+    }, 3200);
+  }
+
+  function formatShortDate(iso) {
+    if (!iso) return "TBD";
+    const d = new Date(`${iso}T00:00:00`);
+    if (Number.isNaN(d.getTime())) return iso;
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  }
+
+  function formatTimestamp(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  }
+
+  function renderAvatarHtml(logoUrl, name) {
+    if (logoUrl) {
+      const src = api.resolveAssetUrl(logoUrl, "../../");
+      return `<img src="${escapeHtml(src)}" alt="${escapeHtml(name)}" />`;
+    }
+    return escapeHtml((name || "S").charAt(0).toUpperCase());
+  }
+
+  function updateUnreadCounters() {
+    const unreadThreads = conversations.filter((c) => Number(c.unread_count || 0) > 0).length;
+    if (unreadBadgeEl) unreadBadgeEl.textContent = `${unreadThreads} unread`;
+    if (unreadTabEl) unreadTabEl.textContent = `Unread (${unreadThreads})`;
+  }
+
+  function renderThreads() {
+    updateUnreadCounters();
+    const q = searchQuery.toLowerCase();
+    const filtered = conversations.filter((c) => {
+      if (activeFilter === "unread" && Number(c.unread_count || 0) <= 0) return false;
+      if (q && !(c.studio_name || "").toLowerCase().includes(q) && !(c.last_message || "").toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      threadListEl.innerHTML = `<p style="font-size:14px;color:#6b6b6b;padding:12px;">No conversations found.</p>`;
+      return;
+    }
+
+    threadListEl.innerHTML = filtered
+      .map((c) => {
+        const isActive = Number(c.conversation_id) === Number(activeConvId);
+        const hasUnread = Number(c.unread_count || 0) > 0;
+        return `
+          <button type="button" class="cp-thread-item${isActive ? " is-active" : ""}" data-conv-id="${c.conversation_id}">
+            <span class="cp-avatar-circle">${renderAvatarHtml(c.studio_logo, c.studio_name)}</span>
+            <span class="cp-thread-preview">
+              <span class="cp-thread-name-row">
+                <span class="cp-thread-name">${escapeHtml(c.studio_name)}</span>
+                ${hasUnread ? '<span class="cp-unread-dot" aria-label="Unread"></span>' : ""}
+              </span>
+              <span class="cp-thread-snippet">${escapeHtml(c.last_message || "Start a conversation...")}</span>
+            </span>
+          </button>`;
+      })
+      .join("");
+
+    threadListEl.querySelectorAll("[data-conv-id]").forEach((btn) => {
+      btn.addEventListener("click", () => selectConversation(Number(btn.dataset.convId)));
+    });
+  }
+
+  function renderBookingContext(conv, messages) {
+    if (!sideBodyEl) return;
+    const urlBookingId = Number(new URLSearchParams(window.location.search).get("booking_id") || 0);
+    const matchingBooking =
+      bookings.find((b) => urlBookingId && Number(b.booking_id) === urlBookingId && Number(b.studio_id) === Number(conv.studio_id)) ||
+      bookings.find((b) => Number(b.studio_id) === Number(conv.studio_id));
+
+    const sharedImages = (messages || []).filter((m) => m.attachment_url).map((m) => m.attachment_url);
+
+    if (!matchingBooking) {
+      sideBodyEl.innerHTML = `
+        <p style="font-size:14px;color:#6b6b6b;margin:0;">
+          No booking with <strong>${escapeHtml(conv.studio_name)}</strong> yet.
+        </p>
+        <a href="../studios/studio-details.html?id=${conv.studio_id}" class="cp-btn cp-btn--primary cp-btn--full">View Studio</a>
+      `;
+      return;
+    }
+
+    const photoSrc = api.resolveAssetUrl(
+      packagesById[matchingBooking.package_id] || conv.studio_logo || "assets/e31f4.png",
+      "../../"
+    );
+    const isPaid = matchingBooking.payment_status === "completed";
+    const statusText = String(matchingBooking.status || "pending").replace("_", " ");
+    const formattedStatus = statusText.charAt(0).toUpperCase() + statusText.slice(1);
+
+    const filesHtml =
+      sharedImages.length > 0
+        ? sharedImages
+            .slice(0, 6)
+            .map(
+              (url) =>
+                `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="cp-shared-thumb"><img src="${escapeHtml(url)}" alt="Shared attachment" /></a>`
+            )
+            .join("")
+        : `<p style="grid-column:1/-1;font-size:13px;color:#888;margin:0;">No files shared in this chat yet.</p>`;
+
+    sideBodyEl.innerHTML = `
+      <img src="${escapeHtml(photoSrc)}" alt="${escapeHtml(matchingBooking.package_name)}" class="cp-booking-side__photo" />
+      <div>
+        <h3 class="cp-booking-side__title">${escapeHtml(matchingBooking.package_name)}</h3>
+        <p class="cp-booking-side__sub">${escapeHtml(matchingBooking.event_type || "Photobooth Event")}</p>
+      </div>
+      <div class="cp-booking-side__kv">
+        <div class="cp-kv-row"><span>Event date</span><strong>${escapeHtml(formatShortDate(matchingBooking.event_date))}</strong></div>
+        <div class="cp-kv-row"><span>Payment</span><strong class="${isPaid ? "is-paid" : ""}">${isPaid ? "Deposit paid" : "Unpaid"}</strong></div>
+        <div class="cp-kv-row"><span>Studio</span><strong>${escapeHtml(matchingBooking.studio_name)}</strong></div>
+      </div>
+      <div class="cp-status-pill-soft">${escapeHtml(formattedStatus)}</div>
+      <a href="booking-detail.html?id=${matchingBooking.booking_id}" class="cp-btn cp-btn--primary cp-btn--full">View booking</a>
+      <div>
+        <p class="cp-shared-files__title">Shared Files</p>
+        <div class="cp-shared-files__grid">${filesHtml}</div>
+      </div>
+    `;
+  }
+
+  async function selectConversation(convId) {
+    activeConvId = convId;
+    const conv = conversations.find((c) => Number(c.conversation_id) === Number(convId));
+    if (!conv) return;
+
+    conv.unread_count = 0;
+    renderThreads();
+
+    if (activeAvatarEl) activeAvatarEl.innerHTML = renderAvatarHtml(conv.studio_logo, conv.studio_name);
+    if (activeNameEl) activeNameEl.textContent = conv.studio_name;
+    if (activeSubEl) activeSubEl.textContent = "Your booking conversation";
+    if (composerInput) {
+      composerInput.disabled = false;
+      composerInput.placeholder = `Write a message to ${conv.studio_name}…`;
+    }
+    if (attachBtn) attachBtn.disabled = false;
+    if (sendBtn) sendBtn.disabled = false;
+
+    historyEl.innerHTML = `<div class="flicksy-loading-state" style="margin:auto;border:none;background:transparent;"><div class="flicksy-loading-spinner"></div><p>Loading messages...</p></div>`;
+
+    try {
+      const res = await api.get(`/conversations/${convId}/messages`);
+      const msgs = Array.isArray(res.data) ? res.data : [];
+
+      if (msgs.length === 0) {
+        historyEl.innerHTML = `<p style="margin:auto;color:#6b6b6b;font-size:14px;">No messages yet. Say hello to ${escapeHtml(conv.studio_name)}!</p>`;
+      } else {
+        const firstTime = formatTimestamp(msgs[0].sent_at);
+        historyEl.innerHTML =
+          (firstTime ? `<p class="cp-chat-timestamp">${escapeHtml(firstTime)}</p>` : "") +
+          msgs
+            .map((m) => {
+              const isMine = Number(m.sender_id) === Number(currentUser.user_id);
+              const imgHtml = m.attachment_url
+                ? `<a href="${escapeHtml(m.attachment_url)}" target="_blank" rel="noopener noreferrer"><img src="${escapeHtml(m.attachment_url)}" alt="Attachment" class="cp-msg-attachment" /></a>`
+                : "";
+              return `
+                <div class="cp-msg-row${isMine ? " cp-msg-row--client" : ""}">
+                  <div class="cp-msg-bubble">
+                    ${m.body ? `<div>${escapeHtml(m.body)}</div>` : ""}
+                    ${imgHtml}
+                  </div>
+                </div>`;
+            })
+            .join("");
+        historyEl.scrollTop = historyEl.scrollHeight;
+      }
+
+      renderBookingContext(conv, msgs);
+    } catch (err) {
+      historyEl.innerHTML = `<p style="margin:auto;color:#a61b1b;font-size:14px;">${escapeHtml(err.message || "Could not load messages.")}</p>`;
+    }
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener("input", () => {
+      searchQuery = searchInput.value.trim();
+      renderThreads();
+    });
+  }
+
+  filterBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeFilter = btn.dataset.filter;
+      filterBtns.forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-selected", String(active));
+      });
+      renderThreads();
+    });
+  });
+
+  if (attachBtn && fileInput) {
+    attachBtn.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      attachLabel.textContent = "Uploading...";
+      attachBtn.disabled = true;
+      try {
+        const fd = new FormData();
+        fd.append("file", file);
+        const upRes = await api.post("/uploads/image", fd, true);
+        pendingAttachmentUrl = upRes.data?.image_url || null;
+        attachLabel.textContent = pendingAttachmentUrl ? `Attached: ${file.name.slice(0, 18)}` : "Attach file";
+        showToast("Image attached! Click Send to share it.");
+      } catch (err) {
+        showToast(err.message || "Image upload failed.");
+        attachLabel.textContent = "Attach file";
+      } finally {
+        attachBtn.disabled = false;
+        fileInput.value = "";
+      }
+    });
+  }
+
+  if (composerForm) {
+    composerForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!activeConvId) return;
+      const text = (composerInput?.value || "").trim();
+      if (!text && !pendingAttachmentUrl) return;
+
+      sendBtn.disabled = true;
+      sendBtn.textContent = "Sending...";
+      try {
+        const payload = {};
+        if (text) payload.body = text;
+        if (pendingAttachmentUrl) payload.attachment_url = pendingAttachmentUrl;
+        await api.post(`/conversations/${activeConvId}/messages`, payload);
+        composerInput.value = "";
+        pendingAttachmentUrl = null;
+        if (attachLabel) attachLabel.textContent = "Attach file";
+
+        const conv = conversations.find((c) => Number(c.conversation_id) === Number(activeConvId));
+        if (conv) conv.last_message = text || "[Attachment]";
+        await selectConversation(activeConvId);
+      } catch (err) {
+        showToast(err.message || "Failed to send message.");
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.textContent = "Send";
+      }
+    });
+  }
+
+  async function init() {
+    if (!api || !api.isAuthenticated()) {
+      const next = encodeURIComponent(window.location.pathname + window.location.search);
+      window.location.replace(`../auth/login.html?next=${next}`);
+      return;
+    }
+
+    currentUser = await api.fetchMe();
+    if (!currentUser) {
+      window.location.replace("../auth/login.html");
+      return;
+    }
+    if (currentUser.role === "vendor") {
+      window.location.replace("../vendor/dashboard.html");
+      return;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const targetStudioId = Number(params.get("studio_id") || 0);
+
+    try {
+      const [convRes, bookingsRes, pkgRes] = await Promise.all([
+        api.get("/conversations"),
+        api.get("/bookings").catch(() => ({ data: [] })),
+        api.get("/marketplace/packages").catch(() => ({ data: [] })),
+      ]);
+
+      conversations = Array.isArray(convRes.data) ? convRes.data : [];
+      bookings = Array.isArray(bookingsRes.data) ? bookingsRes.data : [];
+      (pkgRes.data || []).forEach((p) => {
+        if (p.package_id && p.image_url) packagesById[p.package_id] = p.image_url;
+      });
+
+      if (targetStudioId) {
+        let existing = conversations.find((c) => Number(c.studio_id) === targetStudioId);
+        if (!existing) {
+          const created = await api.post("/conversations", { studio_id: targetStudioId });
+          if (created.data?.conversation_id) {
+            const refreshed = await api.get("/conversations");
+            conversations = Array.isArray(refreshed.data) ? refreshed.data : conversations;
+            existing = conversations.find((c) => Number(c.conversation_id) === Number(created.data.conversation_id));
+          }
+        }
+        renderThreads();
+        if (existing) {
+          await selectConversation(existing.conversation_id);
+          return;
+        }
+      }
+
+      renderThreads();
+      if (conversations.length > 0) {
+        await selectConversation(conversations[0].conversation_id);
+      }
+    } catch (err) {
+      threadListEl.innerHTML = `<p style="color:#a61b1b;font-size:14px;">${escapeHtml(err.message || "Unable to load inbox.")}</p>`;
+    }
+  }
+
+  init();
+})();

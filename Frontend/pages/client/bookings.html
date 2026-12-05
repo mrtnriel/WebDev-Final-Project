@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="../../assets/favicon.png" />
+  <link rel="apple-touch-icon" href="../../assets/favicon.png" />
+  <title>My Bookings — Flicksy Photobooth Rentals</title>
+  <meta name="description" content="Track your active photobooth reservations, message studios, and review completed events on Flicksy." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Gothic+A1:wght@400;500;600;700;800&family=Libre+Franklin:wght@400;600;700;800;900&family=Special+Gothic+Condensed+One&family=Special+Gothic+Expanded+One&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="../../css/styles.css?v=2" />
+  <link rel="stylesheet" href="../../css/client/client.css" />
+</head>
+<body class="client-page">
+  <header class="site-header" id="top" data-shared-header data-base-path="../../" data-active-nav="client"></header>
+
+  <main class="cp-main">
+    <div class="cp-container">
+      <section class="cp-heading" aria-labelledby="cp-bookings-title">
+        <h1 class="cp-title" id="cp-bookings-title">My Bookings</h1>
+        <p class="cp-subtitle" id="cp-bookings-greeting">Thrilled to bring the fun to your big day.</p>
+      </section>
+
+      <section class="cp-bookings-grid" aria-label="Your bookings">
+        <!-- Left Column: Active / Upcoming Bookings -->
+        <div class="cp-bookings-list" id="cp-active-bookings" aria-live="polite">
+          <div class="flicksy-loading-state" role="status">
+            <div class="flicksy-loading-spinner" aria-hidden="true"></div>
+            <p>Loading your bookings...</p>
+          </div>
+        </div>
+
+        <!-- Right Column: Review Needed + Plan New Booking -->
+        <aside class="cp-bookings-aside" aria-label="Completed events and quick actions">
+          <div id="cp-review-cards"></div>
+          <a href="../packages/packages.html" class="cp-plan-new-btn">
+            + Plan A New Booth Booking
+          </a>
+        </aside>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer" data-shared-footer data-base-path="../../" data-active-nav="client"></footer>
+
+  <!-- Interactive Modal (Review Submission) -->
+  <div class="flicksy-modal-backdrop" id="flicksy-modal" hidden aria-hidden="true">
+    <div class="flicksy-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button type="button" class="modal-close-btn" id="modal-close-btn" aria-label="Close modal">×</button>
+      <p class="modal-eyebrow" id="modal-eyebrow">FLICKSY</p>
+      <h3 class="modal-title" id="modal-title">Action</h3>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <div class="flicksy-toast" id="flicksy-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="../../js/api.js"></script>
+  <script src="../../js/layout.js"></script>
+  <script src="../../js/client/bookings.js"></script>
+</body>
+</html>

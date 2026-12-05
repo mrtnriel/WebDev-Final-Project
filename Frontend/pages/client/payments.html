@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="../../assets/favicon.png" />
+  <link rel="apple-touch-icon" href="../../assets/favicon.png" />
+  <title>Payments — Flicksy Photobooth Rentals</title>
+  <meta name="description" content="Track your photobooth payments, outstanding balances, and downloadable settlement receipts on Flicksy." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Gothic+A1:wght@400;500;600;700;800&family=Libre+Franklin:wght@400;600;700;800;900&family=Special+Gothic+Condensed+One&family=Special+Gothic+Expanded+One&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="../../css/styles.css?v=2" />
+  <link rel="stylesheet" href="../../css/client/client.css" />
+</head>
+<body class="client-page">
+  <header class="site-header" id="top" data-shared-header data-base-path="../../" data-active-nav="client"></header>
+
+  <main class="cp-main">
+    <div class="cp-container">
+      <section class="cp-heading">
+        <h1 class="cp-title">Payments</h1>
+        <p class="cp-subtitle">Track your payments and keep your booking receipts in one place.</p>
+      </section>
+
+      <!-- 3 KPI Cards -->
+      <section class="cp-kpi-grid" aria-label="Payment summary">
+        <article class="cp-kpi-card">
+          <p class="cp-kpi-card__label">Outstanding balance</p>
+          <p class="cp-kpi-card__value" id="pay-kpi-outstanding">₱0</p>
+          <p class="cp-kpi-card__sub" id="pay-kpi-note">You’re all paid up</p>
+        </article>
+
+        <article class="cp-kpi-card">
+          <p class="cp-kpi-card__label">Total Paid</p>
+          <p class="cp-kpi-card__value" id="pay-kpi-total">₱0</p>
+        </article>
+
+        <article class="cp-kpi-card">
+          <p class="cp-kpi-card__label">Paid Bookings</p>
+          <p class="cp-kpi-card__value" id="pay-kpi-count">0</p>
+        </article>
+      </section>
+
+      <!-- Payment History Table -->
+      <section class="cp-card" aria-label="Payment history">
+        <div class="cp-history-card__head">
+          <h2 class="cp-history-card__title">Payment history</h2>
+          <p class="cp-history-card__count" id="pay-history-count">Loading payments...</p>
+        </div>
+
+        <div class="cp-table-wrap">
+          <table class="cp-pay-table">
+            <thead>
+              <tr>
+                <th>BOOKING</th>
+                <th>EVENT DATE</th>
+                <th>AMOUNT</th>
+                <th>RECEIPT</th>
+              </tr>
+            </thead>
+            <tbody id="pay-history-body">
+              <tr>
+                <td colspan="4" style="color:#6b6b6b;">Loading payment history...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer" data-shared-footer data-base-path="../../" data-active-nav="client"></footer>
+
+  <!-- Receipt Modal -->
+  <div class="flicksy-modal-backdrop" id="flicksy-modal" hidden aria-hidden="true">
+    <div class="flicksy-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button type="button" class="modal-close-btn" id="modal-close-btn" aria-label="Close modal">×</button>
+      <p class="modal-eyebrow" id="modal-eyebrow">SETTLEMENT RECEIPT</p>
+      <h3 class="modal-title" id="modal-title">Payment Receipt</h3>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <div class="flicksy-toast" id="flicksy-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="../../js/api.js"></script>
+  <script src="../../js/layout.js"></script>
+  <script src="../../js/client/payments.js"></script>
+</body>
+</html>

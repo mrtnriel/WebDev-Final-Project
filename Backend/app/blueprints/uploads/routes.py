@@ -45,7 +45,16 @@ def upload_single_image():
     if file_size > MAX_IMAGE_SIZE_BYTES:
         return error_response("Image file size exceeds the 5MB limit.", 400)
 
-    folder = request.form.get('folder', 'flicksy/general').strip()
+    allowed_folders = {
+        'flicksy/general',
+        'flicksy/avatars',
+        'flicksy/packages',
+        'flicksy/templates',
+        'flicksy/chat',
+        'flicksy/studios',
+    }
+    requested_folder = request.form.get('folder', 'flicksy/general').strip()
+    folder = requested_folder if requested_folder in allowed_folders else 'flicksy/general'
 
     try:
         result = upload_image(file, folder=folder, allowed_formats=list(ALLOWED_IMAGE_EXTENSIONS))
@@ -193,13 +202,34 @@ def delete_cloud_image():
     if not CLOUDINARY_AVAILABLE:
         return error_response("Cloudinary service is not configured on this server.", 503)
 
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
     public_id = data.get('public_id', '').strip()
 
     if not public_id:
         return error_response("Please provide the 'public_id' of the image to delete.", 400)
 
+    user = request.current_user
+    role = user.get('role')
+    user_id = user.get('user_id')
+
     try:
+        # Ownership check: non-admins cannot delete KYC docs or another studio's portfolio images
+        if role != 'admin':
+            if public_id.startswith('flicksy/documents/'):
+                return error_response("Forbidden: You cannot delete KYC verification documents.", 403)
+            with get_db_cursor() as cur:
+                cur.execute("""
+                    SELECT s.vendor_id
+                    FROM studio_images si
+                    JOIN studios s ON si.studio_id = s.studio_id
+                    WHERE si.public_id = %s;
+                """, (public_id,))
+                owner_row = cur.fetchone()
+                if owner_row and owner_row['vendor_id'] != user_id:
+                    return error_response("Forbidden: You do not own this studio image.", 403)
+                if not owner_row and role != 'vendor':
+                    return error_response("Forbidden: Only asset owners or administrators can delete cloud images.", 403)
+
         # 1. Delete from Cloudinary
         deleted = delete_image(public_id)
 

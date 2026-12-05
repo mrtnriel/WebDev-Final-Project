@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="../../assets/favicon.png" />
+  <link rel="apple-touch-icon" href="../../assets/favicon.png" />
+  <title>Booking Detail — Flicksy Photobooth Rentals</title>
+  <meta name="description" content="Track booking progress, event details, itemized pricing, and contact your photobooth studio on Flicksy." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Gothic+A1:wght@400;500;600;700;800&family=Libre+Franklin:wght@400;600;700;800;900&family=Special+Gothic+Condensed+One&family=Special+Gothic+Expanded+One&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="../../css/styles.css?v=2" />
+  <link rel="stylesheet" href="../../css/client/client.css" />
+</head>
+<body class="client-page">
+  <header class="site-header" id="top" data-shared-header data-base-path="../../" data-active-nav="client"></header>
+
+  <main class="cp-main">
+    <div class="cp-container" id="cp-detail-root">
+      <div class="cp-back-row">
+        <a href="bookings.html" class="cp-btn cp-btn--primary">Back</a>
+      </div>
+
+      <section class="cp-heading">
+        <h1 class="cp-title" id="bd-title">Loading booking...</h1>
+        <p class="cp-subtitle" id="bd-subtitle">—</p>
+      </section>
+
+      <!-- 4-Step Milestone Progress Bar -->
+      <section class="cp-progress-card" aria-label="Booking progress">
+        <div class="cp-stepper" id="bd-stepper">
+          <div class="cp-step is-done" data-step="0">
+            <div class="cp-step__circle">
+              <img src="../../assets/6be21.svg" alt="" class="cp-step__icon" />
+            </div>
+            <p class="cp-step__label">Booking sent</p>
+            <p class="cp-step__sub" id="bd-step-0-sub">Done</p>
+          </div>
+
+          <div class="cp-step" data-step="1">
+            <div class="cp-step__circle">
+              <img src="../../assets/6878a.svg" alt="" class="cp-step__icon" />
+            </div>
+            <p class="cp-step__label">Payment verified</p>
+            <p class="cp-step__sub" id="bd-step-1-sub">Pending</p>
+          </div>
+
+          <div class="cp-step" data-step="2">
+            <div class="cp-step__circle">
+              <img src="../../assets/fa3a8.svg" alt="" class="cp-step__icon" />
+            </div>
+            <p class="cp-step__label">Design &amp; prep</p>
+            <p class="cp-step__sub" id="bd-step-2-sub">Upcoming</p>
+          </div>
+
+          <div class="cp-step" data-step="3">
+            <div class="cp-step__circle">
+              <img src="../../assets/768b4.svg" alt="" class="cp-step__icon" />
+            </div>
+            <p class="cp-step__label">Event day</p>
+            <p class="cp-step__sub" id="bd-step-3-sub">TBD</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Two-Column Detail Grid -->
+      <section class="cp-detail-grid" aria-label="Booking information">
+        <div class="cp-detail-left">
+          <!-- Status Card -->
+          <article class="cp-card">
+            <p class="cp-status-card__eyebrow">STATUS</p>
+            <h2 class="cp-status-card__title" id="bd-status-title">Loading...</h2>
+            <p class="cp-status-card__desc" id="bd-status-desc">Fetching your latest booking status.</p>
+            <div class="cp-status-card__cta" id="bd-status-actions"></div>
+          </article>
+
+          <!-- Event Details Card -->
+          <article class="cp-card">
+            <h2 class="cp-section-heading">Event details</h2>
+            <div class="cp-meta-grid">
+              <div>
+                <p class="cp-meta-item__label">EVENT</p>
+                <p class="cp-meta-item__val" id="bd-event-type">—</p>
+              </div>
+              <div>
+                <p class="cp-meta-item__label">DATE &amp; TIME</p>
+                <p class="cp-meta-item__val" id="bd-event-datetime">—</p>
+              </div>
+              <div>
+                <p class="cp-meta-item__label">VENUE</p>
+                <p class="cp-meta-item__val" id="bd-event-venue">—</p>
+              </div>
+              <div>
+                <p class="cp-meta-item__label">STRIP DESIGN</p>
+                <p class="cp-meta-item__val" id="bd-strip-design">Standard studio layout</p>
+              </div>
+            </div>
+            <hr class="cp-divider" />
+            <div class="cp-request-block">
+              <p class="cp-meta-item__label">YOUR REQUEST</p>
+              <p class="cp-meta-item__val" id="bd-request-notes">No additional requests provided.</p>
+            </div>
+          </article>
+        </div>
+
+        <!-- Right Sidebar Card: Studio & Cost Breakdown -->
+        <aside class="cp-card cp-studio-summary" aria-label="Studio and pricing breakdown">
+          <div>
+            <div class="cp-studio-head__top">
+              <p class="cp-meta-item__label" style="margin:0;">STUDIO</p>
+              <span class="cp-verified-pill">Verified</span>
+            </div>
+            <h2 class="cp-studio-head__name" id="bd-studio-name">—</h2>
+            <div class="cp-studio-rating-row">
+              <span class="cp-stars" id="bd-studio-stars" aria-hidden="true"></span>
+              <span id="bd-studio-rating">5.0 (0)</span>
+              <span>•</span>
+              <span id="bd-studio-location">Metro Manila</span>
+            </div>
+          </div>
+
+          <hr class="cp-divider" />
+
+          <div>
+            <h3 class="cp-breakdown-title">What you booked</h3>
+            <div class="cp-breakdown-list" id="bd-breakdown-list"></div>
+            <hr class="cp-divider" />
+            <div class="cp-breakdown-total">
+              <span>Total</span>
+              <strong id="bd-total">₱0</strong>
+            </div>
+            <div class="cp-breakdown-list" style="margin-top:12px;margin-bottom:8px;">
+              <div class="cp-breakdown-row">
+                <span>Paid</span>
+                <span id="bd-paid">₱0</span>
+              </div>
+              <div class="cp-breakdown-row">
+                <span>Balance</span>
+                <span id="bd-balance">₱0</span>
+              </div>
+            </div>
+            <p class="cp-payment-status-note" id="bd-payment-note">—</p>
+          </div>
+
+          <a href="messages.html" class="cp-btn cp-btn--primary cp-btn--full" id="bd-message-btn">
+            <img src="../../assets/66156.svg" alt="" width="20" height="20" />
+            <span>Message Studio</span>
+          </a>
+        </aside>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer" data-shared-footer data-base-path="../../" data-active-nav="client"></footer>
+
+  <div class="flicksy-modal-backdrop" id="flicksy-modal" hidden aria-hidden="true">
+    <div class="flicksy-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button type="button" class="modal-close-btn" id="modal-close-btn" aria-label="Close modal">×</button>
+      <p class="modal-eyebrow" id="modal-eyebrow">FLICKSY</p>
+      <h3 class="modal-title" id="modal-title">Action</h3>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <div class="flicksy-toast" id="flicksy-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="../../js/api.js"></script>
+  <script src="../../js/layout.js"></script>
+  <script src="../../js/client/booking-detail.js"></script>
+</body>
+</html>

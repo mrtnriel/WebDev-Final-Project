@@ -29,6 +29,12 @@ class Config:
     CLOUDINARY_API_KEY = os.getenv('CLOUDINARY_API_KEY')
     CLOUDINARY_API_SECRET = os.getenv('CLOUDINARY_API_SECRET')
     
+    # Server & Demo Mode
+    HOST = os.getenv('HOST', '127.0.0.1')
+    PORT = int(os.getenv('PORT', 5000))
+    DEBUG = os.getenv('DEBUG', 'True').lower() in ('true', '1', 'yes')
+    ALLOW_DEMO_SWITCH = os.getenv('ALLOW_DEMO_SWITCH', 'True').lower() in ('true', '1', 'yes')
+
     # Platform Business Rules
     PLATFORM_COMMISSION_RATE = float(os.getenv('PLATFORM_COMMISSION_RATE', 0.10))
     DOWNPAYMENT_PERCENTAGE = float(os.getenv('DOWNPAYMENT_PERCENTAGE', 0.30))

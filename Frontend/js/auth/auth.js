@@ -72,13 +72,28 @@
     return api && api.isAuthenticated() ? api.getUser() : null;
   }
 
+  function escapeHtml(val) {
+    return String(val ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   function renderSessionBanner() {
     if (!sessionBanner || !sessionText) return;
     const user = getSavedUser();
     if (user && user.email) {
-      const displayName = user.full_name || user.name || user.email;
-      const roleSuffix = user.role ? ` (${user.role})` : "";
-      sessionText.textContent = `Signed in as ${displayName}${roleSuffix}`;
+      const displayName = escapeHtml(user.full_name || user.name || user.email);
+      const roleSuffix = user.role ? ` (${escapeHtml(user.role)})` : "";
+      if (user.role === "vendor") {
+        sessionText.innerHTML = `Signed in as ${displayName}${roleSuffix} · <a href="../vendor/dashboard.html" style="color:#5c0d10;font-weight:700;text-decoration:underline;">Open Vendor Dashboard</a>`;
+      } else if (user.role === "admin") {
+        sessionText.innerHTML = `Signed in as ${displayName}${roleSuffix} · <a href="../admin/dashboard.html" style="color:#5c0d10;font-weight:700;text-decoration:underline;">Open Admin Portal</a>`;
+      } else {
+        sessionText.innerHTML = `Signed in as ${displayName}${roleSuffix} · <a href="../client/bookings.html" style="color:#5c0d10;font-weight:700;text-decoration:underline;">Go to My Bookings</a>`;
+      }
       sessionBanner.hidden = false;
     } else {
       sessionBanner.hidden = true;
@@ -98,14 +113,47 @@
     }
   }
 
-  function redirectIfRequested() {
+  function redirectAfterAuth(user) {
     const nextUrl = new URLSearchParams(window.location.search).get("next");
-    if (nextUrl && !/^https?:\/\//i.test(nextUrl)) {
+    if (nextUrl && !/^(https?:|\/\/|javascript:|data:)/i.test(nextUrl.trim())) {
       setTimeout(() => {
         window.location.href = nextUrl;
-      }, 650);
+      }, 450);
+      return;
     }
+    if (user && user.role === "vendor") {
+      setTimeout(() => {
+        window.location.href = "../vendor/dashboard.html";
+      }, 450);
+      return;
+    }
+    if (user && user.role === "admin") {
+      setTimeout(() => {
+        window.location.href = "../admin/dashboard.html";
+      }, 450);
+      return;
+    }
+    setTimeout(() => {
+      window.location.href = "../client/bookings.html";
+    }, 450);
   }
+
+  document.querySelectorAll("[data-demo-persona]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      if (!api) return;
+      const persona = btn.dataset.demoPersona;
+      btn.disabled = true;
+      try {
+        const data = await api.switchDemo(persona);
+        renderSessionBanner();
+        showToast(`Signed in as ${data.user?.full_name || persona}! Redirecting...`);
+        redirectAfterAuth(data.user);
+      } catch (err) {
+        showToast(err.message || "Demo switch failed.");
+        btn.disabled = false;
+      }
+    });
+  });
 
   if (sessionLogoutBtn) {
     sessionLogoutBtn.addEventListener("click", async () => {
@@ -264,9 +312,13 @@
         const data = await api.login(email, password);
         const displayName = data.user?.full_name || email;
         renderSessionBanner();
-        showToast(`Welcome back, ${displayName}!`);
+        showToast(
+          data.user?.role === "vendor"
+            ? `Welcome back, ${displayName}! Opening Vendor Dashboard...`
+            : `Welcome back, ${displayName}!`
+        );
         loginForm.reset();
-        redirectIfRequested();
+        redirectAfterAuth(data.user);
       } catch (err) {
         showFormError(loginError, err.message || "Unable to sign in. Please check your credentials.");
       } finally {
@@ -327,7 +379,7 @@
       const fullName = `${firstName} ${lastName}`;
       setButtonLoading(signupForm, true, "Creating account...");
       try {
-        await api.register({
+        const regData = await api.register({
           full_name: fullName,
           email,
           password,
@@ -337,7 +389,7 @@
         showToast(`Account created! Welcome to Flicksy, ${firstName}.`);
         signupForm.reset();
         setMode("login");
-        redirectIfRequested();
+        redirectAfterAuth(regData?.user);
       } catch (err) {
         showFormError(signupError, err.message || "Unable to create account. Please try again.");
       } finally {

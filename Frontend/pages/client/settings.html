@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="../../assets/favicon.png" />
+  <link rel="apple-touch-icon" href="../../assets/favicon.png" />
+  <title>Account Settings — Flicksy Photobooth Rentals</title>
+  <meta name="description" content="Manage your personal information, password security, and notification preferences on Flicksy." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Gothic+A1:wght@400;500;600;700;800&family=Libre+Franklin:wght@400;600;700;800;900&family=Special+Gothic+Condensed+One&family=Special+Gothic+Expanded+One&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="../../css/styles.css?v=2" />
+  <link rel="stylesheet" href="../../css/client/client.css" />
+</head>
+<body class="client-page">
+  <header class="site-header" id="top" data-shared-header data-base-path="../../" data-active-nav="client"></header>
+
+  <main class="cp-main">
+    <div class="cp-container">
+      <section class="cp-heading">
+        <h1 class="cp-title">Account Settings</h1>
+        <p class="cp-subtitle">Manage your profile, security, and notification preferences.</p>
+      </section>
+
+      <section class="cp-settings-grid" aria-label="Account settings">
+        <!-- Left Sidebar Navigation -->
+        <nav class="cp-settings-nav" role="tablist" aria-orientation="vertical" aria-label="Settings sections">
+          <button type="button" class="cp-settings-tab is-active" role="tab" aria-selected="true" data-settings-tab="personal">
+            Personal information
+          </button>
+          <button type="button" class="cp-settings-tab" role="tab" aria-selected="false" data-settings-tab="security">
+            Password &amp; security
+          </button>
+          <button type="button" class="cp-settings-tab" role="tab" aria-selected="false" data-settings-tab="notifications">
+            Notifications
+          </button>
+        </nav>
+
+        <!-- Right Settings Card Container -->
+        <div>
+          <!-- 06a · Personal Information -->
+          <section class="cp-card" data-settings-panel="personal">
+            <div class="cp-settings-panel-head">
+              <div class="cp-settings-avatar" id="set-avatar" aria-hidden="true">M</div>
+              <div>
+                <h2 class="cp-settings-panel-title">Personal information</h2>
+                <p class="cp-settings-panel-sub">Your details help studios stay in touch about your bookings.</p>
+              </div>
+            </div>
+
+            <form id="set-personal-form" novalidate>
+              <div class="cp-form-grid">
+                <div class="cp-field">
+                  <label for="set-full-name">Full name</label>
+                  <input type="text" id="set-full-name" class="cp-input" placeholder="Your full name" required />
+                </div>
+
+                <div class="cp-field">
+                  <label for="set-email">Email address</label>
+                  <input type="email" id="set-email" class="cp-input" placeholder="you@example.com" disabled />
+                </div>
+
+                <div class="cp-field">
+                  <label for="set-phone">Mobile number (optional)</label>
+                  <input type="tel" id="set-phone" class="cp-input" placeholder="Add a mobile number" />
+                </div>
+
+                <div class="cp-field">
+                  <label for="set-city">City (optional)</label>
+                  <input type="text" id="set-city" class="cp-input" placeholder="Add your city" />
+                </div>
+              </div>
+
+              <div class="cp-form-actions">
+                <button type="button" class="cp-btn cp-btn--ghost" id="set-personal-cancel">Cancel</button>
+                <button type="submit" class="cp-btn cp-btn--primary" id="set-personal-save">Save Changes</button>
+              </div>
+            </form>
+          </section>
+
+          <!-- 06b · Password & Security -->
+          <section class="cp-card" data-settings-panel="security" hidden>
+            <div class="cp-settings-panel-head" style="margin-bottom:26px;">
+              <div>
+                <h2 class="cp-settings-panel-title">Password &amp; security</h2>
+                <p class="cp-settings-panel-sub">Keep your account secure with a strong password.</p>
+              </div>
+            </div>
+
+            <form id="set-password-form" novalidate>
+              <div class="cp-form-grid">
+                <div class="cp-password-current-row">
+                  <div class="cp-field">
+                    <label for="set-current-pw">Current Password</label>
+                    <input type="password" id="set-current-pw" class="cp-input" placeholder="Enter your password" autocomplete="current-password" required />
+                  </div>
+                  <button type="button" class="cp-forgot-link" id="set-forgot-pw">Forgot password?</button>
+                </div>
+
+                <div class="cp-field">
+                  <label for="set-new-pw">New password</label>
+                  <input type="password" id="set-new-pw" class="cp-input" placeholder="Enter a new password" autocomplete="new-password" required />
+                </div>
+
+                <div class="cp-field">
+                  <label for="set-confirm-pw">Confirm new password</label>
+                  <input type="password" id="set-confirm-pw" class="cp-input" placeholder="Re-enter your new password" autocomplete="new-password" required />
+                </div>
+              </div>
+
+              <p class="cp-form-hint">Use at least 8 characters, including a number and a symbol.</p>
+
+              <div class="cp-form-actions">
+                <button type="button" class="cp-btn cp-btn--ghost" id="set-pw-cancel">Cancel</button>
+                <button type="submit" class="cp-btn cp-btn--primary" id="set-pw-save">Update Password</button>
+              </div>
+            </form>
+
+            <hr style="border:none;border-top:1px solid rgba(92,13,16,0.14);margin:28px 0 22px;" />
+
+            <div class="cp-danger-zone">
+              <h3 class="cp-settings-panel-title" style="font-size:18px;color:#a61b1b;margin:0 0 6px;">Deactivate account</h3>
+              <p class="cp-settings-panel-sub" style="margin:0 0 16px;">Soft-delete your Flicksy account. Past bookings and financial receipts remain preserved for audit records.</p>
+              <form id="set-deactivate-form" novalidate>
+                <div class="cp-form-grid">
+                  <div class="cp-field">
+                    <label for="set-deactivate-pw">Confirm Password</label>
+                    <input type="password" id="set-deactivate-pw" class="cp-input" placeholder="Enter your current password to confirm" autocomplete="current-password" required />
+                  </div>
+                </div>
+                <div class="cp-form-actions" style="margin-top:14px;">
+                  <button type="submit" class="cp-btn cp-btn--ghost" id="set-deactivate-btn" style="color:#a61b1b;border-color:rgba(166,27,27,0.35);">Deactivate My Account</button>
+                </div>
+              </form>
+            </div>
+          </section>
+
+          <!-- 06c · Notifications -->
+          <section class="cp-card" data-settings-panel="notifications" hidden>
+            <div class="cp-settings-panel-head" style="margin-bottom:20px;">
+              <div>
+                <h2 class="cp-settings-panel-title">Notifications</h2>
+                <p class="cp-settings-panel-sub">Choose how you’d like to hear from Flicksy and your studios.</p>
+              </div>
+            </div>
+
+            <div class="cp-notif-header">
+              <span></span>
+              <span>Email</span>
+              <span>SMS</span>
+            </div>
+
+            <div class="cp-notif-row">
+              <div>
+                <p class="cp-notif-row__title">Booking updates</p>
+                <p class="cp-notif-row__desc">Confirmations, changes, cancellations, and payment receipts.</p>
+              </div>
+              <div class="cp-switch-cell">
+                <button type="button" class="cp-switch" role="switch" aria-checked="true" data-pref="booking_updates_email" aria-label="Booking updates email"></button>
+              </div>
+              <div class="cp-switch-cell">
+                <button type="button" class="cp-switch" role="switch" aria-checked="true" data-pref="booking_updates_sms" aria-label="Booking updates SMS"></button>
+              </div>
+            </div>
+
+            <div class="cp-notif-row">
+              <div>
+                <p class="cp-notif-row__title">Booking reminders</p>
+                <p class="cp-notif-row__desc">A helpful reminder before your upcoming photo booth booking.</p>
+              </div>
+              <div class="cp-switch-cell">
+                <button type="button" class="cp-switch" role="switch" aria-checked="true" data-pref="booking_reminders_email" aria-label="Booking reminders email"></button>
+              </div>
+              <div class="cp-switch-cell">
+                <button type="button" class="cp-switch" role="switch" aria-checked="true" data-pref="booking_reminders_sms" aria-label="Booking reminders SMS"></button>
+              </div>
+            </div>
+
+            <div class="cp-notif-row">
+              <div>
+                <p class="cp-notif-row__title">Studio messages</p>
+                <p class="cp-notif-row__desc">New messages and important details from your booked studio.</p>
+              </div>
+              <div class="cp-switch-cell">
+                <button type="button" class="cp-switch" role="switch" aria-checked="true" data-pref="studio_messages_email" aria-label="Studio messages email"></button>
+              </div>
+              <div class="cp-switch-cell">
+                <button type="button" class="cp-switch" role="switch" aria-checked="false" data-pref="studio_messages_sms" aria-label="Studio messages SMS"></button>
+              </div>
+            </div>
+
+            <div class="cp-notif-row">
+              <div>
+                <p class="cp-notif-row__title">Offers &amp; inspiration</p>
+                <p class="cp-notif-row__desc">Special offers, new studios, and inspiration for your next event.</p>
+              </div>
+              <div class="cp-switch-cell">
+                <button type="button" class="cp-switch" role="switch" aria-checked="false" data-pref="offers_email" aria-label="Offers and inspiration email"></button>
+              </div>
+              <div class="cp-switch-cell">
+                <button type="button" class="cp-switch" role="switch" aria-checked="false" data-pref="offers_sms" aria-label="Offers and inspiration SMS"></button>
+              </div>
+            </div>
+
+            <p class="cp-form-hint">Account security emails are always sent to help keep your account safe.</p>
+
+            <div class="cp-form-actions">
+              <button type="button" class="cp-btn cp-btn--ghost" id="set-notif-cancel">Cancel</button>
+              <button type="button" class="cp-btn cp-btn--primary" id="set-notif-save">Save Changes</button>
+            </div>
+          </section>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer" data-shared-footer data-base-path="../../" data-active-nav="client"></footer>
+
+  <div class="flicksy-toast" id="flicksy-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="../../js/api.js"></script>
+  <script src="../../js/layout.js"></script>
+  <script src="../../js/client/settings.js"></script>
+</body>
+</html>

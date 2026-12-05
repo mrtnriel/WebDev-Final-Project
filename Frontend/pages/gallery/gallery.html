@@ -5,13 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" type="image/png" href="../../assets/favicon.png" />
   <link rel="apple-touch-icon" href="../../assets/favicon.png" />
-  <title>Gallery (Coming Soon) — Flicksy Photobooth Rentals</title>
+  <title>Photostrip Template Gallery — Flicksy Photobooth Rentals</title>
   <meta
     name="description"
-    content="The Flicksy event gallery is currently developing. Browse curated photobooth packages and vetted Metro Manila studios in the meantime."
+    content="Browse real photostrip print templates from Flicksy's verified photobooth studios and preview designs for your upcoming celebration."
   />
 
-  <!-- Google Fonts matching Flicksy design system -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -23,112 +22,47 @@
   <link rel="stylesheet" href="../../css/gallery.css" />
 </head>
 <body class="gallery-page">
-  <!-- Shared Sticky Top Navigation Bar (rendered by js/layout.js) -->
   <header class="site-header" id="top" data-shared-header data-base-path="../../" data-active-nav="gallery"></header>
 
   <main class="gal-main">
     <div class="gal-shell">
-      <section class="gal-hero-card" aria-labelledby="gal-heading">
-        <div class="gal-copy">
-          <h1 class="gal-title" id="gal-heading">
-            Our Gallery is <span class="gal-title-accent">developing.</span>
-          </h1>
-          <p class="gal-subtitle">
-            We’re curating real event photostrips, custom print templates, and celebration inspiration from our vetted studios across the Philippines. Check back soon—or start planning your booth today.
+      <section class="gal-header" aria-labelledby="gal-heading">
+        <div>
+          <h1 class="gal-page-title" id="gal-heading">Photostrip Template Gallery</h1>
+          <p class="gal-page-subtitle">
+            Browse print-ready strip layouts from our verified studios. Pick your favorite design when booking your package.
           </p>
-
-          <form class="gal-notify-form" id="gal-notify-form" novalidate>
-            <label for="gal-email" class="sr-only">Email address for launch notification</label>
-            <input
-              type="email"
-              id="gal-email"
-              class="gal-email-input"
-              placeholder="Enter your email to get notified"
-              autocomplete="email"
-              required
-            />
-            <button type="submit" class="gal-notify-btn">Notify Me</button>
-          </form>
-
-          <div class="gal-cta-row">
-            <a href="../packages/packages.html" class="gal-btn-primary">Browse Packages</a>
-            <a href="../studios/studios.html" class="gal-btn-secondary">Explore Studios</a>
-          </div>
         </div>
 
-        <!-- Decorative Photostrip Preview Collage -->
-        <div class="gal-visual" aria-hidden="true">
-          <div class="gal-strip gal-strip--left">
-            <img src="../../assets/5daf8.png" alt="" />
-          </div>
-          <div class="gal-strip gal-strip--center">
-            <img src="../../assets/af27d.png" alt="" />
-          </div>
-          <div class="gal-strip gal-strip--right">
-            <img src="../../assets/b6e8a.png" alt="" />
-          </div>
+        <div class="gal-filters">
+          <input
+            type="search"
+            id="gal-search"
+            class="gal-control"
+            placeholder="Search template or studio..."
+            aria-label="Search photostrip templates"
+          />
+          <select id="gal-studio-filter" class="gal-control" aria-label="Filter by studio">
+            <option value="">All Studios</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="gal-grid" id="gal-grid" aria-live="polite">
+        <div class="flicksy-loading-state" style="grid-column:1/-1;" role="status">
+          <div class="flicksy-loading-spinner" aria-hidden="true"></div>
+          <p>Loading photostrip templates...</p>
         </div>
       </section>
     </div>
   </main>
 
-  <!-- Shared Flicksy Footer (rendered by js/layout.js) -->
   <footer class="site-footer" data-shared-footer data-base-path="../../" data-active-nav="gallery"></footer>
 
-  <!-- Toast Notification -->
   <div class="flicksy-toast" id="flicksy-toast" role="status" aria-live="polite" hidden></div>
 
   <script src="../../js/api.js"></script>
   <script src="../../js/layout.js"></script>
-  <script>
-    (function () {
-      "use strict";
-      const form = document.getElementById("gal-notify-form");
-      const input = document.getElementById("gal-email");
-      const toast = document.getElementById("flicksy-toast");
-      let timer = null;
-
-      function showToast(msg) {
-        if (!toast) return;
-        toast.textContent = msg;
-        toast.hidden = false;
-        clearTimeout(timer);
-        timer = setTimeout(() => { toast.hidden = true; }, 2800);
-      }
-
-      if (form && input) {
-        form.addEventListener("submit", (e) => {
-          e.preventDefault();
-          const email = input.value.trim();
-          if (!email || !email.includes("@")) {
-            input.focus();
-            showToast("Please enter a valid email address.");
-            return;
-          }
-          input.value = "";
-          showToast("You're on the list! We'll notify you when Gallery launches.");
-        });
-      }
-
-      // Hydrate preview photostrips from /api/v1/marketplace/templates
-      if (window.FlicksyAPI) {
-        window.FlicksyAPI.get("/marketplace/templates")
-          .then((res) => {
-            const templates = Array.isArray(res.data) ? res.data : [];
-            const stripImgs = document.querySelectorAll(".gal-strip img");
-            stripImgs.forEach((imgEl, idx) => {
-              const tpl = templates[idx];
-              if (tpl && tpl.preview_url) {
-                imgEl.src = window.FlicksyAPI.resolveAssetUrl(tpl.preview_url, "../../");
-                imgEl.alt = `${tpl.name} by ${tpl.studio_name}`;
-              }
-            });
-          })
-          .catch(() => {
-            // Keep static preview strips if backend is offline
-          });
-      }
-    })();
-  </script>
+  <script src="../../js/gallery/gallery.js"></script>
 </body>
 </html>

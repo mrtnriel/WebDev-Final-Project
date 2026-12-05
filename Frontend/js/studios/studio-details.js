@@ -89,6 +89,16 @@
 
     setText("sd-studio-name", studio.studio_name);
     setText("sd-rating-text", ratingText);
+    const starsEl = document.getElementById("sd-stars");
+    if (starsEl) {
+      const filledCount = reviewCount > 0 ? Math.round(ratingVal) : 5;
+      starsEl.innerHTML = [1, 2, 3, 4, 5]
+        .map(
+          (i) =>
+            `<img src="${i <= filledCount ? "../../assets/09a90.svg" : "../../assets/c92a0.svg"}" alt="" width="22" height="22" />`
+        )
+        .join("");
+    }
     setText("sd-location-text", studio.location || "Metro Manila");
     setText("sd-need-book", studio.book_ahead || "2 weeks");
     setText("sd-need-space", studio.space_needed || "8 x 8 ft");
@@ -276,6 +286,71 @@
             showToast(err.message || "Failed to send message.");
             sendBtn.disabled = false;
             sendBtn.textContent = "Send Message";
+          }
+        });
+      }
+    });
+  }
+
+  const reportBtn = document.getElementById("sd-report-btn");
+  if (reportBtn) {
+    reportBtn.addEventListener("click", () => {
+      const studioName = currentStudio?.studio_name || "this studio";
+      const studioId = Number(currentStudio?.studio_id || resolvedStudioId);
+
+      if (!api || !api.isAuthenticated()) {
+        const nextPath = encodeURIComponent(window.location.pathname + window.location.search);
+        openModal({
+          eyebrow: "SIGN IN REQUIRED",
+          title: `Report ${studioName}`,
+          html: `
+            <p>Please sign in to submit a moderation report for <strong>${escapeHtml(studioName)}</strong>.</p>
+            <a href="../auth/login.html?next=${nextPath}" class="modal-action-btn" style="text-align:center;">Sign In to Report</a>
+          `,
+        });
+        return;
+      }
+
+      openModal({
+        eyebrow: "TRUST & SAFETY",
+        title: `Report ${studioName}`,
+        html: `
+          <p>Let our HQ moderation team know if this listing violates Flicksy guidelines.</p>
+          <textarea id="sd-report-reason" rows="4" style="width:100%;padding:12px;border:1px solid #5c0d10;border-radius:10px;font-family:inherit;font-size:15px;" placeholder="Describe the issue (e.g., misleading pricing, inappropriate images, unresponsive operator)..."></textarea>
+          <input type="url" id="sd-report-evidence" style="width:100%;margin-top:10px;padding:10px 12px;border:1px solid rgba(92,13,16,0.35);border-radius:10px;font-family:inherit;font-size:14px;" placeholder="Optional screenshot or evidence URL (https://...)" />
+          <button type="button" class="modal-action-btn" id="sd-submit-report-btn" style="margin-top:14px;">Submit Report</button>
+        `,
+      });
+
+      const submitBtn = document.getElementById("sd-submit-report-btn");
+      if (submitBtn) {
+        submitBtn.addEventListener("click", async () => {
+          const reasonInput = document.getElementById("sd-report-reason");
+          const evidenceInput = document.getElementById("sd-report-evidence");
+          const reason = (reasonInput?.value || "").trim();
+          const evidence_url = (evidenceInput?.value || "").trim();
+
+          if (!reason) {
+            showToast("Please describe the reason for your report.");
+            reasonInput?.focus();
+            return;
+          }
+
+          submitBtn.disabled = true;
+          submitBtn.textContent = "Submitting...";
+          try {
+            await api.post("/admin/reports/submit", {
+              target_type: "studio",
+              target_id: studioId,
+              reason,
+              evidence_url,
+            });
+            closeModal();
+            showToast("Report submitted. Our moderation team will review it.");
+          } catch (err) {
+            showToast(err.message || "Failed to submit report.");
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Submit Report";
           }
         });
       }
