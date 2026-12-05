@@ -227,82 +227,10 @@
             <div class="bk-addons-block">
               <h3 class="bk-subhead">Add ons</h3>
 
-              <div class="bk-addon-list">
-                <!-- Hour Stepper -->
-                <div class="bk-addon-row">
-                  <span class="bk-addon-name">Hour</span>
-                  <span class="bk-addon-price">₱2,000</span>
-                  <div class="bk-stepper" aria-label="Additional hours">
-                    <button type="button" class="bk-step-btn" id="bk-hour-minus" aria-label="Decrease hours">−</button>
-                    <span class="bk-step-val" id="bk-hour-val">0</span>
-                    <button type="button" class="bk-step-btn" id="bk-hour-plus" aria-label="Increase hours">+</button>
-                  </div>
-                </div>
-
-                <hr class="bk-divider" />
-
-                <!-- Toggle Add-ons -->
-                <div class="bk-addon-row">
-                  <span class="bk-addon-name">Reprint</span>
-                  <span class="bk-addon-price">₱2,000</span>
-                  <button
-                    type="button"
-                    class="bk-circle-toggle"
-                    data-addon-id="reprint"
-                    data-addon-name="Reprint"
-                    data-addon-price="2000"
-                    aria-pressed="false"
-                    aria-label="Toggle Reprint add-on"
-                  ></button>
-                </div>
-
-                <hr class="bk-divider" />
-
-                <div class="bk-addon-row">
-                  <span class="bk-addon-name">Frame Strip</span>
-                  <span class="bk-addon-price">₱2,000</span>
-                  <button
-                    type="button"
-                    class="bk-circle-toggle"
-                    data-addon-id="frame-strip"
-                    data-addon-name="Frame Strip"
-                    data-addon-price="2000"
-                    aria-pressed="false"
-                    aria-label="Toggle Frame Strip add-on"
-                  ></button>
-                </div>
-
-                <hr class="bk-divider" />
-
-                <div class="bk-addon-row">
-                  <span class="bk-addon-name">Three Strips</span>
-                  <span class="bk-addon-price">₱2,000</span>
-                  <button
-                    type="button"
-                    class="bk-circle-toggle"
-                    data-addon-id="three-strips"
-                    data-addon-name="Three Strips"
-                    data-addon-price="2000"
-                    aria-pressed="false"
-                    aria-label="Toggle Three Strips add-on"
-                  ></button>
-                </div>
-
-                <hr class="bk-divider" />
-
-                <div class="bk-addon-row">
-                  <span class="bk-addon-name">Decal</span>
-                  <span class="bk-addon-price">₱2,000</span>
-                  <button
-                    type="button"
-                    class="bk-circle-toggle"
-                    data-addon-id="decal"
-                    data-addon-name="Decal"
-                    data-addon-price="2000"
-                    aria-pressed="false"
-                    aria-label="Toggle Decal add-on"
-                  ></button>
-                </div>
+              <div class="bk-addon-list" id="bk-addon-list">
+                <p class="bk-addon-empty" style="font-size: 13px; color: #7a6a66; margin: 6px 0;">
+                  Loading available add-ons...
+                </p>
               </div>
             </div>
 
@@ -314,7 +242,11 @@
 
               <div class="bk-amount-row">
                 <span>Package Price</span>
-                <span id="bk-amount-base">₱20,000.00</span>
+                <span id="bk-amount-base">₱0.00</span>
+              </div>
+              <div class="bk-amount-row" id="bk-amount-travel-row">
+                <span>Travel Fee</span>
+                <span id="bk-amount-travel">₱0.00</span>
               </div>
               <div class="bk-amount-row">
                 <span>Add ons</span>
@@ -322,7 +254,7 @@
               </div>
               <div class="bk-total-bar">
                 <span>Total Amount</span>
-                <span id="bk-amount-total">₱20,000.00</span>
+                <span id="bk-amount-total">₱0.00</span>
               </div>
             </div>
           </div>

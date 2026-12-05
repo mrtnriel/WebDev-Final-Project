@@ -31,7 +31,7 @@ def create_booking():
         return error_response("Only clients can place booking reservations.", 403)
 
     client_id = user['user_id']
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
 
     studio_id = data.get('studio_id')
     package_id = data.get('package_id')
@@ -55,17 +55,39 @@ def create_booking():
         return error_response("Invalid event_date format. Use YYYY-MM-DD.", 400)
 
     # Normalize 12-hour time strings like "6:00 PM" into 24-hour HH:MM for PostgreSQL TIME
+    parsed_time = None
     for fmt in ('%H:%M', '%H:%M:%S', '%I:%M %p'):
         try:
-            event_time_str = datetime.strptime(event_time_str, fmt).strftime('%H:%M')
+            parsed_time = datetime.strptime(event_time_str, fmt).strftime('%H:%M')
             break
         except ValueError:
             continue
+    if not parsed_time:
+        return error_response("Invalid event_time format. Use HH:MM or HH:MM AM/PM.", 400)
+    event_time_str = parsed_time
+
+    if not isinstance(selected_addons, list):
+        return error_response("addons must be a list.", 400)
+
+    normalized_addons = {}
+    for item in selected_addons:
+        if not isinstance(item, dict):
+            return error_response("Each addon entry must be an object with addon_id and quantity.", 400)
+        raw_aid = item.get('addon_id')
+        raw_qty = item.get('quantity', 1)
+        try:
+            aid = int(raw_aid)
+            qty = int(raw_qty)
+        except (TypeError, ValueError):
+            return error_response("Each addon must have a valid integer addon_id and quantity.", 400)
+        if aid <= 0 or qty < 1:
+            return error_response("addon_id must be positive and quantity must be at least 1.", 400)
+        normalized_addons[aid] = normalized_addons.get(aid, 0) + qty
 
     try:
         with get_db_cursor(commit=True) as cur:
-            # 1. Verify studio is active & fetch travel fee and max capacity
-            cur.execute("SELECT studio_id, vendor_id, travel_fee, max_bookings_per_day, status FROM studios WHERE studio_id = %s;", (studio_id,))
+            # 1. Verify studio is active & lock row to serialize concurrent capacity checks
+            cur.execute("SELECT studio_id, vendor_id, travel_fee, max_bookings_per_day, status FROM studios WHERE studio_id = %s FOR UPDATE;", (studio_id,))
             studio = cur.fetchone()
             if not studio or studio['status'] != 'active':
                 return error_response("Selected studio is not available or does not exist.", 404)
@@ -93,6 +115,15 @@ def create_booking():
             if not pkg or not pkg['is_active']:
                 return error_response("Selected package is invalid or inactive.", 400)
 
+            # 4b. Verify optional photostrip template belongs to this studio
+            if template_id is not None:
+                cur.execute(
+                    "SELECT template_id FROM photostrip_templates WHERE template_id = %s AND studio_id = %s AND is_active = TRUE;",
+                    (template_id, studio_id)
+                )
+                if not cur.fetchone():
+                    return error_response("Selected photostrip template is invalid or does not belong to this studio.", 400)
+
             package_price_snapshot = Decimal(str(pkg['price']))
             travel_fee_snapshot = Decimal(str(studio['travel_fee'] or 0.00))
             total_amount = package_price_snapshot + travel_fee_snapshot
@@ -115,12 +146,10 @@ def create_booking():
             new_booking = cur.fetchone()
             booking_id = new_booking['booking_id']
 
-            # 6. Process and snapshot add-ons
+            # 6. Process and snapshot deduplicated add-ons
             addons_total = Decimal('0.00')
             saved_addons = []
-            for item in selected_addons:
-                aid = item.get('addon_id')
-                qty = item.get('quantity', 1)
+            for aid, qty in normalized_addons.items():
                 cur.execute("SELECT price, is_active, name FROM addons WHERE addon_id = %s AND studio_id = %s;", (aid, studio_id))
                 addon_record = cur.fetchone()
                 if addon_record and addon_record['is_active']:
@@ -187,12 +216,20 @@ def list_bookings():
             b.total_amount,
             b.status,
             b.created_at,
-            COALESCE(pay.status, 'unpaid') AS payment_status
+            COALESCE(
+                (
+                    SELECT pay.status
+                    FROM payments pay
+                    WHERE pay.booking_id = b.booking_id AND pay.status = 'completed'
+                    ORDER BY pay.paid_at DESC
+                    LIMIT 1
+                ),
+                'unpaid'
+            ) AS payment_status
         FROM bookings b
         JOIN users u ON b.client_id = u.user_id
         JOIN studios s ON b.studio_id = s.studio_id
         JOIN packages p ON b.package_id = p.package_id
-        LEFT JOIN payments pay ON b.booking_id = pay.booking_id AND pay.status = 'completed'
     """
     params = []
 
@@ -290,12 +327,14 @@ def accept_booking(booking_id):
 
     try:
         with get_db_cursor(commit=True) as cur:
-            # Verify vendor owns the studio and booking is pending
+            # Verify vendor owns the studio and booking is pending (lock studio row for capacity safety)
             cur.execute("""
-                SELECT b.booking_id, b.client_id, b.studio_id, b.event_date, b.status, s.vendor_id, s.studio_name
+                SELECT b.booking_id, b.client_id, b.studio_id, b.event_date, b.status,
+                       s.vendor_id, s.studio_name, s.max_bookings_per_day
                 FROM bookings b
                 JOIN studios s ON b.studio_id = s.studio_id
-                WHERE b.booking_id = %s;
+                WHERE b.booking_id = %s
+                FOR UPDATE OF b, s;
             """, (booking_id,))
             booking = cur.fetchone()
 
@@ -305,6 +344,23 @@ def accept_booking(booking_id):
                 return error_response("Unauthorized: You do not own this studio.", 403)
             if booking['status'] != 'pending':
                 return error_response(f"Cannot accept booking in '{booking['status']}' status.", 400)
+
+            # Re-verify no manual blackout was added after request submission
+            cur.execute("""
+                SELECT availability_id FROM studio_availability
+                WHERE studio_id = %s AND date = %s AND is_available = FALSE AND booking_id IS NULL;
+            """, (booking['studio_id'], booking['event_date']))
+            if cur.fetchone():
+                return error_response("Cannot accept booking: this date is manually blocked on your calendar.", 409)
+
+            # Re-verify accepted/active capacity on that date
+            cur.execute("""
+                SELECT COUNT(*) AS locked_count FROM bookings
+                WHERE studio_id = %s AND event_date = %s AND booking_id != %s
+                  AND status IN ('approved', 'confirmed', 'dispatched', 'on_site', 'completed');
+            """, (booking['studio_id'], booking['event_date'], booking_id))
+            if cur.fetchone()['locked_count'] >= booking['max_bookings_per_day']:
+                return error_response("Cannot accept booking: studio daily booking capacity is already full for this date.", 409)
 
             # Lock date in studio_availability
             cur.execute("""
@@ -333,7 +389,7 @@ def accept_booking(booking_id):
 @require_role('vendor')
 def decline_booking(booking_id):
     user_id = request.current_user['user_id']
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
     reason = data.get('reason', 'Schedule conflict / fully booked').strip()
 
     try:
@@ -372,7 +428,7 @@ def decline_booking(booking_id):
 @require_role('vendor')
 def advance_tracker(booking_id):
     user_id = request.current_user['user_id']
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
     next_stage = data.get('next_stage', '').strip().lower()
 
     valid_stages = {'dispatched', 'on_site', 'completed'}
@@ -431,7 +487,7 @@ def cancel_booking(booking_id):
     user = request.current_user
     user_id = user['user_id']
     role = user['role']
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
     reason = data.get('reason', 'User requested cancellation').strip()
 
     try:

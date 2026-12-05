@@ -23,6 +23,15 @@
     })}`;
   }
 
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   const params = new URLSearchParams(window.location.search);
   const rawId = params.get("id") || "2";
   const resolvedPkgId = SLUG_TO_ID[rawId.toLowerCase()] || Number(rawId) || 2;
@@ -35,77 +44,137 @@
   const pkgStudioEl = document.getElementById("bk-pkg-studio");
   const pkgPriceEl = document.getElementById("bk-pkg-price");
   const amountBaseEl = document.getElementById("bk-amount-base");
+  const amountTravelEl = document.getElementById("bk-amount-travel");
   const amountAddonsEl = document.getElementById("bk-amount-addons");
   const amountTotalEl = document.getElementById("bk-amount-total");
+  const addonListEl = document.getElementById("bk-addon-list");
 
   /* ------------------------------------------------------------------------
-     1. Add-Ons State (Hour Stepper + Circle Toggles) & Live Pricing
+     1. Dynamic Backend Add-Ons (Hour Stepper + Circle Toggles) & Live Pricing
      ------------------------------------------------------------------------ */
-  let hourUnitPrice = 2000;
-  let hourAddonId = null;
+  let hourAddon = null;
   let extraHours = 0;
+  let toggleBtns = [];
 
-  const hourMinusBtn = document.getElementById("bk-hour-minus");
-  const hourPlusBtn = document.getElementById("bk-hour-plus");
-  const hourValEl = document.getElementById("bk-hour-val");
-  const toggleBtns = Array.from(document.querySelectorAll(".bk-circle-toggle"));
+  function renderAddonsFromBackend(addons, preselected = []) {
+    hourAddon = null;
+    extraHours = 0;
+    toggleBtns = [];
 
-  function findAddonByKeyword(addons, keywords) {
-    return (addons || []).find((a) =>
-      keywords.some((kw) => (a.name || "").toLowerCase().includes(kw))
+    if (!addonListEl) return;
+
+    const validAddons = (addons || []).filter(
+      (a) => a && Number.isInteger(Number(a.addon_id)) && Number(a.addon_id) > 0
     );
-  }
-
-  function mapAddonsFromBackend(addons) {
-    const hourAddon = findAddonByKeyword(addons, ["hour"]);
-    if (hourAddon) {
-      hourAddonId = hourAddon.addon_id;
-      hourUnitPrice = Number(hourAddon.price || 2000);
+    if (validAddons.length === 0) {
+      addonListEl.innerHTML = `<p class="bk-addon-empty" style="font-size: 13px; color: #7a6a66; margin: 6px 0;">No optional add-ons available for this package.</p>`;
+      return;
     }
 
+    const hourIdx = validAddons.findIndex((a) => (a.name || "").toLowerCase().includes("hour"));
+    if (hourIdx !== -1) {
+      hourAddon = validAddons[hourIdx];
+      if (preselected.includes("extra-hour") || preselected.includes(String(hourAddon.addon_id))) {
+        extraHours = 1;
+      }
+    }
+
+    const otherAddons = validAddons.filter((_, idx) => idx !== hourIdx);
+    const rowsHtml = [];
+
+    if (hourAddon) {
+      const unitPrice = Number(hourAddon.price || 0);
+      rowsHtml.push(`
+        <div class="bk-addon-row">
+          <span class="bk-addon-name">${escapeHtml(hourAddon.name)}</span>
+          <span class="bk-addon-price">${formatPeso(unitPrice)}</span>
+          <div class="bk-stepper" aria-label="Additional hours">
+            <button type="button" class="bk-step-btn" id="bk-hour-minus" aria-label="Decrease hours">−</button>
+            <span class="bk-step-val" id="bk-hour-val">${extraHours}</span>
+            <button type="button" class="bk-step-btn" id="bk-hour-plus" aria-label="Increase hours">+</button>
+          </div>
+        </div>
+      `);
+    }
+
+    otherAddons.forEach((addon) => {
+      const aid = Number(addon.addon_id);
+      const price = Number(addon.price || 0);
+      const isChecked = preselected.includes(String(aid));
+      rowsHtml.push(`
+        <div class="bk-addon-row">
+          <span class="bk-addon-name">${escapeHtml(addon.name)}</span>
+          <span class="bk-addon-price">${formatPeso(price)}</span>
+          <button
+            type="button"
+            class="bk-circle-toggle${isChecked ? " is-checked" : ""}"
+            data-addon-id="${aid}"
+            data-addon-name="${escapeHtml(addon.name)}"
+            data-addon-price="${price}"
+            aria-pressed="${isChecked}"
+            aria-label="Toggle ${escapeHtml(addon.name)} add-on"
+          ></button>
+        </div>
+      `);
+    });
+
+    addonListEl.innerHTML = rowsHtml.join('<hr class="bk-divider" />');
+
+    const hourMinusBtn = document.getElementById("bk-hour-minus");
+    const hourPlusBtn = document.getElementById("bk-hour-plus");
+    const hourValEl = document.getElementById("bk-hour-val");
+
+    if (hourMinusBtn) {
+      hourMinusBtn.addEventListener("click", () => {
+        extraHours = Math.max(0, extraHours - 1);
+        if (hourValEl) hourValEl.textContent = String(extraHours);
+        calculateTotals();
+      });
+    }
+
+    if (hourPlusBtn) {
+      hourPlusBtn.addEventListener("click", () => {
+        extraHours = Math.min(8, extraHours + 1);
+        if (hourValEl) hourValEl.textContent = String(extraHours);
+        calculateTotals();
+      });
+    }
+
+    toggleBtns = Array.from(addonListEl.querySelectorAll(".bk-circle-toggle"));
     toggleBtns.forEach((btn) => {
-      const label = (btn.dataset.addonName || "").toLowerCase();
-      let matched = null;
-      if (label.includes("decal")) {
-        matched = findAddonByKeyword(addons, ["decal", "backdrop", "mirror"]);
-      } else if (label.includes("strip") || label.includes("photo")) {
-        matched = findAddonByKeyword(addons, ["strip", "print", "scrapbook", "guestbook"]);
-      } else {
-        matched = findAddonByKeyword(addons, [label]);
-      }
-      if (matched) {
-        btn.dataset.addonId = String(matched.addon_id);
-        btn.dataset.addonPrice = String(Number(matched.price));
-      }
+      btn.addEventListener("click", () => {
+        const checked = btn.classList.toggle("is-checked");
+        btn.setAttribute("aria-pressed", String(checked));
+        calculateTotals();
+      });
     });
   }
 
   function calculateTotals() {
-    let addonsTotal = extraHours * hourUnitPrice;
+    const hourUnitPrice = Number(hourAddon?.price || 0);
+    let addonsTotal = hourAddon ? extraHours * hourUnitPrice : 0;
     const selectedAddons = [];
     const addonItems = [];
     const addonsPayload = [];
 
-    if (extraHours > 0) {
-      const hourLabel = `+${extraHours} Hour${extraHours > 1 ? "s" : ""}`;
+    if (hourAddon && extraHours > 0) {
+      const hourLabel = `${hourAddon.name} ×${extraHours}`;
       const hourCost = extraHours * hourUnitPrice;
       selectedAddons.push(hourLabel);
       addonItems.push({ label: hourLabel, price: hourCost });
-      if (hourAddonId) {
-        addonsPayload.push({ addon_id: Number(hourAddonId), quantity: extraHours });
-      }
+      addonsPayload.push({ addon_id: Number(hourAddon.addon_id), quantity: extraHours });
     }
 
     toggleBtns.forEach((btn) => {
       if (btn.classList.contains("is-checked")) {
         const price = Number(btn.dataset.addonPrice || 0);
         const label = btn.dataset.addonName || "Add-on";
+        const aid = Number(btn.dataset.addonId);
+        if (!Number.isInteger(aid) || aid <= 0) return;
         addonsTotal += price;
         selectedAddons.push(label);
         addonItems.push({ label, price });
-        if (btn.dataset.addonId) {
-          addonsPayload.push({ addon_id: Number(btn.dataset.addonId), quantity: 1 });
-        }
+        addonsPayload.push({ addon_id: aid, quantity: 1 });
       }
     });
 
@@ -114,35 +183,12 @@
     const grandTotal = basePrice + travelFee + addonsTotal;
 
     if (amountBaseEl) amountBaseEl.textContent = formatPeso(basePrice);
+    if (amountTravelEl) amountTravelEl.textContent = formatPeso(travelFee);
     if (amountAddonsEl) amountAddonsEl.textContent = formatPeso(addonsTotal);
     if (amountTotalEl) amountTotalEl.textContent = formatPeso(grandTotal);
 
     return { addonsTotal, travelFee, grandTotal, selectedAddons, addonItems, addonsPayload };
   }
-
-  if (hourMinusBtn) {
-    hourMinusBtn.addEventListener("click", () => {
-      extraHours = Math.max(0, extraHours - 1);
-      if (hourValEl) hourValEl.textContent = String(extraHours);
-      calculateTotals();
-    });
-  }
-
-  if (hourPlusBtn) {
-    hourPlusBtn.addEventListener("click", () => {
-      extraHours = Math.min(8, extraHours + 1);
-      if (hourValEl) hourValEl.textContent = String(extraHours);
-      calculateTotals();
-    });
-  }
-
-  toggleBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const checked = btn.classList.toggle("is-checked");
-      btn.setAttribute("aria-pressed", String(checked));
-      calculateTotals();
-    });
-  });
 
   /* ------------------------------------------------------------------------
      2. Hydrate Package from Backend & Pre-fill Signed-In User Info
@@ -177,23 +223,12 @@
           ...res.data,
           badge: "Photobooth Package",
         };
-        mapAddonsFromBackend(res.data.compatible_addons || []);
-
         const preselected = (params.get("addons") || "")
           .split(",")
           .map((s) => s.trim())
           .filter(Boolean);
 
-        if (preselected.includes("extra-hour") || (hourAddonId && preselected.includes(String(hourAddonId)))) {
-          extraHours = 1;
-          if (hourValEl) hourValEl.textContent = "1";
-        }
-        toggleBtns.forEach((btn) => {
-          if (btn.dataset.addonId && preselected.includes(btn.dataset.addonId)) {
-            btn.classList.add("is-checked");
-            btn.setAttribute("aria-pressed", "true");
-          }
-        });
+        renderAddonsFromBackend(res.data.compatible_addons || [], preselected);
         hydrateSummaryUI();
       }
     } catch (err) {
@@ -220,10 +255,14 @@
   let isSelectedDateBlocked = false;
 
   if (dateInput) {
+    const today = new Date();
+    const localIsoToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+    dateInput.min = localIsoToday;
+
     dateInput.addEventListener("change", async () => {
       isSelectedDateBlocked = false;
       const val = dateInput.value;
-      if (!val || !api || !currentPkg.studio_id) return;
+      if (!val || !api || !currentPkg?.studio_id) return;
 
       const [yearStr, monthStr] = val.split("-");
       if (!yearStr || !monthStr) return;
@@ -333,116 +372,122 @@
     el.addEventListener("change", () => el.classList.remove("is-invalid"));
   });
 
-  if (checkoutBtn && formEl) {
-    checkoutBtn.addEventListener("click", async () => {
-      let firstInvalid = null;
+  async function submitBookingRequest() {
+    let firstInvalid = null;
 
-      requiredFields.forEach((id) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        const val = (el.value || "").trim();
-        const invalid = !val || (el.type === "email" && !val.includes("@"));
-        el.classList.toggle("is-invalid", invalid);
-        if (invalid && !firstInvalid) firstInvalid = el;
+    requiredFields.forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const val = (el.value || "").trim();
+      const invalid = !val || (el.type === "email" && !val.includes("@"));
+      el.classList.toggle("is-invalid", invalid);
+      if (invalid && !firstInvalid) firstInvalid = el;
+    });
+
+    if (firstInvalid) {
+      firstInvalid.focus();
+      showToast("Please complete all required event and contact fields.");
+      return;
+    }
+
+    if (isSelectedDateBlocked) {
+      dateInput?.focus();
+      showToast("That date is blocked on the studio calendar. Please pick another date.");
+      return;
+    }
+
+    if (!currentPkg) {
+      showToast("Package details are still loading. Please wait a moment.");
+      return;
+    }
+
+    if (!api || !api.isAuthenticated()) {
+      const nextPath = encodeURIComponent(window.location.pathname + window.location.search);
+      openModal({
+        eyebrow: "SIGN IN REQUIRED",
+        title: "Sign In to Reserve Your Date",
+        html: `
+          <p>Please sign in with your Flicksy client account to submit a booking reservation to <strong>${escapeHtml(currentPkg.studio_name)}</strong>.</p>
+          <a href="../auth/login.html?next=${nextPath}" class="modal-action-btn" style="text-align:center;">Sign In / Create Account</a>
+        `,
+      });
+      return;
+    }
+
+    const { addonsTotal, travelFee, grandTotal, addonItems, addonsPayload } = calculateTotals();
+    const eventDate = document.getElementById("bk-event-date").value;
+    const eventTime = document.getElementById("bk-event-time").value;
+    const eventType = document.getElementById("bk-event-type").value;
+    const eventVenue = document.getElementById("bk-event-venue").value.trim();
+    const fullName = document.getElementById("bk-name").value.trim();
+    const phone = document.getElementById("bk-phone").value.trim();
+    const email = document.getElementById("bk-email").value.trim();
+    const requests = (requestsEl?.value || "").trim();
+
+    const originalBtnText = checkoutBtn.textContent;
+    checkoutBtn.disabled = true;
+    checkoutBtn.textContent = "Submitting Reservation...";
+
+    try {
+      const bookingRes = await api.post("/bookings", {
+        studio_id: Number(currentPkg.studio_id),
+        package_id: Number(currentPkg.package_id),
+        event_date: eventDate,
+        event_time: eventTime,
+        event_type: eventType,
+        event_location: eventVenue,
+        event_details: requests,
+        contact_name: fullName,
+        contact_phone: phone,
+        contact_email: email,
+        addons: addonsPayload,
       });
 
-      if (firstInvalid) {
-        firstInvalid.focus();
-        showToast("Please complete all required event and contact fields.");
-        return;
-      }
-
-      if (isSelectedDateBlocked) {
-        dateInput?.focus();
-        showToast("That date is blocked on the studio calendar. Please pick another date.");
-        return;
-      }
-
-      if (!currentPkg) {
-        showToast("Package details are still loading. Please wait a moment.");
-        return;
-      }
-
-      if (!api || !api.isAuthenticated()) {
-        const nextPath = encodeURIComponent(window.location.pathname + window.location.search);
-        openModal({
-          eyebrow: "SIGN IN REQUIRED",
-          title: "Sign In to Reserve Your Date",
-          html: `
-            <p>Please sign in with your Flicksy client account to submit a booking reservation to <strong>${currentPkg.studio_name}</strong>.</p>
-            <a href="../auth/login.html?next=${nextPath}" class="modal-action-btn" style="text-align:center;">Sign In / Create Account</a>
-          `,
-        });
-        return;
-      }
-
-      const { addonsTotal, travelFee, grandTotal, addonItems, addonsPayload } = calculateTotals();
-      const eventDate = document.getElementById("bk-event-date").value;
-      const eventTime = document.getElementById("bk-event-time").value;
-      const eventType = document.getElementById("bk-event-type").value;
-      const eventVenue = document.getElementById("bk-event-venue").value.trim();
-      const fullName = document.getElementById("bk-name").value.trim();
-      const phone = document.getElementById("bk-phone").value.trim();
-      const email = document.getElementById("bk-email").value.trim();
-      const requests = (requestsEl?.value || "").trim();
-
-      const originalBtnText = checkoutBtn.textContent;
-      checkoutBtn.disabled = true;
-      checkoutBtn.textContent = "Submitting Reservation...";
+      const created = bookingRes.data;
+      const pendingCheckout = {
+        bookingId: created.booking_id,
+        bookingStatus: created.status || "pending",
+        studioId: Number(currentPkg.studio_id),
+        packageId: Number(currentPkg.package_id),
+        packageBadge: currentPkg.badge,
+        packageName: currentPkg.name,
+        studio: currentPkg.studio_name,
+        packageImage: api.resolveAssetUrl(currentPkg.image_url || "assets/e31f4.png", "../../"),
+        packagePrice: Number(created.package_price_snapshot ?? currentPkg.price),
+        travelFee: Number(created.travel_fee_snapshot ?? travelFee),
+        addonItems,
+        addonsPayload,
+        addonsTotal,
+        total: Number(created.total_amount ?? grandTotal),
+        eventDate,
+        eventTime,
+        eventType,
+        eventVenue,
+        fullName,
+        phone,
+        email,
+        requests,
+      };
 
       try {
-        const bookingRes = await api.post("/bookings", {
-          studio_id: Number(currentPkg.studio_id),
-          package_id: Number(currentPkg.package_id),
-          event_date: eventDate,
-          event_time: eventTime,
-          event_type: eventType,
-          event_location: eventVenue,
-          event_details: requests,
-          contact_name: fullName,
-          contact_phone: phone,
-          contact_email: email,
-          addons: addonsPayload,
-        });
-
-        const created = bookingRes.data;
-        const pendingCheckout = {
-          bookingId: created.booking_id,
-          bookingStatus: created.status || "pending",
-          studioId: Number(currentPkg.studio_id),
-          packageId: Number(currentPkg.package_id),
-          packageBadge: currentPkg.badge,
-          packageName: currentPkg.name,
-          studio: currentPkg.studio_name,
-          packageImage: api.resolveAssetUrl(currentPkg.image_url || "assets/e31f4.png", "../../"),
-          packagePrice: Number(created.package_price_snapshot ?? currentPkg.price),
-          travelFee: Number(created.travel_fee_snapshot ?? travelFee),
-          addonItems,
-          addonsPayload,
-          addonsTotal,
-          total: Number(created.total_amount ?? grandTotal),
-          eventDate,
-          eventTime,
-          eventType,
-          eventVenue,
-          fullName,
-          phone,
-          email,
-          requests,
-        };
-
-        try {
-          localStorage.setItem(PENDING_CHECKOUT_KEY, JSON.stringify(pendingCheckout));
-        } catch {
-          // Ignore storage errors
-        }
-
-        window.location.href = `checkout.html?booking_id=${created.booking_id}`;
-      } catch (err) {
-        showToast(err.message || "Could not submit booking request.");
-        checkoutBtn.disabled = false;
-        checkoutBtn.textContent = originalBtnText;
+        localStorage.setItem(PENDING_CHECKOUT_KEY, JSON.stringify(pendingCheckout));
+      } catch {
+        // Ignore storage errors
       }
+
+      window.location.href = `checkout.html?booking_id=${created.booking_id}`;
+    } catch (err) {
+      showToast(err.message || "Could not submit booking request.");
+      checkoutBtn.disabled = false;
+      checkoutBtn.textContent = originalBtnText;
+    }
+  }
+
+  if (checkoutBtn && formEl) {
+    checkoutBtn.addEventListener("click", submitBookingRequest);
+    formEl.addEventListener("submit", (e) => {
+      e.preventDefault();
+      submitBookingRequest();
     });
   }
 

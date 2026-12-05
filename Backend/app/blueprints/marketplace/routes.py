@@ -66,7 +66,7 @@ def get_studios():
             s.print_formats,
             s.status,
             COALESCE(ROUND(AVG(r.rating), 1), 0.0) AS average_rating,
-            COUNT(r.review_id) AS total_reviews,
+            COUNT(DISTINCT r.review_id) AS total_reviews,
             COALESCE(MIN(p.price), 0.00) AS starting_price,
             COALESCE(
                 JSON_AGG(DISTINCT JSONB_BUILD_OBJECT('category_id', c.category_id, 'name', c.name)) 

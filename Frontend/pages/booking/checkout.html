@@ -161,8 +161,15 @@
               </div>
             </div>
 
+            <!-- Status Notice Banner (hydrated by checkout.js based on booking status) -->
+            <div
+              id="co-status-banner"
+              hidden
+              style="margin: 14px 0; padding: 12px 14px; border-radius: 10px; background: #fff6f3; border: 1px solid #e7c6be; color: #5c0d10; font-size: 13px; line-height: 1.45;"
+            ></div>
+
             <!-- Payment Method -->
-            <div class="co-method-block">
+            <div class="co-method-block" id="co-method-block">
               <h3 class="co-subhead">Payment Method</h3>
 
               <!-- Credit / Debit Card Dropdown (Figma Node 879:2657) -->
@@ -241,8 +248,8 @@
             </div>
 
             <!-- Payment Plan Selection -->
-            <div class="co-plan-list" role="radiogroup" aria-label="Payment plan">
-              <div class="co-plan-card" id="co-plan-full-card" data-plan="full">
+            <div class="co-plan-list" id="co-plan-list" role="radiogroup" aria-label="Payment plan">
+              <div class="co-plan-card" id="co-plan-full-card" data-plan="full" aria-disabled="true" style="opacity: 0.58; cursor: not-allowed;">
                 <div class="co-plan-left">
                   <button
                     type="button"
@@ -250,14 +257,16 @@
                     id="co-plan-full-radio"
                     role="radio"
                     aria-checked="false"
-                    aria-label="Full Payment"
+                    aria-disabled="true"
+                    disabled
+                    aria-label="Full Payment (settled directly with studio)"
                   ></button>
                   <div class="co-plan-copy">
-                    <p class="co-plan-title">Full Payment</p>
-                    <p class="co-plan-sub">Pay the entire booking amount upfront</p>
+                    <p class="co-plan-title">Full Payment <span style="font-size: 11px; font-weight: 500; opacity: 0.85;">(On-Site)</span></p>
+                    <p class="co-plan-sub">Remaining 70% is settled directly with the studio on event day</p>
                   </div>
                 </div>
-                <span class="co-plan-amount" id="co-plan-full-amount">₱30,000.00</span>
+                <span class="co-plan-amount" id="co-plan-full-amount">—</span>
               </div>
 
               <div class="co-plan-card is-selected" id="co-plan-down-card" data-plan="downpayment">
@@ -268,14 +277,14 @@
                     id="co-plan-down-radio"
                     role="radio"
                     aria-checked="true"
-                    aria-label="Down Payment"
+                    aria-label="Down Payment (30%)"
                   ></button>
                   <div class="co-plan-copy">
-                    <p class="co-plan-title">Down Payment</p>
-                    <p class="co-plan-sub">Pay 30% of the total booking amount</p>
+                    <p class="co-plan-title">30% Downpayment</p>
+                    <p class="co-plan-sub">Required online once the studio accepts your request</p>
                   </div>
                 </div>
-                <span class="co-plan-amount" id="co-plan-down-amount">₱9,000.00</span>
+                <span class="co-plan-amount" id="co-plan-down-amount">—</span>
               </div>
             </div>
           </div>

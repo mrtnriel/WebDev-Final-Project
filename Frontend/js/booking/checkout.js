@@ -37,6 +37,15 @@
     })}`;
   }
 
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   function formatReadableDate(isoDate) {
     if (!isoDate) return "TBD";
     const parsed = new Date(`${isoDate}T00:00:00`);
@@ -96,7 +105,7 @@
               .map(
                 (item) => `
                 <div class="co-addon-line">
-                  <span class="co-addon-label">${item.label}</span>
+                  <span class="co-addon-label">${escapeHtml(item.label)}</span>
                   <span class="co-addon-val">${formatPeso(item.price)}</span>
                 </div>`
               )
@@ -123,7 +132,7 @@
           .map(
             (item) => `
             <div class="co-subaddon-line">
-              <span>${item.label}</span>
+              <span>${escapeHtml(item.label)}</span>
               <span>${formatPeso(item.price)}</span>
             </div>`
           )
@@ -138,6 +147,48 @@
     setText("co-pay-remaining", formatPeso(remainingBalance));
     setText("co-plan-full-amount", formatPeso(grandTotal));
     setText("co-plan-down-amount", formatPeso(downpaymentAmount));
+
+    syncCheckoutStateUI();
+  }
+
+  function syncCheckoutStateUI() {
+    const statusBanner = document.getElementById("co-status-banner");
+    const methodBlock = document.getElementById("co-method-block");
+    const btn = document.getElementById("co-place-order-btn");
+    const status = booking.bookingStatus;
+
+    if (!statusBanner || !btn) return;
+
+    if (booking.bookingId && status === "pending") {
+      statusBanner.hidden = false;
+      statusBanner.innerHTML = `<strong>Zero Upfront Charge (₱0.00 Today):</strong> Reservation <strong>#${escapeHtml(booking.bookingId)}</strong> is awaiting studio acceptance. No payment details are needed yet — once the studio accepts, return here to pay the 30% downpayment (${formatPeso(downpaymentAmount)}).`;
+      if (methodBlock) methodBlock.hidden = true;
+      btn.disabled = false;
+      btn.textContent = "Confirm Reservation Request (₱0.00 Today)";
+    } else if (booking.bookingId && status === "approved") {
+      statusBanner.hidden = false;
+      statusBanner.innerHTML = `<strong>Studio Accepted!</strong> Complete your <strong>30% downpayment (${formatPeso(downpaymentAmount)})</strong> below to lock in your booking.`;
+      if (methodBlock) methodBlock.hidden = false;
+      btn.disabled = false;
+      btn.textContent = `Pay 30% Downpayment (${formatPeso(downpaymentAmount)})`;
+    } else if (booking.bookingId && ["confirmed", "dispatched", "on_site", "completed"].includes(status)) {
+      statusBanner.hidden = false;
+      statusBanner.innerHTML = `<strong>Payment Confirmed:</strong> Booking <strong>#${escapeHtml(booking.bookingId)}</strong> is currently <strong>${escapeHtml(status.replace("_", " "))}</strong>.`;
+      if (methodBlock) methodBlock.hidden = true;
+      btn.disabled = true;
+      btn.textContent = "Downpayment Completed";
+    } else if (booking.bookingId && ["cancelled", "rejected"].includes(status)) {
+      statusBanner.hidden = false;
+      statusBanner.innerHTML = `<strong>Booking ${escapeHtml(status)}:</strong> This reservation is no longer payable.`;
+      if (methodBlock) methodBlock.hidden = true;
+      btn.disabled = true;
+      btn.textContent = "Booking Closed";
+    } else {
+      statusBanner.hidden = true;
+      if (methodBlock) methodBlock.hidden = false;
+      btn.disabled = false;
+      btn.textContent = "Place Order";
+    }
   }
 
   async function hydrateCheckout() {
@@ -266,30 +317,33 @@
   }
 
   /* ------------------------------------------------------------------------
-     3. Payment Plan Selection (Full Payment vs Down Payment)
+     3. Payment Plan Selection (30% Downpayment Online Only)
      ------------------------------------------------------------------------ */
   const fullCard = document.getElementById("co-plan-full-card");
   const downCard = document.getElementById("co-plan-down-card");
   const fullRadio = document.getElementById("co-plan-full-radio");
   const downRadio = document.getElementById("co-plan-down-radio");
 
-  function selectPlan(plan) {
-    selectedPlan = plan;
-    const isFull = plan === "full";
-    if (fullCard) fullCard.classList.toggle("is-selected", isFull);
-    if (downCard) downCard.classList.toggle("is-selected", !isFull);
+  function selectPlan() {
+    selectedPlan = "downpayment";
+    if (fullCard) fullCard.classList.remove("is-selected");
+    if (downCard) downCard.classList.add("is-selected");
     if (fullRadio) {
-      fullRadio.classList.toggle("is-selected", isFull);
-      fullRadio.setAttribute("aria-checked", String(isFull));
+      fullRadio.classList.remove("is-selected");
+      fullRadio.setAttribute("aria-checked", "false");
     }
     if (downRadio) {
-      downRadio.classList.toggle("is-selected", !isFull);
-      downRadio.setAttribute("aria-checked", String(!isFull));
+      downRadio.classList.add("is-selected");
+      downRadio.setAttribute("aria-checked", "true");
     }
   }
 
-  if (fullCard) fullCard.addEventListener("click", () => selectPlan("full"));
-  if (downCard) downCard.addEventListener("click", () => selectPlan("downpayment"));
+  if (fullCard) {
+    fullCard.addEventListener("click", () => {
+      showToast("Online checkout processes the 30% downpayment; the remaining 70% is settled directly with the studio.");
+    });
+  }
+  if (downCard) downCard.addEventListener("click", selectPlan);
 
   /* ------------------------------------------------------------------------
      4. Toast & Accessible Modal Helpers
@@ -351,6 +405,52 @@
 
   if (placeOrderBtn) {
     placeOrderBtn.addEventListener("click", async () => {
+      if (!api || !api.isAuthenticated()) {
+        const nextPath = encodeURIComponent(window.location.pathname + window.location.search);
+        openModal({
+          eyebrow: "SIGN IN REQUIRED",
+          title: "Sign In to Complete Checkout",
+          html: `
+            <p>Please sign in with your Flicksy client account to view or settle your reservation.</p>
+            <a href="../auth/login.html?next=${nextPath}" class="modal-action-btn" style="text-align:center;">Sign In</a>
+          `,
+        });
+        return;
+      }
+
+      // Pending bookings require zero upfront charge and no payment details yet
+      if (booking.bookingId && booking.bookingStatus === "pending") {
+        openModal({
+          eyebrow: `RESERVATION REQUEST #${booking.bookingId} · ZERO UPFRONT CHARGE`,
+          title: "Reservation Submitted — Awaiting Studio Acceptance",
+          html: `
+            <p>Your booking request for <strong>${escapeHtml(booking.packageName)}</strong> has been saved with <strong>${escapeHtml(booking.studio)}</strong>.</p>
+            <div class="co-modal-box">
+              <div class="co-modal-line"><span>Booking Reference</span><strong>#${escapeHtml(booking.bookingId)}</strong></div>
+              <div class="co-modal-line"><span>Status</span><strong>Pending Studio Review</strong></div>
+              <div class="co-modal-line"><span>Event</span><strong>${escapeHtml(booking.eventType)} · ${escapeHtml(formatReadableDate(booking.eventDate))} (${escapeHtml(booking.eventTime)})</strong></div>
+              <div class="co-modal-line co-modal-line--bold"><span>Charged Today</span><span>₱0.00</span></div>
+              <div class="co-modal-line"><span>30% Downpayment Upon Acceptance</span><span>${formatPeso(downpaymentAmount)}</span></div>
+            </div>
+            <p style="font-size:13px;color:#5c0d10;margin-top:8px;">
+              Once the studio accepts your request, return to this link (<code>checkout.html?booking_id=${escapeHtml(booking.bookingId)}</code>) to settle the 30% downpayment.
+            </p>
+            <a href="../packages/packages.html" class="modal-action-btn" style="text-align:center;">Browse More Packages</a>
+          `,
+        });
+        return;
+      }
+
+      if (booking.bookingStatus === "confirmed") {
+        showToast(`Booking #${booking.bookingId} is already paid and confirmed.`);
+        return;
+      }
+
+      if (!booking.bookingId || booking.bookingStatus !== "approved") {
+        showToast("No approved booking ready for payment. Please select a package to book first.");
+        return;
+      }
+
       if (!selectedMethod) {
         showToast("Please select a payment method (Credit / Debit Card or GCash).");
         return;
@@ -359,7 +459,7 @@
       if (selectedMethod === "card") {
         const cardFields = [
           { el: cardNumberInput, ok: (cardNumberInput?.value || "").replace(/\s/g, "").length >= 13 },
-          { el: cardExpiryInput, ok: /^\d{2}\/\d{2}$/.test(cardExpiryInput?.value || "") },
+          { el: cardExpiryInput, ok: /^(0[1-9]|1[0-2])\/\d{2}$/.test(cardExpiryInput?.value || "") },
           { el: cardCvvInput, ok: (cardCvvInput?.value || "").length >= 3 },
           { el: cardNameInput, ok: (cardNameInput?.value || "").trim().length >= 2 },
         ];
@@ -378,19 +478,6 @@
         }
       }
 
-      if (!api || !api.isAuthenticated()) {
-        const nextPath = encodeURIComponent(window.location.pathname + window.location.search);
-        openModal({
-          eyebrow: "SIGN IN REQUIRED",
-          title: "Sign In to Complete Checkout",
-          html: `
-            <p>Please sign in with your Flicksy client account to confirm your reservation and payment.</p>
-            <a href="../auth/login.html?next=${nextPath}" class="modal-action-btn" style="text-align:center;">Sign In</a>
-          `,
-        });
-        return;
-      }
-
       const methodCode = selectedMethod === "card" ? "simulated_card" : "gcash";
       const methodLabel =
         selectedMethod === "card"
@@ -402,69 +489,34 @@
       placeOrderBtn.textContent = "Processing...";
 
       try {
-        // If booking is pending studio acceptance (Zero Upfront Charge policy)
-        if (booking.bookingId && booking.bookingStatus === "pending") {
-          openModal({
-            eyebrow: `RESERVATION REQUEST #${booking.bookingId} · ZERO UPFRONT CHARGE`,
-            title: "Reservation Submitted — Awaiting Studio Acceptance",
-            html: `
-              <p>Your booking request for <strong>${booking.packageName}</strong> has been saved with <strong>${booking.studio}</strong>.</p>
-              <div class="co-modal-box">
-                <div class="co-modal-line"><span>Booking Reference</span><strong>#${booking.bookingId}</strong></div>
-                <div class="co-modal-line"><span>Status</span><strong>Pending Studio Review</strong></div>
-                <div class="co-modal-line"><span>Event</span><strong>${booking.eventType} · ${formatReadableDate(booking.eventDate)} (${booking.eventTime})</strong></div>
-                <div class="co-modal-line"><span>Preferred Method</span><strong>${methodLabel}</strong></div>
-                <div class="co-modal-line co-modal-line--bold"><span>Charged Today</span><span>₱0.00</span></div>
-                <div class="co-modal-line"><span>30% Downpayment Upon Acceptance</span><span>${formatPeso(downpaymentAmount)}</span></div>
-              </div>
-              <p style="font-size:13px;color:#5c0d10;margin-top:8px;">
-                Once the studio accepts your request, return to this link (<code>checkout.html?booking_id=${booking.bookingId}</code>) to settle the 30% downpayment.
-              </p>
-              <a href="../packages/packages.html" class="modal-action-btn" style="text-align:center;">Browse More Packages</a>
-            `,
-          });
-          return;
-        }
+        const payRes = await api.post("/payments/downpayment", {
+          booking_id: Number(booking.bookingId),
+          payment_method: methodCode,
+        });
+        const payData = payRes.data;
+        const refCode = payData.settlement_receipt?.reference_number || `FLK-${booking.bookingId}`;
+        const paidNow = payData.split_breakdown?.downpayment_paid_30_percent ?? downpaymentAmount;
+        const remBal = payData.split_breakdown?.remaining_balance_70_percent ?? remainingBalance;
+        booking.bookingStatus = "confirmed";
+        syncCheckoutStateUI();
 
-        // If booking is approved -> process live 30% downpayment via Flask API
-        if (booking.bookingId && booking.bookingStatus === "approved") {
-          const payRes = await api.post("/payments/downpayment", {
-            booking_id: Number(booking.bookingId),
-            payment_method: methodCode,
-          });
-          const payData = payRes.data;
-          const refCode = payData.settlement_receipt?.reference_number || `FLK-${booking.bookingId}`;
-          const paidNow = payData.split_breakdown?.downpayment_paid_30_percent ?? downpaymentAmount;
-          const remBal = payData.split_breakdown?.remaining_balance_70_percent ?? remainingBalance;
-          booking.bookingStatus = "confirmed";
-
-          openModal({
-            eyebrow: `PAYMENT CONFIRMED · ${refCode}`,
-            title: "Booking Confirmed with Flicksy!",
-            html: `
-              <p>Your 30% downpayment for <strong>${booking.packageName}</strong> with <strong>${booking.studio}</strong> is confirmed.</p>
-              <div class="co-modal-box">
-                <div class="co-modal-line"><span>Booking ID</span><strong>#${booking.bookingId}</strong></div>
-                <div class="co-modal-line"><span>Receipt Reference</span><strong>${refCode}</strong></div>
-                <div class="co-modal-line"><span>Payment Method</span><strong>${methodLabel}</strong></div>
-                <div class="co-modal-line co-modal-line--bold"><span>30% Downpayment Paid</span><span>${formatPeso(paidNow)}</span></div>
-                <div class="co-modal-line"><span>Remaining 70% Balance</span><span>${formatPeso(remBal)}</span></div>
-              </div>
-              <a href="../packages/packages.html" class="modal-action-btn" style="text-align:center;">Browse More Packages</a>
-            `,
-          });
-          return;
-        }
-
-        if (booking.bookingStatus === "confirmed") {
-          showToast(`Booking #${booking.bookingId} is already paid and confirmed.`);
-          return;
-        }
-
-        showToast("No active booking found. Please select a package to book first.");
+        openModal({
+          eyebrow: `PAYMENT CONFIRMED · ${refCode}`,
+          title: "Booking Confirmed with Flicksy!",
+          html: `
+            <p>Your 30% downpayment for <strong>${escapeHtml(booking.packageName)}</strong> with <strong>${escapeHtml(booking.studio)}</strong> is confirmed.</p>
+            <div class="co-modal-box">
+              <div class="co-modal-line"><span>Booking ID</span><strong>#${escapeHtml(booking.bookingId)}</strong></div>
+              <div class="co-modal-line"><span>Receipt Reference</span><strong>${escapeHtml(refCode)}</strong></div>
+              <div class="co-modal-line"><span>Payment Method</span><strong>${escapeHtml(methodLabel)}</strong></div>
+              <div class="co-modal-line co-modal-line--bold"><span>30% Downpayment Paid</span><span>${formatPeso(paidNow)}</span></div>
+              <div class="co-modal-line"><span>Remaining 70% Balance</span><span>${formatPeso(remBal)}</span></div>
+            </div>
+            <a href="../packages/packages.html" class="modal-action-btn" style="text-align:center;">Browse More Packages</a>
+          `,
+        });
       } catch (err) {
         showToast(err.message || "Unable to process checkout.");
-      } finally {
         placeOrderBtn.disabled = false;
         placeOrderBtn.textContent = originalText;
       }

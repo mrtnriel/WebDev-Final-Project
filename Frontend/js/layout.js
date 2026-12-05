@@ -93,15 +93,27 @@
           <img src="${base}assets/58890.svg" alt="" width="66" height="20" />
           <span class="nav-cart-badge" id="nav-cart-count" hidden>0</span>
         </button>
-        <a
-          href="${loginHref}"
-          class="nav-avatar-btn${isAuthPage ? " is-active" : ""}"
-          id="nav-account-btn"
-          aria-label="Log in or create an account"
-          title="Log in / Sign up"${isAuthPage ? '\n          aria-current="page"' : ""}
-        >
-          <img src="${base}assets/063c1.svg" alt="" width="40" height="40" />
-        </a>
+        <div class="nav-account-wrap" id="nav-account-wrap">
+          <button
+            type="button"
+            class="nav-avatar-btn${isAuthPage ? " is-active" : ""}"
+            id="nav-account-btn"
+            aria-label="Account menu"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-controls="nav-account-dropdown"
+            title="Account"
+          >
+            <img src="${base}assets/063c1.svg" alt="" width="40" height="40" />
+          </button>
+          <div
+            class="nav-account-dropdown"
+            id="nav-account-dropdown"
+            role="menu"
+            aria-label="Account menu"
+            hidden
+          ></div>
+        </div>
       </div>
     </nav>`;
 
@@ -191,6 +203,297 @@
     badge.hidden = count === 0;
   }
 
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function getHeaderBasePath() {
+    const headerEl = document.querySelector("header.site-header[data-shared-header]");
+    return getBasePath(headerEl);
+  }
+
+  function closeAccountDropdown() {
+    const btn = document.getElementById("nav-account-btn");
+    const menu = document.getElementById("nav-account-dropdown");
+    if (menu) menu.hidden = true;
+    if (btn) btn.setAttribute("aria-expanded", "false");
+  }
+
+  function openAccountQuickModal(eyebrow, title, bodyHtml) {
+    let backdrop = document.getElementById("nav-account-modal");
+    if (!backdrop) {
+      backdrop = document.createElement("div");
+      backdrop.id = "nav-account-modal";
+      backdrop.className = "flicksy-modal-backdrop";
+      backdrop.innerHTML = `
+        <div class="flicksy-modal" role="dialog" aria-modal="true" aria-labelledby="nav-acc-modal-title">
+          <button type="button" class="modal-close-btn" id="nav-acc-modal-close" aria-label="Close modal">×</button>
+          <p class="modal-eyebrow" id="nav-acc-modal-eyebrow"></p>
+          <h3 class="modal-title" id="nav-acc-modal-title"></h3>
+          <div class="modal-body" id="nav-acc-modal-body"></div>
+        </div>`;
+      document.body.appendChild(backdrop);
+
+      const closeFn = () => {
+        backdrop.hidden = true;
+        backdrop.setAttribute("aria-hidden", "true");
+      };
+      backdrop.querySelector("#nav-acc-modal-close").addEventListener("click", closeFn);
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) closeFn();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !backdrop.hidden) closeFn();
+      });
+    }
+
+    backdrop.querySelector("#nav-acc-modal-eyebrow").textContent = eyebrow;
+    backdrop.querySelector("#nav-acc-modal-title").textContent = title;
+    backdrop.querySelector("#nav-acc-modal-body").innerHTML = bodyHtml;
+    backdrop.hidden = false;
+    backdrop.setAttribute("aria-hidden", "false");
+  }
+
+  async function handleSignedInAction(action, base) {
+    closeAccountDropdown();
+    const api = window.FlicksyAPI;
+    const user = api ? api.getUser() : null;
+
+    if (user?.role === "vendor" && (action === "bookings" || action === "messages" || action === "settings")) {
+      window.location.href = `${base}pages/vendor/dashboard.html`;
+      return;
+    }
+
+    if (action === "saved") {
+      window.location.href = `${base}pages/studios/studios.html`;
+      return;
+    }
+
+    if (action === "settings") {
+      window.location.href = `${base}pages/auth/login.html`;
+      return;
+    }
+
+    if (action === "signout") {
+      if (api) await api.logout();
+      updateAccountIndicator();
+      return;
+    }
+
+    if (!api) return;
+
+    if (action === "bookings") {
+      openAccountQuickModal(
+        "MY BOOKINGS",
+        "Your Photobooth Reservations",
+        `<div class="flicksy-loading-state" style="padding:24px;border:none;background:transparent;"><div class="flicksy-loading-spinner"></div><p>Loading your bookings...</p></div>`
+      );
+      try {
+        const res = await api.get("/bookings");
+        const list = Array.isArray(res.data) ? res.data : [];
+        if (list.length === 0) {
+          openAccountQuickModal(
+            "MY BOOKINGS",
+            "No Bookings Yet",
+            `<p>You haven't submitted a booking request yet.</p><a href="${base}pages/packages/packages.html" class="modal-action-btn" style="text-align:center;">Browse Packages</a>`
+          );
+          return;
+        }
+        const rows = list
+          .map(
+            (b) => `
+            <div style="padding:12px 0;border-bottom:1px solid #e8e5d8;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;">
+              <div>
+                <strong>#${b.booking_id} · ${escapeHtml(b.package_name)}</strong>
+                <div style="font-size:13px;color:#4a4e52;">${escapeHtml(b.studio_name)} · ${escapeHtml(b.event_date)} · <strong>${escapeHtml(b.status)}</strong></div>
+              </div>
+              ${
+                b.status === "approved"
+                  ? `<a href="${base}pages/booking/checkout.html?booking_id=${b.booking_id}" class="modal-action-btn" style="padding:8px 14px;font-size:13px;">Pay 30%</a>`
+                  : `<span style="font-weight:700;color:#5c0d10;">₱${Number(b.total_amount || 0).toLocaleString("en-PH")}</span>`
+              }
+            </div>`
+          )
+          .join("");
+        openAccountQuickModal("MY BOOKINGS", `Your Reservations (${list.length})`, `<div>${rows}</div>`);
+      } catch (err) {
+        openAccountQuickModal("MY BOOKINGS", "Unable to Load Bookings", `<p>${escapeHtml(err.message)}</p>`);
+      }
+      return;
+    }
+
+    if (action === "messages") {
+      openAccountQuickModal(
+        "MESSAGES",
+        "Studio Conversations",
+        `<div class="flicksy-loading-state" style="padding:24px;border:none;background:transparent;"><div class="flicksy-loading-spinner"></div><p>Loading messages...</p></div>`
+      );
+      try {
+        const res = await api.get("/conversations");
+        const threads = Array.isArray(res.data) ? res.data : [];
+        if (threads.length === 0) {
+          openAccountQuickModal(
+            "MESSAGES",
+            "No Messages Yet",
+            `<p>Visit any studio storefront and click <strong>Message Studio</strong> to start an inquiry.</p><a href="${base}pages/studios/studios.html" class="modal-action-btn" style="text-align:center;">Explore Studios</a>`
+          );
+          return;
+        }
+        const rows = threads
+          .map(
+            (t) => `
+            <div style="padding:10px 0;border-bottom:1px solid #e8e5d8;">
+              <strong>${escapeHtml(t.studio_name)}</strong>
+              <p style="margin:4px 0 0;font-size:13px;color:#4a4e52;">${escapeHtml(t.last_message || "Conversation started")}</p>
+            </div>`
+          )
+          .join("");
+        openAccountQuickModal("MESSAGES", `Conversations (${threads.length})`, `<div>${rows}</div>`);
+      } catch (err) {
+        openAccountQuickModal("MESSAGES", "Unable to Load Messages", `<p>${escapeHtml(err.message)}</p>`);
+      }
+      return;
+    }
+
+    if (action === "payments") {
+      openAccountQuickModal(
+        "PAYMENTS",
+        "Payment History",
+        `<div class="flicksy-loading-state" style="padding:24px;border:none;background:transparent;"><div class="flicksy-loading-spinner"></div><p>Loading payments...</p></div>`
+      );
+      try {
+        const res = await api.get("/payments/history");
+        const items = Array.isArray(res.data) ? res.data : [];
+        if (items.length === 0) {
+          openAccountQuickModal("PAYMENTS", "No Payments Yet", `<p>Your completed downpayments and receipts will appear here.</p>`);
+          return;
+        }
+        const rows = items
+          .map(
+            (p) => `
+            <div style="padding:10px 0;border-bottom:1px solid #e8e5d8;display:flex;justify-content:space-between;gap:12px;">
+              <div>
+                <strong>${escapeHtml(p.studio_name)} (Booking #${p.booking_id})</strong>
+                <div style="font-size:13px;color:#4a4e52;">Ref: ${escapeHtml(p.reference_number)} · ${escapeHtml(p.payment_method)}</div>
+              </div>
+              <strong style="color:#5c0d10;">₱${Number(p.amount || 0).toLocaleString("en-PH")}</strong>
+            </div>`
+          )
+          .join("");
+        openAccountQuickModal("PAYMENTS", `Payment History (${items.length})`, `<div>${rows}</div>`);
+      } catch (err) {
+        openAccountQuickModal("PAYMENTS", "Unable to Load Payments", `<p>${escapeHtml(err.message)}</p>`);
+      }
+    }
+  }
+
+  function renderAccountDropdown() {
+    const menu = document.getElementById("nav-account-dropdown");
+    if (!menu) return;
+
+    const base = getHeaderBasePath();
+    const api = window.FlicksyAPI;
+    const user = api ? api.getUser() : null;
+    const isAuthed = Boolean(api && api.isAuthenticated() && user);
+
+    if (isAuthed) {
+      const displayName = user.full_name || user.email?.split("@")[0] || "Account";
+      const initial = displayName.trim().charAt(0).toUpperCase() || "F";
+      const email = user.email || "";
+
+      menu.classList.add("nav-account-dropdown--signed-in");
+      menu.classList.remove("nav-account-dropdown--signed-out");
+      menu.innerHTML = `
+        <div class="nav-dd-summary">
+          <div class="nav-dd-avatar" aria-hidden="true">${escapeHtml(initial)}</div>
+          <div class="nav-dd-details">
+            <p class="nav-dd-name">${escapeHtml(displayName)}</p>
+            <p class="nav-dd-email">${escapeHtml(email)}</p>
+          </div>
+        </div>
+        <div class="nav-dd-divider" role="separator"></div>
+        <button type="button" class="nav-dd-row" role="menuitem" data-dd-action="bookings">
+          <span class="nav-dd-icon"><img src="${base}assets/013b2.svg" alt="" /></span>
+          <span class="nav-dd-label">My Bookings</span>
+        </button>
+        <button type="button" class="nav-dd-row" role="menuitem" data-dd-action="messages">
+          <span class="nav-dd-icon"><img src="${base}assets/2f297.svg" alt="" /></span>
+          <span class="nav-dd-label">Messages</span>
+        </button>
+        <button type="button" class="nav-dd-row" role="menuitem" data-dd-action="saved">
+          <span class="nav-dd-icon"><img src="${base}assets/cd967.svg" alt="" /></span>
+          <span class="nav-dd-label">Saved Studios</span>
+        </button>
+        <button type="button" class="nav-dd-row" role="menuitem" data-dd-action="payments">
+          <span class="nav-dd-icon"><img src="${base}assets/c0683.svg" alt="" /></span>
+          <span class="nav-dd-label">Payments</span>
+        </button>
+        <button type="button" class="nav-dd-row" role="menuitem" data-dd-action="settings">
+          <span class="nav-dd-icon"><img src="${base}assets/ef731.svg" alt="" /></span>
+          <span class="nav-dd-label">Account Settings</span>
+        </button>
+        <div class="nav-dd-divider" role="separator"></div>
+        <button type="button" class="nav-dd-row" role="menuitem" data-dd-action="signout">
+          <span class="nav-dd-icon"><img src="${base}assets/3459c.svg" alt="" /></span>
+          <span class="nav-dd-label">Sign Out</span>
+        </button>
+      `;
+
+      menu.querySelectorAll("[data-dd-action]").forEach((rowBtn) => {
+        rowBtn.addEventListener("click", () => handleSignedInAction(rowBtn.dataset.ddAction, base));
+      });
+    } else {
+      const loginHref = `${base}pages/auth/login.html`;
+      const signupHref = `${base}pages/auth/login.html?mode=signup`;
+
+      menu.classList.add("nav-account-dropdown--signed-out");
+      menu.classList.remove("nav-account-dropdown--signed-in");
+      menu.innerHTML = `
+        <a href="${signupHref}" class="nav-dd-row" role="menuitem">
+          <span class="nav-dd-icon"><img src="${base}assets/cfb15.svg" alt="" /></span>
+          <span class="nav-dd-label">Sign Up</span>
+        </a>
+        <div class="nav-dd-divider" role="separator"></div>
+        <a href="${loginHref}" class="nav-dd-row" role="menuitem">
+          <span class="nav-dd-icon"><img src="${base}assets/73854.svg" alt="" /></span>
+          <span class="nav-dd-label">Log In</span>
+        </a>
+      `;
+    }
+  }
+
+  function bindAccountDropdownEvents() {
+    const wrap = document.getElementById("nav-account-wrap");
+    const btn = document.getElementById("nav-account-btn");
+    const menu = document.getElementById("nav-account-dropdown");
+    if (!wrap || !btn || !menu) return;
+
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = menu.hidden;
+      if (willOpen) renderAccountDropdown();
+      menu.hidden = !willOpen;
+      btn.setAttribute("aria-expanded", String(willOpen));
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!menu.hidden && !wrap.contains(e.target)) {
+        closeAccountDropdown();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !menu.hidden) {
+        closeAccountDropdown();
+        btn.focus();
+      }
+    });
+  }
+
   function updateAccountIndicator() {
     const accountBtn = document.getElementById("nav-account-btn");
     if (!accountBtn) return;
@@ -204,16 +507,19 @@
       const displayName = user.full_name || user.email || "Account";
       const roleLabel = user.role ? ` (${user.role})` : "";
       accountBtn.setAttribute("title", `Signed in as ${displayName}${roleLabel}`);
-      accountBtn.setAttribute("aria-label", `Account: ${displayName}`);
+      accountBtn.setAttribute("aria-label", `Account menu: ${displayName}`);
     } else {
       accountBtn.setAttribute("title", "Log in / Sign up");
-      accountBtn.setAttribute("aria-label", "Log in or create an account");
+      accountBtn.setAttribute("aria-label", "Account menu");
     }
+
+    renderAccountDropdown();
   }
 
   renderHeader();
   renderFooter();
   updateCartBadge();
+  bindAccountDropdownEvents();
   updateAccountIndicator();
 
   // Silently verify existing JWT session on load
