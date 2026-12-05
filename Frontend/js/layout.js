@@ -38,7 +38,7 @@
     const homeHref = onHome ? "#top" : `${base}index.html`;
     const packagesHref = `${base}pages/packages/packages.html`;
     const studiosHref = `${base}pages/studios/studios.html`;
-    const galleryHref = `${base}gallery.html`;
+    const galleryHref = `${base}pages/gallery/gallery.html`;
     const loginHref = `${base}pages/auth/login.html`;
     const isAuthPage = active === "auth";
 
@@ -134,7 +134,7 @@
     const homeHref = onHome ? "#top" : `${base}index.html`;
     const packagesHref = `${base}pages/packages/packages.html`;
     const studiosHref = `${base}pages/studios/studios.html`;
-    const galleryHref = `${base}gallery.html`;
+    const galleryHref = `${base}pages/gallery/gallery.html`;
     const loginHref = `${base}pages/auth/login.html`;
     const isAuthPage = active === "auth";
     const vendorsHref = onHome ? "#vendors" : `${base}index.html#vendors`;
