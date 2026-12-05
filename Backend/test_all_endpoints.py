@@ -271,7 +271,7 @@ buf = io.BytesIO()
 img.save(buf, format='JPEG')
 buf.seek(0)
 
-res_up = client.post('/api/v1/uploads/image', headers=client_headers, data={
+res_up = client.post('/api/v1/uploads/image', headers=vendor_headers, data={
     'file': (buf, 'test_suite_image.jpg'),
     'folder': 'flicksy/tests'
 }, content_type='multipart/form-data')
@@ -279,8 +279,10 @@ test("Upload image to Cloudinary (POST /uploads/image)", res_up, 201)
 
 if res_up.status_code == 201:
     pub_id = res_up.get_json()['data']['public_id']
-    res_del = client.delete('/api/v1/uploads/image', headers=client_headers, json={'public_id': pub_id})
-    test(f"Delete uploaded image from Cloudinary (DELETE /uploads/image)", res_del, 200)
+    res_del_forbidden = client.delete('/api/v1/uploads/image', headers=client_headers, json={'public_id': pub_id})
+    test("Block non-owner client from deleting cloud image (DELETE /uploads/image)", res_del_forbidden, 403)
+    res_del = client.delete('/api/v1/uploads/image', headers=vendor_headers, json={'public_id': pub_id})
+    test("Vendor deletes uploaded image from Cloudinary (DELETE /uploads/image)", res_del, 200)
 
 # ============================================================
 # Test Summary
