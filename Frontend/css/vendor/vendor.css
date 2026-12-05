@@ -1,0 +1,491 @@
+/* ==========================================================================
+   Flicksy — Vendor Dashboard (Modular Functional Layout)
+   ========================================================================== */
+
+.vendor-page {
+  background: #faf5ee;
+  color: #1e1c1a;
+}
+
+.vd-main {
+  padding: 40px 24px 80px;
+  min-height: calc(100vh - 180px);
+}
+
+.vd-shell {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.vd-eyebrow {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #5c0d10;
+}
+
+/* Auth Gate */
+.vd-gate-card {
+  max-width: 580px;
+  margin: 48px auto;
+  padding: 36px;
+  border-radius: 20px;
+  background: #ffffff;
+  border: 1px solid #e5d8c7;
+  text-align: center;
+}
+
+.vd-gate-title {
+  margin: 0 0 10px;
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.vd-gate-sub {
+  margin: 0 0 24px;
+  color: #4a4e52;
+  line-height: 1.5;
+}
+
+.vd-gate-actions {
+  margin-bottom: 24px;
+}
+
+.vd-demo-box {
+  padding-top: 20px;
+  border-top: 1px solid #eadfd5;
+  text-align: left;
+}
+
+.vd-demo-label {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #4a4e52;
+}
+
+.vd-demo-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.vd-demo-row .vd-input {
+  flex: 1;
+  min-width: 220px;
+}
+
+/* Header */
+.vd-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.vd-title {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 800;
+}
+
+.vd-subtitle {
+  margin: 4px 0 0;
+  color: #4a4e52;
+  font-size: 14px;
+}
+
+.vd-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Buttons & Inputs */
+.vd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.vd-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.vd-btn--primary {
+  background: #5c0d10;
+  color: #ffffff;
+}
+
+.vd-btn--secondary {
+  background: #ffffff;
+  color: #5c0d10;
+  border-color: #5c0d10;
+}
+
+.vd-btn--ghost {
+  background: transparent;
+  color: #3a302b;
+  border-color: #d6c7b4;
+}
+
+.vd-btn--danger {
+  background: #fff2f2;
+  color: #a61b1b;
+  border-color: #f3c6c6;
+}
+
+.vd-btn--sm {
+  padding: 7px 14px;
+  font-size: 13px;
+}
+
+.vd-input {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #d6c7b4;
+  background: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
+  color: #1e1c1a;
+}
+
+.vd-input--compact {
+  width: auto;
+  min-width: 170px;
+}
+
+.vd-input--price {
+  max-width: 140px;
+}
+
+/* KPI Strip */
+.vd-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.vd-kpi-card {
+  padding: 20px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid #e5d8c7;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vd-kpi-card--accent {
+  background: #5c0d10;
+  color: #ffffff;
+  border-color: #5c0d10;
+}
+
+.vd-kpi-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.78;
+}
+
+.vd-kpi-value {
+  font-size: 28px;
+  font-weight: 800;
+}
+
+/* Tabs */
+.vd-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-bottom: 2px solid #e5d8c7;
+  margin-bottom: 24px;
+}
+
+.vd-tab {
+  padding: 12px 18px;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: #4a4e52;
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+}
+
+.vd-tab.is-active {
+  color: #5c0d10;
+  border-bottom-color: #5c0d10;
+}
+
+/* Panels & Lists */
+.vd-panel {
+  background: #ffffff;
+  border: 1px solid #e5d8c7;
+  border-radius: 18px;
+  padding: 24px;
+}
+
+.vd-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.vd-panel-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.vd-panel-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #4a4e52;
+}
+
+.vd-filter-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.vd-pill {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid #d6c7b4;
+  background: #faf5ee;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  color: #3a302b;
+}
+
+.vd-pill.is-active {
+  background: #5c0d10;
+  border-color: #5c0d10;
+  color: #ffffff;
+}
+
+.vd-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.vd-item-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid #eadfd5;
+  background: #fcfaf7;
+}
+
+.vd-item-main {
+  flex: 1;
+  min-width: 240px;
+}
+
+.vd-item-title {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.vd-item-meta {
+  margin: 0;
+  font-size: 13px;
+  color: #4a4e52;
+  line-height: 1.5;
+}
+
+.vd-item-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* Status Badges */
+.vd-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.vd-badge--pending { background: #fff3cd; color: #7a5200; }
+.vd-badge--approved { background: #e0ecff; color: #194d9e; }
+.vd-badge--confirmed { background: #dcfce7; color: #146c38; }
+.vd-badge--dispatched,
+.vd-badge--on_site { background: #f3e8ff; color: #6b21a8; }
+.vd-badge--completed { background: #e6f4ea; color: #137333; }
+.vd-badge--cancelled,
+.vd-badge--rejected { background: #fde8e8; color: #a61b1b; }
+
+/* Two-Column & Forms */
+.vd-two-col {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 24px;
+}
+
+.vd-inline-form {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.vd-inline-form .vd-input {
+  flex: 1;
+  min-width: 160px;
+}
+
+.vd-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.vd-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.vd-field--full {
+  grid-column: 1 / -1;
+}
+
+/* Chat Layout */
+.vd-chat-layout {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 16px;
+  min-height: 380px;
+}
+
+.vd-chat-threads {
+  border: 1px solid #eadfd5;
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #fcfaf7;
+}
+
+.vd-thread-btn {
+  text-align: left;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.vd-thread-btn.is-active {
+  border-color: #5c0d10;
+  background: #fdf6f6;
+}
+
+.vd-chat-thread-view {
+  border: 1px solid #eadfd5;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.vd-chat-header {
+  padding: 12px 16px;
+  font-weight: 800;
+  background: #faf5ee;
+  border-bottom: 1px solid #eadfd5;
+}
+
+.vd-chat-messages {
+  flex: 1;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.vd-msg-bubble {
+  max-width: 78%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  background: #f3ece2;
+  align-self: flex-start;
+}
+
+.vd-msg-bubble--mine {
+  background: #5c0d10;
+  color: #ffffff;
+  align-self: flex-end;
+}
+
+.vd-chat-compose {
+  display: flex;
+  gap: 10px;
+  padding: 12px;
+  border-top: 1px solid #eadfd5;
+  background: #faf5ee;
+}
+
+.vd-muted {
+  color: #6b6661;
+  font-size: 14px;
+}
+
+@media (max-width: 768px) {
+  .vd-chat-layout {
+    grid-template-columns: 1fr;
+  }
+  .vd-form-grid {
+    grid-template-columns: 1fr;
+  }
+}

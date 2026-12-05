@@ -137,7 +137,7 @@
     const galleryHref = `${base}pages/gallery/gallery.html`;
     const loginHref = `${base}pages/auth/login.html`;
     const isAuthPage = active === "auth";
-    const vendorsHref = onHome ? "#vendors" : `${base}index.html#vendors`;
+    const vendorsHref = `${base}pages/vendor/dashboard.html`;
 
     footerEl.innerHTML = `
     <div class="footer-inner">

@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="../../assets/favicon.png" />
+  <link rel="apple-touch-icon" href="../../assets/favicon.png" />
+  <title>Vendor Dashboard — Flicksy Photobooth Rentals</title>
+  <meta
+    name="description"
+    content="Manage your photobooth studio bookings, 5-step event fulfillment, packages, add-ons, calendar availability, and client messages."
+  />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Gothic+A1:wght@400;500;600;700;800&family=Libre+Franklin:wght@400;600;700;800;900&family=Special+Gothic+Condensed+One&family=Special+Gothic+Expanded+One&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="../../css/styles.css?v=2" />
+  <link rel="stylesheet" href="../../css/vendor/vendor.css" />
+</head>
+<body class="vendor-page">
+  <header class="site-header" id="top" data-shared-header data-base-path="../../" data-active-nav="vendor"></header>
+
+  <main class="vd-main">
+    <div class="vd-shell">
+      <!-- Auth Gate (shown when not signed in as a vendor) -->
+      <section class="vd-gate-card" id="vd-auth-gate" hidden aria-labelledby="vd-gate-title">
+        <p class="vd-eyebrow">VENDOR PORTAL</p>
+        <h1 class="vd-gate-title" id="vd-gate-title">Sign in to your Studio Dashboard</h1>
+        <p class="vd-gate-sub" id="vd-gate-sub">
+          Log in with a vendor account to manage bookings, packages, blackout dates, and client inquiries.
+        </p>
+
+        <div class="vd-gate-actions">
+          <a href="../auth/login.html?next=../vendor/dashboard.html" class="vd-btn vd-btn--primary">
+            Sign In as Vendor
+          </a>
+        </div>
+
+        <div class="vd-demo-box">
+          <p class="vd-demo-label">Quick Demo Studio Switcher (Testing / Presentation)</p>
+          <div class="vd-demo-row">
+            <select id="vd-demo-persona-select" class="vd-input" aria-label="Choose a demo vendor studio">
+              <option value="pbj">Photo Booth by PB&amp;J (pbj@flicksy.com)</option>
+              <option value="mvn">MVN Photostudio Photobooth (mvn@flicksy.com)</option>
+              <option value="flashbox">The Flashbox (flashbox@flicksy.com)</option>
+              <option value="selfiebooth">Selfie Booth PH (selfiebooth@flicksy.com)</option>
+              <option value="goodtake">Good Take PH (goodtake@flicksy.com)</option>
+              <option value="fotografi">FOTOGRAFI MNL (fotografi@flicksy.com)</option>
+            </select>
+            <button type="button" class="vd-btn vd-btn--secondary" id="vd-demo-switch-btn">
+              Enter Studio
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Authenticated Vendor Workspace -->
+      <div id="vd-workspace" hidden>
+        <!-- Top Header -->
+        <section class="vd-header" aria-labelledby="vd-studio-heading">
+          <div>
+            <p class="vd-eyebrow">VENDOR STUDIO PORTAL</p>
+            <h1 class="vd-title" id="vd-studio-heading">Loading studio...</h1>
+            <p class="vd-subtitle" id="vd-studio-meta">Loading studio status...</p>
+          </div>
+
+          <div class="vd-header-actions">
+            <select id="vd-header-demo-select" class="vd-input vd-input--compact" aria-label="Switch demo studio">
+              <option value="">Switch Studio...</option>
+              <option value="pbj">Photo Booth by PB&amp;J</option>
+              <option value="mvn">MVN Photostudio Photobooth</option>
+              <option value="flashbox">The Flashbox</option>
+              <option value="selfiebooth">Selfie Booth PH</option>
+              <option value="goodtake">Good Take PH</option>
+              <option value="fotografi">FOTOGRAFI MNL</option>
+            </select>
+            <a href="../studios/studio-details.html?id=1" id="vd-view-storefront-link" class="vd-btn vd-btn--secondary">
+              View Public Storefront
+            </a>
+            <button type="button" class="vd-btn vd-btn--ghost" id="vd-logout-btn">Sign Out</button>
+          </div>
+        </section>
+
+        <!-- KPI Summary Strip -->
+        <section class="vd-kpi-grid" aria-label="Studio performance summary">
+          <article class="vd-kpi-card">
+            <span class="vd-kpi-label">Pending Requests</span>
+            <strong class="vd-kpi-value" id="vd-kpi-pending">—</strong>
+          </article>
+          <article class="vd-kpi-card">
+            <span class="vd-kpi-label">Active &amp; Confirmed</span>
+            <strong class="vd-kpi-value" id="vd-kpi-active">—</strong>
+          </article>
+          <article class="vd-kpi-card">
+            <span class="vd-kpi-label">Completed Events</span>
+            <strong class="vd-kpi-value" id="vd-kpi-completed">—</strong>
+          </article>
+          <article class="vd-kpi-card vd-kpi-card--accent">
+            <span class="vd-kpi-label">Net Vendor Earnings</span>
+            <strong class="vd-kpi-value" id="vd-kpi-earnings">—</strong>
+          </article>
+        </section>
+
+        <!-- Navigation Tabs -->
+        <nav class="vd-tabs" role="tablist" aria-label="Vendor dashboard sections">
+          <button type="button" class="vd-tab is-active" role="tab" aria-selected="true" data-tab="bookings">
+            Bookings &amp; Tracker
+          </button>
+          <button type="button" class="vd-tab" role="tab" aria-selected="false" data-tab="packages">
+            Packages &amp; Add-ons
+          </button>
+          <button type="button" class="vd-tab" role="tab" aria-selected="false" data-tab="availability">
+            Calendar Blackouts
+          </button>
+          <button type="button" class="vd-tab" role="tab" aria-selected="false" data-tab="messages">
+            Client Inbox
+          </button>
+          <button type="button" class="vd-tab" role="tab" aria-selected="false" data-tab="studio">
+            Studio Profile &amp; KYC
+          </button>
+        </nav>
+
+        <!-- TAB 1: Bookings & 5-Step Fulfillment -->
+        <section class="vd-panel" id="panel-bookings" data-panel="bookings">
+          <div class="vd-panel-head">
+            <div>
+              <h2 class="vd-panel-title">Reservation Requests &amp; Fulfillment</h2>
+              <p class="vd-panel-sub">Accepting a pending request locks the date and unlocks the client's 30% downpayment.</p>
+            </div>
+            <div class="vd-filter-pills" id="vd-booking-filters">
+              <button type="button" class="vd-pill is-active" data-status="all">All</button>
+              <button type="button" class="vd-pill" data-status="pending">Pending</button>
+              <button type="button" class="vd-pill" data-status="approved">Awaiting Payment</button>
+              <button type="button" class="vd-pill" data-status="confirmed">Confirmed</button>
+              <button type="button" class="vd-pill" data-status="in_progress">Dispatched / On-Site</button>
+              <button type="button" class="vd-pill" data-status="completed">Completed</button>
+            </div>
+          </div>
+
+          <div class="vd-list" id="vd-bookings-list" aria-busy="true">
+            <div class="flicksy-loading-state" role="status">
+              <div class="flicksy-loading-spinner" aria-hidden="true"></div>
+              <p>Loading studio bookings...</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: Packages & Add-ons -->
+        <section class="vd-panel" id="panel-packages" data-panel="packages" hidden>
+          <div class="vd-two-col">
+            <div>
+              <div class="vd-panel-head">
+                <h2 class="vd-panel-title">Packages</h2>
+                <button type="button" class="vd-btn vd-btn--primary" id="vd-open-add-pkg-btn">+ Add Package</button>
+              </div>
+              <div class="vd-list" id="vd-packages-list" aria-busy="true">
+                <div class="flicksy-loading-state" role="status">
+                  <div class="flicksy-loading-spinner" aria-hidden="true"></div>
+                  <p>Loading packages...</p>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="vd-panel-head">
+                <h2 class="vd-panel-title">Add-ons</h2>
+              </div>
+              <form class="vd-inline-form" id="vd-addon-form">
+                <input type="text" id="vd-addon-name" class="vd-input" placeholder="Add-on name (e.g. Extra Hour)" required />
+                <input type="number" id="vd-addon-price" class="vd-input vd-input--price" placeholder="Price (₱)" min="0" step="100" required />
+                <button type="submit" class="vd-btn vd-btn--primary">Add</button>
+              </form>
+              <div class="vd-list" id="vd-addons-list" aria-busy="true">
+                <div class="flicksy-loading-state" role="status">
+                  <div class="flicksy-loading-spinner" aria-hidden="true"></div>
+                  <p>Loading add-ons...</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: Calendar Blackouts -->
+        <section class="vd-panel" id="panel-availability" data-panel="availability" hidden>
+          <div class="vd-panel-head">
+            <div>
+              <h2 class="vd-panel-title">Calendar Availability &amp; Blackout Dates</h2>
+              <p class="vd-panel-sub">Block dates for maintenance or private events. Accepted bookings lock dates automatically.</p>
+            </div>
+          </div>
+
+          <form class="vd-inline-form" id="vd-block-date-form">
+            <input type="date" id="vd-block-date" class="vd-input" required />
+            <input type="text" id="vd-block-reason" class="vd-input" placeholder="Reason (e.g. Equipment maintenance)" />
+            <button type="submit" class="vd-btn vd-btn--primary">Toggle Block</button>
+          </form>
+
+          <div class="vd-list" id="vd-availability-list" aria-busy="true">
+            <div class="flicksy-loading-state" role="status">
+              <div class="flicksy-loading-spinner" aria-hidden="true"></div>
+              <p>Loading blocked dates...</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: Client Inbox -->
+        <section class="vd-panel" id="panel-messages" data-panel="messages" hidden>
+          <div class="vd-panel-head">
+            <h2 class="vd-panel-title">Client Conversations</h2>
+          </div>
+
+          <div class="vd-chat-layout">
+            <aside class="vd-chat-threads" id="vd-chat-threads" aria-label="Conversation threads">
+              <div class="flicksy-loading-state" role="status">
+                <div class="flicksy-loading-spinner" aria-hidden="true"></div>
+                <p>Loading inbox...</p>
+              </div>
+            </aside>
+
+            <div class="vd-chat-thread-view">
+              <div class="vd-chat-header" id="vd-chat-header">Select a conversation to view messages</div>
+              <div class="vd-chat-messages" id="vd-chat-messages">
+                <p class="vd-muted">No conversation selected.</p>
+              </div>
+              <form class="vd-chat-compose" id="vd-chat-form" hidden>
+                <input type="text" id="vd-chat-input" class="vd-input" placeholder="Type a reply to the client..." autocomplete="off" required />
+                <button type="submit" class="vd-btn vd-btn--primary">Send</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: Studio Profile & KYC -->
+        <section class="vd-panel" id="panel-studio" data-panel="studio" hidden>
+          <div class="vd-two-col">
+            <div>
+              <h2 class="vd-panel-title">Studio Profile Settings</h2>
+              <form class="vd-form-grid" id="vd-studio-form">
+                <label class="vd-field">
+                  <span>Studio Name</span>
+                  <input type="text" id="vd-set-name" class="vd-input" required />
+                </label>
+                <label class="vd-field">
+                  <span>Primary Location</span>
+                  <input type="text" id="vd-set-location" class="vd-input" required />
+                </label>
+                <label class="vd-field vd-field--full">
+                  <span>Description</span>
+                  <textarea id="vd-set-desc" class="vd-input" rows="3"></textarea>
+                </label>
+                <label class="vd-field vd-field--full">
+                  <span>Service Areas</span>
+                  <input type="text" id="vd-set-areas" class="vd-input" />
+                </label>
+                <label class="vd-field">
+                  <span>Operating Hours</span>
+                  <input type="text" id="vd-set-hours" class="vd-input" />
+                </label>
+                <label class="vd-field">
+                  <span>Contact Info</span>
+                  <input type="text" id="vd-set-contact" class="vd-input" />
+                </label>
+                <label class="vd-field">
+                  <span>Travel Fee (₱)</span>
+                  <input type="number" id="vd-set-travel" class="vd-input" min="0" step="50" />
+                </label>
+                <label class="vd-field">
+                  <span>Max Bookings / Day</span>
+                  <input type="number" id="vd-set-capacity" class="vd-input" min="1" max="20" />
+                </label>
+                <div class="vd-field--full">
+                  <button type="submit" class="vd-btn vd-btn--primary" id="vd-save-studio-btn">Save Studio Settings</button>
+                </div>
+              </form>
+            </div>
+
+            <div>
+              <h2 class="vd-panel-title">KYC Verification Status</h2>
+              <div class="vd-list" id="vd-kyc-list">
+                <div class="flicksy-loading-state" role="status">
+                  <div class="flicksy-loading-spinner" aria-hidden="true"></div>
+                  <p>Loading verification history...</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer" data-shared-footer data-base-path="../../" data-active-nav="vendor"></footer>
+
+  <!-- Interactive Modal -->
+  <div class="flicksy-modal-backdrop" id="flicksy-modal" hidden aria-hidden="true">
+    <div class="flicksy-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button type="button" class="modal-close-btn" id="modal-close-btn" aria-label="Close modal">×</button>
+      <p class="modal-eyebrow" id="modal-eyebrow">FLICKSY VENDOR</p>
+      <h3 class="modal-title" id="modal-title">Action</h3>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="flicksy-toast" id="flicksy-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="../../js/api.js"></script>
+  <script src="../../js/layout.js"></script>
+  <script src="../../js/vendor/dashboard.js"></script>
+</body>
+</html>
