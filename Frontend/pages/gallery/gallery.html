@@ -17,12 +17,12 @@
     rel="stylesheet"
   />
 
-  <link rel="stylesheet" href="css/styles.css?v=2" />
-  <link rel="stylesheet" href="css/gallery.css" />
+  <link rel="stylesheet" href="../../css/styles.css?v=2" />
+  <link rel="stylesheet" href="../../css/gallery.css" />
 </head>
 <body class="gallery-page">
   <!-- Shared Sticky Top Navigation Bar (rendered by js/layout.js) -->
-  <header class="site-header" id="top" data-shared-header data-active-nav="gallery"></header>
+  <header class="site-header" id="top" data-shared-header data-base-path="../../" data-active-nav="gallery"></header>
 
   <main class="gal-main">
     <div class="gal-shell">
@@ -49,21 +49,21 @@
           </form>
 
           <div class="gal-cta-row">
-            <a href="pages/packages/packages.html" class="gal-btn-primary">Browse Packages</a>
-            <a href="pages/studios/studios.html" class="gal-btn-secondary">Explore Studios</a>
+            <a href="../packages/packages.html" class="gal-btn-primary">Browse Packages</a>
+            <a href="../studios/studios.html" class="gal-btn-secondary">Explore Studios</a>
           </div>
         </div>
 
         <!-- Decorative Photostrip Preview Collage -->
         <div class="gal-visual" aria-hidden="true">
           <div class="gal-strip gal-strip--left">
-            <img src="assets/5daf8.png" alt="" />
+            <img src="../../assets/5daf8.png" alt="" />
           </div>
           <div class="gal-strip gal-strip--center">
-            <img src="assets/af27d.png" alt="" />
+            <img src="../../assets/af27d.png" alt="" />
           </div>
           <div class="gal-strip gal-strip--right">
-            <img src="assets/b6e8a.png" alt="" />
+            <img src="../../assets/b6e8a.png" alt="" />
           </div>
         </div>
       </section>
@@ -71,12 +71,12 @@
   </main>
 
   <!-- Shared Flicksy Footer (rendered by js/layout.js) -->
-  <footer class="site-footer" data-shared-footer data-active-nav="gallery"></footer>
+  <footer class="site-footer" data-shared-footer data-base-path="../../" data-active-nav="gallery"></footer>
 
   <!-- Toast Notification -->
   <div class="flicksy-toast" id="flicksy-toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="js/layout.js"></script>
+  <script src="../../js/layout.js"></script>
   <script>
     (function () {
       "use strict";
