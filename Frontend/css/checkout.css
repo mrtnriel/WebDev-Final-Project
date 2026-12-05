@@ -1,0 +1,607 @@
+/* ==========================================================================
+   Flicksy — Checkout & Payment Page Styles (Figma Nodes 879:2183 & 879:2657)
+   ========================================================================== */
+
+:root {
+  --co-bg: #f7f7f0;
+  --co-card-border: #6e6a5f;
+  --co-divider: #b0b0b0;
+  --co-body-muted: #302f2f;
+  --font-inter: "Inter", "Gothic A1", sans-serif;
+}
+
+body.checkout-page {
+  background-color: var(--co-bg);
+  color: var(--ink-dark);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.co-main {
+  flex: 1;
+  padding-top: clamp(28px, 3vw, 50px);
+  padding-bottom: clamp(48px, 4.5vw, 75px);
+}
+
+.co-shell {
+  width: 100%;
+  max-width: 1550px;
+  margin: 0 auto;
+  padding-inline: clamp(20px, 5vw, 64px);
+}
+
+/* ==========================================================================
+   TWO-COLUMN LAYOUT
+   ========================================================================== */
+.co-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.62fr) minmax(350px, 1fr);
+  gap: clamp(20px, 2vw, 30px);
+  align-items: start;
+}
+
+.co-card {
+  background-color: var(--bg-white);
+  border: 2px solid var(--co-card-border);
+  border-radius: 20px;
+  padding: clamp(22px, 2vw, 30px);
+}
+
+.co-card-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+
+.co-card-header--tight {
+  margin-bottom: 0;
+}
+
+.co-title {
+  font-family: var(--font-franklin-demi);
+  font-weight: 700;
+  font-size: clamp(26px, 1.75vw, 32px);
+  line-height: 1.15;
+  color: var(--maroon-deep);
+}
+
+.co-subtitle {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: clamp(15px, 1.05vw, 20px);
+  color: var(--ink-dark);
+}
+
+.co-divider {
+  border: none;
+  height: 1.5px;
+  background-color: var(--co-divider);
+  width: 100%;
+}
+
+/* ==========================================================================
+   LEFT CARD: BOOKING SUMMARY
+   ========================================================================== */
+.co-summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.co-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.co-block-heading {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: clamp(17px, 1.05vw, 20px);
+  color: var(--ink-dark);
+  padding-inline: 10px;
+}
+
+/* Selected Package */
+.co-pkg-row {
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(18px, 2vw, 36px);
+  padding-inline: 16px;
+}
+
+.co-pkg-thumb {
+  width: clamp(110px, 8.2vw, 150px);
+  height: clamp(110px, 8.2vw, 150px);
+  border-radius: 5px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background-color: #e6e4dc;
+}
+
+.co-pkg-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.co-pkg-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.co-pkg-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 23px;
+  padding: 0 20px;
+  border-radius: 8px;
+  background-color: var(--rust);
+  color: var(--bg-white);
+  font-family: var(--font-inter);
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.co-pkg-name {
+  font-family: var(--font-franklin-demi);
+  font-weight: 700;
+  font-size: clamp(24px, 1.75vw, 32px);
+  color: var(--maroon-deep);
+  line-height: 1.15;
+}
+
+.co-pkg-studio {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: clamp(16px, 1.05vw, 20px);
+  color: var(--ink-dark);
+}
+
+.co-pkg-price {
+  font-family: var(--font-franklin-demi);
+  font-weight: 700;
+  font-size: clamp(19px, 1.3vw, 24px);
+  color: var(--maroon-deep);
+}
+
+/* Add ons List */
+.co-addons-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-inline: 16px;
+  font-family: var(--font-body);
+  font-size: clamp(16px, 1.05vw, 20px);
+  color: var(--co-body-muted);
+}
+
+.co-addon-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.co-addon-label {
+  font-weight: 500;
+}
+
+.co-addon-val {
+  white-space: nowrap;
+}
+
+/* Customer Info */
+.co-info-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-inline: 16px;
+  font-family: var(--font-body);
+  font-size: clamp(16px, 1.05vw, 20px);
+  color: var(--co-body-muted);
+}
+
+.co-info-row {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 18px;
+  align-items: baseline;
+}
+
+.co-info-key {
+  font-weight: 500;
+}
+
+/* Event Details */
+.co-event-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 16px 24px;
+  padding-inline: 16px;
+  font-family: var(--font-body);
+  font-size: clamp(16px, 1.05vw, 20px);
+  color: var(--co-body-muted);
+}
+
+.co-event-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.co-event-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  align-items: baseline;
+}
+
+.co-event-key {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   RIGHT CARD: PAYMENT & CARD DROPDOWN
+   ========================================================================== */
+.co-payment-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.co-payment-top {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.co-subhead {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: clamp(17px, 1.05vw, 20px);
+  color: var(--ink-dark);
+}
+
+.co-amount-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.co-amount-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-inline: 8px;
+  font-family: var(--font-body);
+  font-size: clamp(15px, 1.05vw, 19px);
+  color: var(--ink-dark);
+}
+
+.co-pay-subaddons {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-left: 26px;
+  padding-right: 8px;
+  font-family: var(--font-body);
+  font-size: 15px;
+  color: var(--co-body-muted);
+}
+
+.co-subaddon-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.co-total-bar {
+  background-color: var(--maroon-deep);
+  color: var(--bg-white);
+  border-radius: 5px;
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: clamp(19px, 1.3vw, 24px);
+}
+
+.co-balance-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Payment Method + Credit/Debit Card Accordion (Figma 879:2657) */
+.co-method-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.co-card-accordion {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.co-method-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 8px;
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: clamp(16px, 1.05vw, 20px);
+  color: var(--ink-dark);
+  text-align: left;
+}
+
+.co-method-row--accordion {
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background-color 150ms ease;
+}
+
+.co-method-row--accordion:hover {
+  background-color: rgba(92, 13, 16, 0.05);
+}
+
+.co-chevron {
+  transition: transform 200ms var(--ease-out-expo);
+  flex-shrink: 0;
+}
+
+.co-method-row--accordion[aria-expanded="true"] .co-chevron {
+  transform: rotate(180deg);
+}
+
+/* Expanded Card Details Form (Figma Node 879:2657) */
+.co-card-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-inline: 8px;
+  padding-bottom: 6px;
+}
+
+.co-card-panel[hidden] {
+  display: none;
+}
+
+.co-card-details-label {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: clamp(16px, 1.05vw, 19px);
+  color: var(--ink-dark);
+}
+
+.co-card-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.co-card-split {
+  display: grid;
+  grid-template-columns: 1fr 0.56fr;
+  gap: 10px;
+}
+
+.co-card-input {
+  width: 100%;
+  height: 46px;
+  padding: 10px 16px;
+  border: 1px solid var(--co-card-border);
+  border-radius: 5px;
+  background-color: var(--bg-white);
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: clamp(15px, 1vw, 18px);
+  color: var(--ink-dark);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.co-card-input::placeholder {
+  color: #4f4c46;
+  opacity: 1;
+}
+
+.co-card-input:focus {
+  outline: none;
+  border-color: var(--maroon-deep);
+  box-shadow: 0 0 0 3px rgba(92, 13, 16, 0.14);
+}
+
+.co-card-input.is-invalid {
+  border-color: var(--rust);
+  box-shadow: 0 0 0 3px rgba(170, 57, 13, 0.16);
+}
+
+/* Circle Radio Button */
+.co-radio-circle {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid var(--maroon-deep);
+  background-color: var(--bg-white);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 150ms ease, transform 150ms var(--ease-out-expo);
+}
+
+.co-radio-circle:hover {
+  transform: scale(1.08);
+}
+
+.co-radio-circle.is-selected {
+  background-color: var(--maroon-deep);
+}
+
+.co-radio-circle.is-selected::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--bg-white);
+}
+
+/* Payment Plan Cards */
+.co-plan-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.co-plan-card {
+  border: 1px solid var(--co-divider);
+  border-radius: 5px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.co-plan-card:hover {
+  border-color: var(--maroon-deep);
+}
+
+.co-plan-card.is-selected {
+  border-color: var(--maroon-deep);
+  background-color: rgba(92, 13, 16, 0.03);
+}
+
+.co-plan-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.co-plan-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.co-plan-title {
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: clamp(16px, 1.05vw, 20px);
+  color: var(--ink-dark);
+  line-height: 1.2;
+}
+
+.co-plan-sub {
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--ink-dark);
+  line-height: 1.25;
+}
+
+.co-plan-amount {
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: clamp(16px, 1.05vw, 20px);
+  color: var(--ink-dark);
+  white-space: nowrap;
+}
+
+/* Place Order Button */
+.co-place-order-btn {
+  width: 100%;
+  height: 44px;
+  border-radius: 45px;
+  background-color: var(--maroon-deep);
+  color: var(--bg-white);
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: clamp(17px, 1.05vw, 20px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 160ms ease, transform 160ms var(--ease-out-expo);
+}
+
+.co-place-order-btn:hover {
+  background-color: var(--maroon-mid);
+  transform: translateY(-1px);
+}
+
+.co-place-order-btn:active {
+  transform: scale(0.98);
+}
+
+/* Modal Receipt Box */
+.checkout-page .flicksy-modal {
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+}
+
+.co-modal-box {
+  background-color: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(92, 13, 16, 0.22);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.co-modal-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.co-modal-line--bold {
+  border-top: 1px solid rgba(92, 13, 16, 0.2);
+  padding-top: 8px;
+  font-weight: 700;
+  color: var(--maroon-deep);
+  font-size: 16px;
+}
+
+/* ==========================================================================
+   RESPONSIVE BREAKPOINTS
+   ========================================================================== */
+@media (max-width: 1080px) {
+  .co-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .co-event-grid,
+  .co-card-split {
+    grid-template-columns: 1fr;
+  }
+
+  .co-info-row {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
