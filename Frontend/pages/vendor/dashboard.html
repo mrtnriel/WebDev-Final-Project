@@ -22,38 +22,6 @@
   <link rel="stylesheet" href="../../css/vendor/vendor.css" />
 </head>
 <body class="vendor-app-body">
-  <!-- Auth Gate (shown when not signed in as a vendor) -->
-  <div class="vd-gate-screen" id="vd-auth-gate" hidden>
-    <section class="vd-gate-card" aria-labelledby="vd-gate-title">
-      <a href="../../index.html" class="vd-gate-logo" aria-label="Flicksy Home">
-        <img src="../../assets/8c15c.svg" alt="Flicksy Photobooth Rentals" width="170" height="49" />
-      </a>
-      <p class="vd-eyebrow">VENDOR STUDIO PORTAL</p>
-      <h1 class="vd-gate-title" id="vd-gate-title">Sign in to your Studio Dashboard</h1>
-      <p class="vd-gate-sub" id="vd-gate-sub">
-        Log in with a vendor account to manage bookings, packages, blackout dates, and client inquiries.
-      </p>
-
-      <form class="vd-gate-form" id="vd-inline-login-form" novalidate style="display:grid;gap:12px;text-align:left;margin-bottom:18px;">
-        <label class="vd-field">
-          <span>Vendor Email</span>
-          <input type="email" id="vd-login-email" class="vd-input" placeholder="pbj@flicksy.com" autocomplete="email" required />
-        </label>
-        <label class="vd-field">
-          <span>Password</span>
-          <input type="password" id="vd-login-password" class="vd-input" placeholder="Enter your password" autocomplete="current-password" required />
-        </label>
-        <p id="vd-login-error" role="alert" hidden style="margin:0;color:#a61b1b;font-size:13px;font-weight:700;"></p>
-        <div class="vd-gate-actions" style="margin-bottom:0;">
-          <button type="submit" class="vd-btn vd-btn--primary" id="vd-login-submit" style="flex:1;">
-            Sign In to Vendor Dashboard
-          </button>
-          <a href="../../index.html" class="vd-btn vd-btn--ghost">Back to Marketplace</a>
-        </div>
-      </form>
-    </section>
-  </div>
-
   <!-- Full-Viewport App Shell (No Public Navbar / No Public Footer) -->
   <div class="vd-app-shell" id="vd-workspace" hidden>
     <!-- Mobile Sidebar Backdrop -->

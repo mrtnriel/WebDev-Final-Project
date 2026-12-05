@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="../../assets/favicon.png" />
+  <link rel="apple-touch-icon" href="../../assets/favicon.png" />
+  <title>Vendor Login — Flicksy Photobooth Rentals</title>
+  <meta
+    name="description"
+    content="Sign in to the Flicksy Vendor Studio Portal to manage bookings, 5-step event fulfillment, packages, calendar availability, and client messages."
+  />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Gothic+A1:wght@400;500;600;700;800&family=Libre+Franklin:wght@400;600;700;800;900&family=Special+Gothic+Condensed+One&family=Special+Gothic+Expanded+One&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="../../css/styles.css?v=2" />
+  <link rel="stylesheet" href="../../css/vendor/vendor.css" />
+</head>
+<body class="vendor-app-body">
+  <main class="vd-gate-screen" aria-labelledby="vd-gate-title">
+    <section class="vd-gate-card">
+      <a href="../../index.html" class="vd-gate-logo" aria-label="Flicksy Home">
+        <img src="../../assets/8c15c.svg" alt="Flicksy Photobooth Rentals" width="170" height="49" />
+      </a>
+      <p class="vd-eyebrow">VENDOR STUDIO PORTAL</p>
+      <h1 class="vd-gate-title" id="vd-gate-title">Sign in to your Studio Dashboard</h1>
+      <p class="vd-gate-sub" id="vd-gate-sub">
+        Log in with a vendor account to manage bookings, packages, blackout dates, and client inquiries.
+      </p>
+
+      <div class="vd-gate-notice" id="vd-session-notice" role="status" hidden></div>
+
+      <form class="vd-gate-form" id="vd-login-form" novalidate>
+        <label class="vd-field">
+          <span>Vendor Email</span>
+          <input
+            type="email"
+            id="vd-login-email"
+            class="vd-input"
+            placeholder="pbj@flicksy.com"
+            autocomplete="email"
+            required
+          />
+        </label>
+
+        <label class="vd-field">
+          <span>Password</span>
+          <div class="vd-password-wrap">
+            <input
+              type="password"
+              id="vd-login-password"
+              class="vd-input"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+              required
+            />
+            <button
+              type="button"
+              class="vd-password-toggle"
+              id="vd-password-toggle"
+              aria-label="Show password"
+              aria-pressed="false"
+            >
+              Show
+            </button>
+          </div>
+        </label>
+
+        <p class="vd-login-error" id="vd-login-error" role="alert" hidden></p>
+
+        <div class="vd-gate-actions">
+          <button type="submit" class="vd-btn vd-btn--primary vd-gate-submit" id="vd-login-submit">
+            Sign In to Vendor Dashboard
+          </button>
+          <a href="../../index.html" class="vd-btn vd-btn--ghost">Back to Marketplace</a>
+        </div>
+      </form>
+
+      <p class="vd-gate-footer">
+        Booking a photobooth for an event?
+        <a href="../auth/login.html">Sign in as a Client</a>
+      </p>
+    </section>
+  </main>
+
+  <div class="flicksy-toast" id="flicksy-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="../../js/api.js"></script>
+  <script src="../../js/vendor/login.js"></script>
+</body>
+</html>

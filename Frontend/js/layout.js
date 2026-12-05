@@ -149,7 +149,11 @@
     const galleryHref = `${base}pages/gallery/gallery.html`;
     const loginHref = `${base}pages/auth/login.html`;
     const isAuthPage = active === "auth";
-    const vendorsHref = `${base}pages/vendor/dashboard.html`;
+    const currentUser = window.FlicksyAPI ? window.FlicksyAPI.getUser() : null;
+    const vendorsHref =
+      currentUser && currentUser.role === "vendor"
+        ? `${base}pages/vendor/dashboard.html`
+        : `${base}pages/vendor/login.html`;
 
     footerEl.innerHTML = `
     <div class="footer-inner">
@@ -174,7 +178,6 @@
           <ul class="footer-links">
             <li><a href="${vendorsHref}">Vendor Portal (Sellers)</a></li>
             <li><a href="#admin" data-portal="admin">Platform Admin</a></li>
-            <li><a href="#schema" data-portal="schema">Database Schema (.md)</a></li>
           </ul>
         </div>
 

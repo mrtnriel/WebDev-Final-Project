@@ -7,8 +7,6 @@
 
   const api = window.FlicksyAPI;
 
-  const authGateEl = document.getElementById("vd-auth-gate");
-  const gateSubEl = document.getElementById("vd-gate-sub");
   const workspaceEl = document.getElementById("vd-workspace");
 
   const toastEl = document.getElementById("flicksy-toast");
@@ -105,70 +103,13 @@
   }
 
   /* ------------------------------------------------------------------------
-     Inline Vendor Login, Demo Persona Switcher & Auth Gate
+     Logout -> Redirect to Dedicated Vendor Login Page
      ------------------------------------------------------------------------ */
-  const inlineLoginForm = document.getElementById("vd-inline-login-form");
-  const inlineLoginEmail = document.getElementById("vd-login-email");
-  const inlineLoginPassword = document.getElementById("vd-login-password");
-  const inlineLoginError = document.getElementById("vd-login-error");
-  const inlineLoginSubmit = document.getElementById("vd-login-submit");
-
-  if (inlineLoginForm) {
-    inlineLoginForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (inlineLoginError) {
-        inlineLoginError.hidden = true;
-        inlineLoginError.textContent = "";
-      }
-
-      const email = (inlineLoginEmail?.value || "").trim();
-      const password = inlineLoginPassword?.value || "";
-      if (!email || !password) {
-        if (inlineLoginError) {
-          inlineLoginError.textContent = "Please enter your vendor email and password.";
-          inlineLoginError.hidden = false;
-        }
-        return;
-      }
-
-      if (inlineLoginSubmit) {
-        inlineLoginSubmit.disabled = true;
-        inlineLoginSubmit.textContent = "Signing in...";
-      }
-
-      try {
-        const data = await api.login(email, password);
-        if (data.user?.role !== "vendor") {
-          await api.logout();
-          if (inlineLoginError) {
-            inlineLoginError.textContent = `This account (${data.user?.role}) is not a vendor account. Please sign in with a vendor email such as pbj@flicksy.com.`;
-            inlineLoginError.hidden = false;
-          }
-          return;
-        }
-        inlineLoginForm.reset();
-        showToast(`Welcome back, ${data.user.full_name}!`);
-        await initDashboard();
-      } catch (err) {
-        if (inlineLoginError) {
-          inlineLoginError.textContent = err.message || "Invalid vendor credentials.";
-          inlineLoginError.hidden = false;
-        }
-      } finally {
-        if (inlineLoginSubmit) {
-          inlineLoginSubmit.disabled = false;
-          inlineLoginSubmit.textContent = "Sign In to Vendor Dashboard";
-        }
-      }
-    });
-  }
-
   const logoutBtn = document.getElementById("vd-logout-btn");
   if (logoutBtn) {
     logoutBtn.addEventListener("click", async () => {
       if (api) await api.logout();
-      showToast("Signed out of vendor portal.");
-      await initDashboard();
+      window.location.replace("login.html");
     });
   }
 
@@ -802,22 +743,20 @@
   }
 
   /* ------------------------------------------------------------------------
-     Bootstrap Dashboard
+     Bootstrap Dashboard (Redirects Non-Vendors to login.html)
      ------------------------------------------------------------------------ */
   async function initDashboard() {
-    if (!api) return;
+    if (!api) {
+      window.location.replace("login.html");
+      return;
+    }
     currentUser = api.isAuthenticated() ? await api.fetchMe() : null;
 
     if (!currentUser || currentUser.role !== "vendor") {
-      if (workspaceEl) workspaceEl.hidden = true;
-      if (authGateEl) authGateEl.hidden = false;
-      if (gateSubEl && currentUser) {
-        gateSubEl.textContent = `You are currently signed in as ${currentUser.full_name} (${currentUser.role}). Please sign in with a vendor account to access the Studio Dashboard.`;
-      }
+      window.location.replace("login.html");
       return;
     }
 
-    if (authGateEl) authGateEl.hidden = true;
     if (workspaceEl) workspaceEl.hidden = false;
 
     // Populate sidebar bottom user card

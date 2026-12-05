@@ -9,6 +9,10 @@
   font-family: "Gothic A1", "Libre Franklin", -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
+.vendor-app-body [hidden] {
+  display: none !important;
+}
+
 /* --------------------------------------------------------------------------
    Auth Gate Screen (Full-Height Centered)
    -------------------------------------------------------------------------- */
@@ -63,7 +67,77 @@
   justify-content: center;
   gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 24px;
+  margin-top: 4px;
+}
+
+.vd-gate-form {
+  display: grid;
+  gap: 14px;
+  text-align: left;
+}
+
+.vd-gate-notice {
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fff6f3;
+  border: 1px solid #e7c6be;
+  color: #5c0d10;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.vd-password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.vd-password-wrap .vd-input {
+  width: 100%;
+  padding-right: 64px;
+}
+
+.vd-password-toggle {
+  position: absolute;
+  right: 10px;
+  border: 0;
+  background: transparent;
+  color: #5c0d10;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+
+.vd-password-toggle:hover {
+  text-decoration: underline;
+}
+
+.vd-login-error {
+  margin: 0;
+  color: #a61b1b;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.vd-gate-submit {
+  flex: 1;
+}
+
+.vd-gate-footer {
+  margin: 20px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid #eadfd5;
+  font-size: 13px;
+  color: #6b6158;
+}
+
+.vd-gate-footer a {
+  color: #5c0d10;
+  font-weight: 700;
+  text-decoration: underline;
 }
 
 .vd-demo-box {
