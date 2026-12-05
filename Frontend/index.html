@@ -17,59 +17,11 @@
     rel="stylesheet"
   />
 
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles.css?v=2" />
 </head>
 <body>
-  <!-- Sticky / Top Navigation Bar -->
-  <header class="site-header" id="top">
-    <nav class="navbar" aria-label="Primary Navigation">
-      <div class="navbar-left">
-        <a href="#top" class="navbar-logo" aria-label="Flicksy Home">
-          <img src="assets/8c15c.svg" alt="Flicksy Photobooth Rentals" width="185" height="53" />
-        </a>
-
-        <button
-          type="button"
-          class="mobile-menu-btn"
-          aria-label="Toggle navigation menu"
-          aria-expanded="false"
-          aria-controls="primary-nav-links"
-        >
-          <span></span>
-          <span></span>
-          <span></span>
-        </button>
-
-        <ul class="nav-links" id="primary-nav-links">
-          <li><a href="#top" class="nav-link is-active" aria-current="page">Home</a></li>
-          <li><a href="#occasions" class="nav-link">Packages</a></li>
-          <li><a href="#studios" class="nav-link">Studios</a></li>
-          <li><a href="#how-it-works" class="nav-link">Gallery</a></li>
-        </ul>
-      </div>
-
-      <div class="navbar-actions">
-        <button
-          type="button"
-          class="nav-icon-group-btn"
-          id="nav-search-bag-btn"
-          aria-label="Search packages and view saved bookings"
-          title="Search &amp; Saved"
-        >
-          <img src="assets/58890.svg" alt="" width="66" height="20" />
-        </button>
-        <button
-          type="button"
-          class="nav-avatar-btn"
-          id="nav-account-btn"
-          aria-label="Account and Demo Persona Switcher"
-          title="Account / Switch Persona"
-        >
-          <img src="assets/063c1.svg" alt="" width="40" height="40" />
-        </button>
-      </div>
-    </nav>
-  </header>
+  <!-- Shared Sticky Top Navigation Bar (rendered by js/layout.js) -->
+  <header class="site-header" id="top" data-shared-header data-active-nav="home"></header>
 
   <main>
     <!-- =========================================================
@@ -196,8 +148,8 @@
 
           <!-- CTA · Book Now / See Packages -->
           <div class="hero-cta-cluster">
-            <a href="#studios" class="book-now-pill">BOOK NOW!</a>
-            <a href="#occasions" class="see-packages-sign" aria-label="Click to see packages">
+            <a href="packages.html" class="book-now-pill">BOOK NOW!</a>
+            <a href="packages.html" class="see-packages-sign" aria-label="Click to see packages">
               <img src="assets/05419.svg" alt="" class="sign-string" />
               <img src="assets/21812.svg" alt="" class="sign-pin" />
               <div class="sign-board">
@@ -238,7 +190,7 @@
           <!-- 6 Hanging Occasion Photostrips -->
           <!-- 1. Wedding -->
           <a
-            href="#studios"
+            href="packages.html?occasion=Wedding"
             class="occasion-strip occasion-strip--wedding"
             data-occasion="Wedding"
             data-packages="5"
@@ -259,7 +211,7 @@
 
           <!-- 2. Debut -->
           <a
-            href="#studios"
+            href="packages.html?occasion=Debut"
             class="occasion-strip occasion-strip--debut"
             data-occasion="Debut"
             data-packages="6"
@@ -280,7 +232,7 @@
 
           <!-- 3. Birthday -->
           <a
-            href="#studios"
+            href="packages.html?occasion=Birthday"
             class="occasion-strip occasion-strip--birthday"
             data-occasion="Birthday"
             data-packages="10"
@@ -301,7 +253,7 @@
 
           <!-- 4. Corporate -->
           <a
-            href="#studios"
+            href="packages.html?occasion=Corporate"
             class="occasion-strip occasion-strip--corporate"
             data-occasion="Corporate"
             data-packages="9"
@@ -322,7 +274,7 @@
 
           <!-- 5. Graduation -->
           <a
-            href="#studios"
+            href="packages.html?occasion=Graduation"
             class="occasion-strip occasion-strip--graduation"
             data-occasion="Graduation"
             data-packages="3"
@@ -343,7 +295,7 @@
 
           <!-- 6. Others -->
           <a
-            href="#studios"
+            href="packages.html?occasion=Others"
             class="occasion-strip occasion-strip--others"
             data-occasion="Others"
             data-packages="14"
@@ -728,51 +680,9 @@
   </main>
 
   <!-- =========================================================
-       FOOTER
+       FOOTER (rendered by js/layout.js)
        ========================================================= -->
-  <footer class="site-footer">
-    <div class="footer-inner">
-      <div class="footer-grid">
-        <div class="footer-brand">
-          <img src="assets/e7cfb.svg" alt="Flicksy Photobooth Rentals" class="footer-logo" width="300" height="86" />
-          <p class="footer-tagline">YOUR SHORTCUT TO CURATED PHOTOBOOTH BOOKINGS.</p>
-        </div>
-
-        <div class="footer-col">
-          <h3 class="footer-col-title">NAVIGATION</h3>
-          <ul class="footer-links">
-            <li><a href="#top">Home</a></li>
-            <li><a href="#occasions">Browse Packages</a></li>
-            <li><a href="#studios">Studios Directory</a></li>
-            <li><a href="#how-it-works">Gallery</a></li>
-          </ul>
-        </div>
-
-        <div class="footer-col">
-          <h3 class="footer-col-title">PLATFORM PORTALS</h3>
-          <ul class="footer-links">
-            <li><a href="#vendors">Vendor Portal (Sellers)</a></li>
-            <li><a href="#admin" data-portal="admin">Platform Admin</a></li>
-            <li><a href="#schema" data-portal="schema">Database Schema (.md)</a></li>
-          </ul>
-        </div>
-
-        <div class="footer-col">
-          <h3 class="footer-col-title">HOST PROTECTION</h3>
-          <ul class="footer-links">
-            <li><a href="#bookings" data-portal="bookings">My Active Bookings</a></li>
-            <li><span>Emergency Dispatch: (800) 555-CLIK</span></li>
-            <li><span>COI Liability Check: Insured ($2M)</span></li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="footer-bottom">
-        <img src="assets/0d264.svg" alt="" class="footer-divider" aria-hidden="true" />
-        <p class="footer-copyright">© 2026 Flicksy Photobooth Rentals Inc. All rights reserved.</p>
-      </div>
-    </div>
-  </footer>
+  <footer class="site-footer" data-shared-footer data-active-nav="home"></footer>
 
   <!-- Interactive Quick-View / Filter / Account Modal -->
   <div class="flicksy-modal-backdrop" id="flicksy-modal" hidden aria-hidden="true">
@@ -787,6 +697,7 @@
   <!-- Toast Notification -->
   <div class="flicksy-toast" id="flicksy-toast" role="status" aria-live="polite" hidden></div>
 
+  <script src="js/layout.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

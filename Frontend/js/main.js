@@ -115,24 +115,8 @@
   }
 
   /* ------------------------------------------------------------------------
-     2. Mobile Navigation Toggle
+     2. Mobile Navigation Toggle (handled by js/layout.js)
      ------------------------------------------------------------------------ */
-  const menuBtn = document.querySelector(".mobile-menu-btn");
-  const navLinks = document.getElementById("primary-nav-links");
-
-  if (menuBtn && navLinks) {
-    menuBtn.addEventListener("click", () => {
-      const isOpen = navLinks.classList.toggle("is-open");
-      menuBtn.setAttribute("aria-expanded", String(isOpen));
-    });
-
-    navLinks.querySelectorAll("a").forEach((link) => {
-      link.addEventListener("click", () => {
-        navLinks.classList.remove("is-open");
-        menuBtn.setAttribute("aria-expanded", "false");
-      });
-    });
-  }
 
   /* ------------------------------------------------------------------------
      3. Toast Notification Helper
