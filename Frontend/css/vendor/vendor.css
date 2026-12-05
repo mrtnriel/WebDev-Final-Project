@@ -4,9 +4,9 @@
 
 .vendor-app-body {
   margin: 0;
-  background: #faf5ee;
-  color: #1e1c1a;
-  font-family: "Gothic A1", "Libre Franklin", -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--ink-dark);
+  font-family: var(--font-body);
 }
 
 .vendor-app-body [hidden] {
@@ -22,16 +22,16 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: #faf5ee;
+  background-color: var(--bg-canvas);
 }
 
 .vd-gate-card {
   width: 100%;
-  max-width: 540px;
+  max-width: 520px;
   padding: 36px;
-  border-radius: 20px;
-  background: #ffffff;
-  border: 1px solid #e6d9c8;
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--border-subtle);
   text-align: center;
   box-shadow: 0 12px 32px rgba(92, 13, 16, 0.06);
 }
@@ -43,22 +43,25 @@
 
 .vd-eyebrow {
   margin: 0 0 6px;
-  font-size: 11px;
+  font-family: var(--font-heading);
+  font-size: 12px;
   font-weight: 800;
-  letter-spacing: 0.14em;
-  color: #5c0d10;
+  letter-spacing: 0.12em;
+  color: var(--rust);
 }
 
 .vd-gate-title {
   margin: 0 0 10px;
+  font-family: var(--font-heading);
   font-size: 26px;
   font-weight: 800;
+  color: var(--maroon-deep);
 }
 
 .vd-gate-sub {
   margin: 0 0 22px;
-  color: #4a4e52;
-  font-size: 14px;
+  color: var(--ink-muted);
+  font-size: 15px;
   line-height: 1.5;
 }
 
