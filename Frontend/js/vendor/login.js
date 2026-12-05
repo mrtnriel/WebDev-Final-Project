@@ -106,5 +106,20 @@
     });
   }
 
+  document.querySelectorAll("[data-demo-persona]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      if (!api) return;
+      btn.disabled = true;
+      try {
+        const data = await api.switchDemo(btn.dataset.demoPersona);
+        showToast(`Signed in as ${data.user?.full_name || "Vendor"}! Opening Studio Dashboard...`);
+        window.location.replace("dashboard.html");
+      } catch (err) {
+        showError(err.message || "Demo sign-in failed.");
+        btn.disabled = false;
+      }
+    });
+  });
+
   checkExistingSession();
 })();

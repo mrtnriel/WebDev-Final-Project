@@ -138,6 +138,23 @@
     }, 450);
   }
 
+  document.querySelectorAll("[data-demo-persona]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      if (!api) return;
+      const persona = btn.dataset.demoPersona;
+      btn.disabled = true;
+      try {
+        const data = await api.switchDemo(persona);
+        renderSessionBanner();
+        showToast(`Signed in as ${data.user?.full_name || persona}! Redirecting...`);
+        redirectAfterAuth(data.user);
+      } catch (err) {
+        showToast(err.message || "Demo switch failed.");
+        btn.disabled = false;
+      }
+    });
+  });
+
   if (sessionLogoutBtn) {
     sessionLogoutBtn.addEventListener("click", async () => {
       sessionLogoutBtn.disabled = true;

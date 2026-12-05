@@ -2191,3 +2191,185 @@ button {
   color: #5c0d10;
   white-space: nowrap;
 }
+
+/* ==========================================================================
+   Shared Navbar Notifications Bell & Dropdown
+   ========================================================================== */
+.nav-notif-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.nav-notif-wrap[hidden] {
+  display: none !important;
+}
+
+.nav-notif-btn {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cream);
+  background: rgba(252, 255, 212, 0.12);
+  transition: background-color 160ms ease, transform 140ms ease;
+}
+
+.nav-notif-btn:hover {
+  background: rgba(252, 255, 212, 0.22);
+}
+
+.nav-notif-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background-color: var(--gold);
+  color: var(--ink-dark);
+  font-family: var(--font-heading);
+  font-size: 10px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav-notif-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 14px 36px rgba(45, 5, 7, 0.18);
+  z-index: 140;
+  overflow: hidden;
+  color: var(--ink-dark);
+}
+
+.nav-notif-dropdown[hidden] {
+  display: none !important;
+}
+
+.nav-notif-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-family: var(--font-heading);
+  font-size: 14px;
+  color: var(--maroon-deep);
+}
+
+.nav-notif-mark-all {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--maroon-mid);
+  text-decoration: underline;
+}
+
+.nav-notif-list {
+  max-height: 320px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.nav-notif-item {
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background-color: var(--bg-surface);
+  transition: background-color 140ms ease;
+}
+
+.nav-notif-item:last-child {
+  border-bottom: 0;
+}
+
+.nav-notif-item.is-unread {
+  background-color: var(--bg-subtle);
+}
+
+.nav-notif-item:hover {
+  background-color: var(--bg-canvas);
+}
+
+.nav-notif-msg {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-dark);
+}
+
+.nav-notif-meta {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--rust);
+}
+
+.nav-notif-empty {
+  padding: 24px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+/* Compact 1-Click Classroom Demo Switcher Bar */
+.demo-switcher-box {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  text-align: left;
+}
+
+.demo-switcher-label {
+  margin: 0 0 10px;
+  font-family: var(--font-heading);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.demo-switcher-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.demo-persona-btn {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  color: var(--maroon-deep);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.demo-persona-btn:hover:not(:disabled) {
+  background-color: var(--maroon-deep);
+  border-color: var(--maroon-deep);
+  color: var(--cream);
+}

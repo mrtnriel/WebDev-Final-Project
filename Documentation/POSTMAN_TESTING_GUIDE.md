@@ -79,12 +79,12 @@ All accounts have pre-seeded data in `Database/seed.sql`:
 | Role | Studio / Persona | Email | Password | Pre-Configured State |
 |---|---|---|---|---|
 | **Client** | Sarah Jenkins | `client@flicksy.com` | `password123` | Active client account eligible to book studios, pay downpayments, and review completed orders. |
-| **Vendor** | Lumina Craft Studio | `lumina@flicksy.com` | `password123` | Verified studio in Metro Manila (Studio ID: 1) with packages, add-ons, and templates. |
-| **Vendor** | Noir & White Minimalist | `noir@flicksy.com` | `password123` | Verified monochrome photobooth studio (Studio ID: 2). |
-| **Vendor** | RetroSnap Vintage Booths | `retrosnap@flicksy.com` | `password123` | Verified vintage analog photobooth studio (Studio ID: 3). |
-| **Vendor** | Bloom Booths Floral & Glam | `bloombooths@flicksy.com` | `password123` | Verified floral & wedding photobooth studio (Studio ID: 4). |
-| **Vendor** | NeonVibe Photobooths | `neonvibe@flicksy.com` | `password123` | Verified nightlife & neon photobooth studio (Studio ID: 5). |
-| **Vendor** | Vintage Vignette | `vintage@flicksy.com` | `password123` | Verified classic scrapbook photobooth studio (Studio ID: 6). |
+| **Vendor** | Photo Booth by PB&J | `pbj@flicksy.com` | `password123` | Verified studio in Metro Manila (Studio ID: 1) with packages, add-ons, and templates. |
+| **Vendor** | MVN Photostudio Photobooth | `mvn@flicksy.com` | `password123` | Verified classic & 360° photobooth studio (Studio ID: 2). |
+| **Vendor** | The Flashbox | `flashbox@flicksy.com` | `password123` | Verified retro enclosed photobooth studio (Studio ID: 3). |
+| **Vendor** | Selfie Booth PH | `selfiebooth@flicksy.com` | `password123` | Verified modern glam & custom template studio (Studio ID: 4). |
+| **Vendor** | Good Take PH | `goodtake@flicksy.com` | `password123` | Verified event & celebration photobooth studio (Studio ID: 5). |
+| **Vendor** | FOTOGRAFI MNL | `fotografi@flicksy.com` | `password123` | Verified editorial & wedding photobooth studio (Studio ID: 6). |
 | **Admin** | HQ Platform Admin | `admin@flicksy.com` | `password123` | Full access to moderation, KYC vetting, user soft-deletes, and global revenue analytics. |
 
 ---

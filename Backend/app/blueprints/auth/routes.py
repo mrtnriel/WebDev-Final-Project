@@ -1,5 +1,5 @@
 import re
-from flask import request
+from flask import request, current_app
 from werkzeug.security import generate_password_hash, check_password_hash
 from app.blueprints.auth import auth_bp
 from app.db import get_db_cursor
@@ -177,7 +177,9 @@ def get_current_user():
 # ------------------------------------------------------------
 @auth_bp.route('/switch-demo', methods=['POST'])
 def switch_demo_persona():
-    data = request.get_json() or {}
+    if not current_app.config.get('ALLOW_DEMO_SWITCH', False):
+        return error_response("Demo persona switcher is disabled in this environment.", 403)
+    data = request.get_json(silent=True) or {}
     persona = data.get('persona', 'client').strip().lower()
     
     # Mapping of demo persona nicknames to seeded emails

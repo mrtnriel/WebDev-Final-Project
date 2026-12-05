@@ -93,6 +93,25 @@
           <img src="${base}assets/58890.svg" alt="" width="66" height="20" />
           <span class="nav-cart-badge" id="nav-cart-count" hidden>0</span>
         </button>
+        <div class="nav-notif-wrap" id="nav-notif-wrap" hidden>
+          <button
+            type="button"
+            class="nav-notif-btn"
+            id="nav-notif-btn"
+            aria-label="Notifications"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-controls="nav-notif-dropdown"
+            title="Notifications"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+            <span class="nav-notif-badge" id="nav-notif-badge" hidden>0</span>
+          </button>
+          <div class="nav-notif-dropdown" id="nav-notif-dropdown" role="menu" aria-label="Notifications" hidden></div>
+        </div>
         <div class="nav-account-wrap" id="nav-account-wrap">
           <button
             type="button"
@@ -524,6 +543,145 @@
     });
   }
 
+  /* ------------------------------------------------------------------------
+     Notifications Bell & Live Dropdown (/api/v1/notifications)
+     ------------------------------------------------------------------------ */
+  let cachedNotifications = [];
+
+  function closeNotifDropdown() {
+    const btn = document.getElementById("nav-notif-btn");
+    const menu = document.getElementById("nav-notif-dropdown");
+    if (menu) menu.hidden = true;
+    if (btn) btn.setAttribute("aria-expanded", "false");
+  }
+
+  function resolveNotifHref(notif, base) {
+    const api = window.FlicksyAPI;
+    const role = api?.getUser()?.role;
+    if (role === "vendor") return `${base}pages/vendor/dashboard.html`;
+    if (role === "admin") return `${base}pages/admin/dashboard.html`;
+    if (notif.type === "booking" && notif.reference_id) {
+      return `${base}pages/client/booking-detail.html?id=${notif.reference_id}`;
+    }
+    if (notif.type === "message") return `${base}pages/client/messages.html`;
+    if (notif.type === "payment") return `${base}pages/client/payments.html`;
+    return `${base}pages/client/bookings.html`;
+  }
+
+  function renderNotifDropdown() {
+    const menu = document.getElementById("nav-notif-dropdown");
+    const badge = document.getElementById("nav-notif-badge");
+    const headerEl = document.querySelector("[data-shared-header]");
+    const base = headerEl?.dataset.basePath || "";
+    if (!menu) return;
+
+    const unreadCount = cachedNotifications.filter((n) => !n.is_read).length;
+    if (badge) {
+      badge.textContent = unreadCount > 9 ? "9+" : String(unreadCount);
+      badge.hidden = unreadCount === 0;
+    }
+
+    const itemsHtml =
+      cachedNotifications.length === 0
+        ? `<p class="nav-notif-empty">You’re all caught up!</p>`
+        : cachedNotifications
+            .slice(0, 12)
+            .map(
+              (n) => `
+              <button type="button" class="nav-notif-item${n.is_read ? "" : " is-unread"}" data-notif-id="${n.notification_id}" data-notif-href="${escapeHtml(resolveNotifHref(n, base))}">
+                <span class="nav-notif-msg">${escapeHtml(n.message)}</span>
+                <span class="nav-notif-meta">${escapeHtml(n.type || "update")}</span>
+              </button>`
+            )
+            .join("");
+
+    menu.innerHTML = `
+      <div class="nav-notif-head">
+        <strong>Notifications</strong>
+        ${unreadCount > 0 ? `<button type="button" class="nav-notif-mark-all" id="nav-notif-mark-all">Mark all read</button>` : ""}
+      </div>
+      <div class="nav-notif-list">${itemsHtml}</div>
+    `;
+
+    const markAllBtn = menu.querySelector("#nav-notif-mark-all");
+    if (markAllBtn) {
+      markAllBtn.addEventListener("click", async () => {
+        try {
+          await window.FlicksyAPI.patch("/notifications/mark-all-read");
+          cachedNotifications = cachedNotifications.map((n) => ({ ...n, is_read: true }));
+          renderNotifDropdown();
+        } catch {
+          // Non-blocking
+        }
+      });
+    }
+
+    menu.querySelectorAll("[data-notif-id]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const nid = Number(btn.dataset.notifId);
+        const href = btn.dataset.notifHref;
+        try {
+          await window.FlicksyAPI.patch(`/notifications/${nid}/read`);
+        } catch {
+          // Non-blocking
+        }
+        closeNotifDropdown();
+        if (href) window.location.href = href;
+      });
+    });
+  }
+
+  async function refreshNotifications() {
+    const wrap = document.getElementById("nav-notif-wrap");
+    const api = window.FlicksyAPI;
+    const isAuthed = Boolean(api && api.isAuthenticated() && api.getUser());
+    if (wrap) wrap.hidden = !isAuthed;
+    if (!isAuthed) {
+      cachedNotifications = [];
+      return;
+    }
+    try {
+      const res = await api.get("/notifications");
+      cachedNotifications = Array.isArray(res.data) ? res.data : [];
+      renderNotifDropdown();
+    } catch {
+      // Non-blocking
+    }
+  }
+
+  function bindNotifDropdownEvents() {
+    const wrap = document.getElementById("nav-notif-wrap");
+    const btn = document.getElementById("nav-notif-btn");
+    const menu = document.getElementById("nav-notif-dropdown");
+    if (!wrap || !btn || !menu) return;
+
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      closeAccountDropdown();
+      const willOpen = menu.hidden;
+      menu.hidden = !willOpen;
+      btn.setAttribute("aria-expanded", String(willOpen));
+      if (willOpen) {
+        renderNotifDropdown();
+        refreshNotifications();
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!menu.hidden && !wrap.contains(e.target)) {
+        closeNotifDropdown();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !menu.hidden) {
+        closeNotifDropdown();
+        btn.focus();
+      }
+    });
+  }
+
   function updateAccountIndicator() {
     const accountBtn = document.getElementById("nav-account-btn");
     if (!accountBtn) return;
@@ -544,12 +702,14 @@
     }
 
     renderAccountDropdown();
+    refreshNotifications();
   }
 
   renderHeader();
   renderFooter();
   updateCartBadge();
   bindAccountDropdownEvents();
+  bindNotifDropdownEvents();
   updateAccountIndicator();
 
   // Silently verify existing JWT session on load

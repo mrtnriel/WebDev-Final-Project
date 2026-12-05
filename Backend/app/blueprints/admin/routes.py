@@ -253,6 +253,12 @@ def update_user_status(user_id):
             if not user:
                 return error_response("User not found.", 404)
 
+            # Cascade studio visibility when a vendor account is suspended, deleted, or reactivated
+            if new_status in ('suspended', 'deleted'):
+                cur.execute("UPDATE studios SET status = 'suspended' WHERE vendor_id = %s;", (user_id,))
+            elif new_status == 'active':
+                cur.execute("UPDATE studios SET status = 'active' WHERE vendor_id = %s AND status = 'suspended';", (user_id,))
+
         return success_response(_format_row(user), f"User status updated to '{new_status}'.")
     except Exception as e:
         return error_response(f"Database error: {str(e)}", 500)

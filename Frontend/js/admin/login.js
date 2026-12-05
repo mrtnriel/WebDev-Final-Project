@@ -94,5 +94,20 @@
     });
   }
 
+  document.querySelectorAll("[data-demo-persona]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      if (!api) return;
+      btn.disabled = true;
+      try {
+        await api.switchDemo("admin");
+        showToast("Signed in as HQ Admin!");
+        window.location.replace("dashboard.html");
+      } catch (err) {
+        showError(err.message || "Demo sign-in failed.");
+        btn.disabled = false;
+      }
+    });
+  });
+
   checkSession();
 })();
