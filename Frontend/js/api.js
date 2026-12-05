@@ -5,7 +5,13 @@
 (function () {
   "use strict";
 
-  const DEFAULT_BASE_URL = "http://localhost:5000/api/v1";
+  const isLocalHost =
+    window.location.hostname === "localhost" ||
+    window.location.hostname === "127.0.0.1" ||
+    window.location.protocol === "file:";
+  const DEFAULT_BASE_URL = isLocalHost
+    ? "http://localhost:5000/api/v1"
+    : "/api/v1";
   const TOKEN_KEY = "flicksy_token";
   const USER_KEY = "flicksy_user";
   const LEGACY_AUTH_KEY = "flicksy_auth_user";
@@ -113,7 +119,9 @@
       response = await fetch(url, fetchOptions);
     } catch (networkErr) {
       const err = new Error(
-        "Unable to reach the Flicksy server. Make sure the backend is running on http://localhost:5000."
+        isLocalHost
+          ? "Unable to reach the Flicksy server. Make sure the backend is running on http://localhost:5000."
+          : "Unable to reach the Flicksy server. Please check your connection and try again."
       );
       err.isNetworkError = true;
       err.cause = networkErr;
