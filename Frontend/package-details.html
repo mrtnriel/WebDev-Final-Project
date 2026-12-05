@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PB&amp;J OG Max — Flicksy Photobooth Rentals</title>
+  <meta
+    name="description"
+    content="Configure inclusions, explore verified host reviews, and book your Flicksy photobooth package with zero upfront charge."
+  />
+
+  <!-- Google Fonts matching Figma & Flicksy design system -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Gothic+A1:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Libre+Franklin:wght@400;600;700;800&family=Special+Gothic+Condensed+One&family=Special+Gothic+Expanded+One&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="css/styles.css?v=2" />
+  <link rel="stylesheet" href="css/package-details.css" />
+</head>
+<body class="package-details-page">
+  <!-- Shared Sticky Top Navigation Bar (rendered by js/layout.js) -->
+  <header class="site-header" id="top" data-shared-header data-active-nav="packages"></header>
+
+  <main class="pd-main">
+    <div class="pd-shell">
+      <!-- Top Row: Image Carousel + Package Details -->
+      <section class="pd-hero-grid" aria-labelledby="pd-title">
+        <!-- Left: Photo Carousel -->
+        <div class="pd-gallery-col">
+          <div class="pd-carousel" role="region" aria-label="Package photo gallery">
+            <img
+              src="assets/e31f4.png"
+              alt="PB&amp;J OG Max enclosed vintage photobooth"
+              class="pd-carousel-img"
+              id="pd-carousel-img"
+            />
+            <button
+              type="button"
+              class="pd-carousel-arrow pd-carousel-arrow--prev"
+              id="pd-carousel-prev"
+              aria-label="Previous booth photo"
+            >
+              <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                <path d="M20 7L11 16L20 25" stroke="#1e1c1a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="pd-carousel-arrow pd-carousel-arrow--next"
+              id="pd-carousel-next"
+              aria-label="Next booth photo"
+            >
+              <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                <path d="M12 7L21 16L12 25" stroke="#1e1c1a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Pagination Dots -->
+          <div class="pd-carousel-dots" id="pd-carousel-dots" role="tablist" aria-label="Gallery slides">
+            <button type="button" class="pd-dot is-active" data-slide="0" aria-label="Slide 1" aria-selected="true"></button>
+            <button type="button" class="pd-dot" data-slide="1" aria-label="Slide 2" aria-selected="false"></button>
+            <button type="button" class="pd-dot" data-slide="2" aria-label="Slide 3" aria-selected="false"></button>
+            <button type="button" class="pd-dot" data-slide="3" aria-label="Slide 4" aria-selected="false"></button>
+          </div>
+        </div>
+
+        <!-- Right: Package Info & Actions -->
+        <div class="pd-info-col">
+          <div class="pd-info-top">
+            <div class="pd-title-group">
+              <p class="pd-category" id="pd-category">Birthday / Wedding</p>
+              <h1 class="pd-title" id="pd-title">PB&amp;J OG Max</h1>
+            </div>
+
+            <p class="pd-studio" id="pd-studio">Photo Booth by PB &amp; J</p>
+            <p class="pd-price" id="pd-price">₱20,000.00</p>
+
+            <p class="pd-description" id="pd-description">
+              Slightly larger than our OG booth, the PB&amp;J OG Max offers a more spacious set up for bigger group shots. Enjoy the same timeless, vintage-inspired booth with added room to capture unforgettable moments.
+            </p>
+
+            <div class="pd-inclusions">
+              <p class="pd-inclusions-heading">Inclusions:</p>
+              <ul class="pd-inclusions-list" id="pd-inclusions-list">
+                <li>Unlimited photo sessions <strong>for 3 hours</strong></li>
+                <li>High-quality photo strips in matte finish</li>
+                <li>Physical copies</li>
+                <li>Digital copies of photos &amp; GIFs</li>
+                <li>Online photo gallery of the event</li>
+                <li>Customizable photo strips</li>
+                <li>Customizable curtain options</li>
+                <li>On-site support</li>
+              </ul>
+            </div>
+
+            <p class="pd-service-area" id="pd-service-area">Service Area: Metro Manila</p>
+          </div>
+
+          <div class="pd-cta-row">
+            <button type="button" class="pd-btn-cart" id="pd-add-to-cart-btn">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M9 20a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm9 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM2 3h3l2.4 12.1a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 2-1.6L21.5 7H6.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>Add to Cart</span>
+            </button>
+
+            <button type="button" class="pd-btn-book" id="pd-book-now-btn">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="17" rx="2" stroke="currentColor" stroke-width="2" />
+                <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+              <span>Book Now</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Row: Ratings + Recommendations (Left) & Reviews / Additional Services (Right) -->
+      <section class="pd-lower-grid" aria-label="Ratings, recommendations, and reviews">
+        <!-- Left Column -->
+        <div class="pd-left-lower">
+          <!-- Ratings Breakdown Card -->
+          <div class="pd-ratings-card" aria-label="Overall rating 4.7 based on 61 reviews">
+            <div class="pd-ratings-summary">
+              <h2 class="pd-ratings-heading">Ratings</h2>
+              <p class="pd-ratings-big" id="pd-rating-score">4.7</p>
+              <p class="pd-ratings-sub" id="pd-rating-count">Based on 61 Reviews</p>
+            </div>
+
+            <div class="pd-ratings-bars">
+              <div class="pd-bar-row">
+                <span class="pd-bar-label">5<span class="pd-star">★</span></span>
+                <div class="pd-bar-track"><div class="pd-bar-fill" style="width: 75%;"></div></div>
+                <span class="pd-bar-pct">75%</span>
+              </div>
+              <div class="pd-bar-row">
+                <span class="pd-bar-label">4<span class="pd-star">★</span></span>
+                <div class="pd-bar-track"><div class="pd-bar-fill" style="width: 17%;"></div></div>
+                <span class="pd-bar-pct">17%</span>
+              </div>
+              <div class="pd-bar-row">
+                <span class="pd-bar-label">3<span class="pd-star">★</span></span>
+                <div class="pd-bar-track"><div class="pd-bar-fill" style="width: 5%;"></div></div>
+                <span class="pd-bar-pct">5%</span>
+              </div>
+              <div class="pd-bar-row">
+                <span class="pd-bar-label">2<span class="pd-star">★</span></span>
+                <div class="pd-bar-track"><div class="pd-bar-fill" style="width: 2%;"></div></div>
+                <span class="pd-bar-pct">2%</span>
+              </div>
+              <div class="pd-bar-row">
+                <span class="pd-bar-label">1<span class="pd-star">★</span></span>
+                <div class="pd-bar-track"><div class="pd-bar-fill" style="width: 1%;"></div></div>
+                <span class="pd-bar-pct">1%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- You may also like -->
+          <div class="pd-related-section">
+            <h2 class="pd-related-heading">You may also like</h2>
+            <div class="pd-related-grid" id="pd-related-grid">
+              <a href="package-details.html?id=pbj-og" class="pd-related-card">
+                <div class="pd-related-thumb">
+                  <img src="assets/d0f7a.png" alt="PB&amp;J OG photobooth" />
+                </div>
+                <div class="pd-related-meta">
+                  <p class="pd-related-name">PB&amp;J OG</p>
+                  <p class="pd-related-price">₱18,000.00</p>
+                </div>
+              </a>
+
+              <a href="package-details.html?id=pbj-20" class="pd-related-card">
+                <div class="pd-related-thumb">
+                  <img src="assets/a4360.png" alt="PB&amp;J 2.0 photobooth" />
+                </div>
+                <div class="pd-related-meta">
+                  <p class="pd-related-name">PB&amp;J 2.0</p>
+                  <p class="pd-related-price">₱20,000.00</p>
+                </div>
+              </a>
+
+              <a href="package-details.html?id=pbj-05" class="pd-related-card">
+                <div class="pd-related-thumb">
+                  <img src="assets/4e3e8.png" alt="PB&amp;J 0.5 photobooth" />
+                </div>
+                <div class="pd-related-meta">
+                  <p class="pd-related-name">PB&amp;J 0.5</p>
+                  <p class="pd-related-price">₱20,000.00</p>
+                </div>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Reviews & Additional Services Tabs -->
+        <div class="pd-reviews-card">
+          <div class="pd-tabs-header" role="tablist" aria-label="Package details tabs">
+            <button
+              type="button"
+              class="pd-tab-btn is-active"
+              id="tab-reviews"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-reviews"
+            >
+              Reviews
+            </button>
+            <button
+              type="button"
+              class="pd-tab-btn"
+              id="tab-services"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-services"
+            >
+              Additional Services
+            </button>
+          </div>
+
+          <!-- Panel 1: Reviews -->
+          <div class="pd-tab-panel" id="panel-reviews" role="tabpanel" aria-labelledby="tab-reviews">
+            <article class="pd-review-item">
+              <p class="pd-review-user">User38472915</p>
+              <p class="pd-review-stars">
+                <span class="pd-star">★★★★★</span>
+                <span class="pd-review-num">5.0</span>
+              </p>
+              <p class="pd-review-text">
+                Amazing experience! The photo quality was excellent, and our guests really enjoyed the photobooth. Highly recommended!
+              </p>
+              <p class="pd-review-date">July 28, 2026</p>
+            </article>
+
+            <hr class="pd-review-divider" />
+
+            <article class="pd-review-item">
+              <p class="pd-review-user">User92846103</p>
+              <p class="pd-review-stars">
+                <span class="pd-star">★★★★★</span>
+                <span class="pd-review-num">5.0</span>
+              </p>
+              <p class="pd-review-text">
+                Super worth it! The staff were friendly, the setup was beautiful, and the printed photos were great souvenirs.
+              </p>
+              <p class="pd-review-date">July 24, 2026</p>
+            </article>
+
+            <hr class="pd-review-divider" />
+
+            <article class="pd-review-item">
+              <p class="pd-review-user">User57382941</p>
+              <p class="pd-review-stars">
+                <span class="pd-star">★★★★☆</span>
+                <span class="pd-review-num">4.0</span>
+              </p>
+              <p class="pd-review-text">
+                Great service overall. The pictures turned out nice, and everything went smoothly during our event.
+              </p>
+              <p class="pd-review-date">July 23, 2026</p>
+            </article>
+
+            <hr class="pd-review-divider" />
+
+            <article class="pd-review-item">
+              <p class="pd-review-user">User74629185</p>
+              <p class="pd-review-stars">
+                <span class="pd-star">★★★★★</span>
+                <span class="pd-review-num">5.0</span>
+              </p>
+              <p class="pd-review-text">
+                Everyone loved the photobooth! The props and customized templates made our celebration more memorable.
+              </p>
+              <p class="pd-review-date">July 18, 2026</p>
+            </article>
+
+            <hr class="pd-review-divider" />
+
+            <article class="pd-review-item">
+              <p class="pd-review-user">User74629185</p>
+              <p class="pd-review-stars">
+                <span class="pd-star">★★★☆☆</span>
+                <span class="pd-review-num">3.0</span>
+              </p>
+              <p class="pd-review-text">
+                The photos turned out great, and the setup looked nice. However, there was a slight delay during the start of the event.
+              </p>
+              <p class="pd-review-date">July 13, 2026</p>
+            </article>
+          </div>
+
+          <!-- Panel 2: Additional Services (Optional Add-Ons) -->
+          <div class="pd-tab-panel" id="panel-services" role="tabpanel" aria-labelledby="tab-services" hidden>
+            <p class="pd-services-intro">
+              Customize your package with optional add-ons. Any services checked below will automatically be included when you click <strong>Add to Cart</strong> or <strong>Book Now</strong>.
+            </p>
+            <div class="pd-services-list" id="pd-services-list">
+              <label class="pd-service-option">
+                <div class="pd-service-left">
+                  <input type="checkbox" class="pd-addon-checkbox" value="extra-hour" data-label="+1 Extra Hour Extension" data-price="3500" />
+                  <div>
+                    <p class="pd-service-name">+1 Extra Hour Extension</p>
+                    <p class="pd-service-desc">Keep the booth running with unlimited photo strips for an additional hour.</p>
+                  </div>
+                </div>
+                <span class="pd-service-price">+₱3,500.00</span>
+              </label>
+
+              <label class="pd-service-option">
+                <div class="pd-service-left">
+                  <input type="checkbox" class="pd-addon-checkbox" value="guestbook" data-label="Hardcover Photo Strip Guestbook" data-price="2000" />
+                  <div>
+                    <p class="pd-service-name">Hardcover Photo Strip Guestbook</p>
+                    <p class="pd-service-desc">Linen-bound keepsake album with metallic pens and on-site attendant curation.</p>
+                  </div>
+                </div>
+                <span class="pd-service-price">+₱2,000.00</span>
+              </label>
+
+              <label class="pd-service-option">
+                <div class="pd-service-left">
+                  <input type="checkbox" class="pd-addon-checkbox" value="magnet-strips" data-label="Magnetic Photo Strip Backing" data-price="1500" />
+                  <div>
+                    <p class="pd-service-name">Magnetic Photo Strip Backing</p>
+                    <p class="pd-service-desc">Turn every printed matte strip into a fridge-ready souvenir magnet.</p>
+                  </div>
+                </div>
+                <span class="pd-service-price">+₱1,500.00</span>
+              </label>
+
+              <label class="pd-service-option">
+                <div class="pd-service-left">
+                  <input type="checkbox" class="pd-addon-checkbox" value="velvet-curtain" data-label="Custom Velvet Curtain Upgrade" data-price="1200" />
+                  <div>
+                    <p class="pd-service-name">Custom Velvet Curtain Upgrade</p>
+                    <p class="pd-service-desc">Choose from burgundy, emerald, champagne, or midnight blue velvet curtains.</p>
+                  </div>
+                </div>
+                <span class="pd-service-price">+₱1,200.00</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Shared Flicksy Footer (rendered by js/layout.js) -->
+  <footer class="site-footer" data-shared-footer data-active-nav="packages"></footer>
+
+  <!-- Interactive Booking / Cart / Account Modal -->
+  <div class="flicksy-modal-backdrop" id="flicksy-modal" hidden aria-hidden="true">
+    <div class="flicksy-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button type="button" class="modal-close-btn" id="modal-close-btn" aria-label="Close modal">×</button>
+      <p class="modal-eyebrow" id="modal-eyebrow">FLICKSY</p>
+      <h3 class="modal-title" id="modal-title">Book Package</h3>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="flicksy-toast" id="flicksy-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/layout.js"></script>
+  <script src="js/package-details.js"></script>
+</body>
+</html>

@@ -425,11 +425,7 @@
     }
   }
 
-  document.querySelectorAll(".pkg-configure-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      openConfigureModal(btn.dataset.packageId);
-    });
-  });
+  // Configure & Book links navigate directly to package-details.html?id=<id>
 
   /* ------------------------------------------------------------------------
      7. Navbar Actions (Search & Booking Cart Modal, Account Modal)
