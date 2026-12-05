@@ -15,7 +15,7 @@
       name: "PB&J OG",
       studio: "Photobooth by PB&J",
       price: 18000,
-      image: "assets/d0f7a.png",
+      image: "../../assets/d0f7a.png",
     },
     "pbj-og-max": {
       id: "pbj-og-max",
@@ -23,7 +23,7 @@
       name: "PB&J OG MAX",
       studio: "Photobooth by PB&J",
       price: 20000,
-      image: "assets/e31f4.png",
+      image: "../../assets/e31f4.png",
     },
     "pbj-05": {
       id: "pbj-05",
@@ -31,7 +31,7 @@
       name: "PB&J 0.5",
       studio: "Photobooth by PB&J",
       price: 20000,
-      image: "assets/4e3e8.png",
+      image: "../../assets/4e3e8.png",
     },
     "pbj-20": {
       id: "pbj-20",
@@ -39,7 +39,7 @@
       name: "PB&J 2.0",
       studio: "Photobooth by PB&J",
       price: 20000,
-      image: "assets/a4360.png",
+      image: "../../assets/a4360.png",
     },
   };
 
@@ -308,8 +308,8 @@
         title: `Saved Packages (${cart.length})`,
         html:
           cart.length === 0
-            ? `<p>Your cart is currently empty. Complete your booking on this page or browse <a href="packages.html" style="text-decoration:underline;color:#5c0d10;">all packages</a>.</p>`
-            : `<p>You have <strong>${cart.length}</strong> package(s) saved in your cart.</p><a href="packages.html" class="modal-action-btn">Manage Cart in Packages</a>`,
+            ? `<p>Your cart is currently empty. Complete your booking on this page or browse <a href="../packages/packages.html" style="text-decoration:underline;color:#5c0d10;">all packages</a>.</p>`
+            : `<p>You have <strong>${cart.length}</strong> package(s) saved in your cart.</p><a href="../packages/packages.html" class="modal-action-btn">Manage Cart in Packages</a>`,
       });
     });
   }

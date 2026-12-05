@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Photo Booth by PB&amp;J — Flicksy Photobooth Rentals</title>
+  <meta
+    name="description"
+    content="Explore studio packages, venue requirements, add-ons, and booking policies on Flicksy."
+  />
+
+  <!-- Google Fonts matching Figma & Flicksy design system -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Gothic+A1:wght@400;500;600;700;800&family=Libre+Franklin:wght@400;600;700;800&family=Special+Gothic+Condensed+One&family=Special+Gothic+Expanded+One&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="../../css/styles.css?v=2" />
+  <link rel="stylesheet" href="../../css/studios/studio-details.css" />
+</head>
+<body class="studio-details-page">
+  <!-- Shared Sticky Top Navigation Bar (rendered by js/layout.js) -->
+  <header class="site-header" id="top" data-shared-header data-base-path="../../" data-active-nav="studios"></header>
+
+  <main class="sd-main">
+    <div class="sd-shell">
+      <!-- Hero Banner Carousel -->
+      <section class="sd-banner-wrap" aria-label="Studio gallery">
+        <div class="sd-banner">
+          <img
+            src="../../assets/d12ff.png"
+            alt="Photo Booth by PB&amp;J showcase"
+            class="sd-banner-img"
+            id="sd-banner-img"
+          />
+          <button
+            type="button"
+            class="sd-banner-arrow sd-banner-arrow--prev"
+            id="sd-banner-prev"
+            aria-label="Previous studio photo"
+          >
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+              <path d="M17.5 6L9.5 14L17.5 22" stroke="#1e1c1a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="sd-banner-arrow sd-banner-arrow--next"
+            id="sd-banner-next"
+            aria-label="Next studio photo"
+          >
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+              <path d="M10.5 6L18.5 14L10.5 22" stroke="#1e1c1a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- Studio Header + Message Studio CTA -->
+      <section class="sd-header-section" aria-labelledby="sd-studio-name">
+        <div class="sd-header-row">
+          <div class="sd-title-col">
+            <h1 class="sd-studio-name" id="sd-studio-name">Photo Booth by PB&amp;J</h1>
+
+            <div class="sd-meta-row">
+              <div class="sd-stars" aria-label="5 out of 5 stars">
+                <img src="../../assets/09a90.svg" alt="" width="22" height="22" />
+                <img src="../../assets/09a90.svg" alt="" width="22" height="22" />
+                <img src="../../assets/09a90.svg" alt="" width="22" height="22" />
+                <img src="../../assets/09a90.svg" alt="" width="22" height="22" />
+                <img src="../../assets/c92a0.svg" alt="" width="22" height="22" />
+              </div>
+              <span class="sd-rating-text" id="sd-rating-text">5.0 (67)</span>
+              <span class="sd-meta-dot" aria-hidden="true">•</span>
+              <span class="sd-location-text" id="sd-location-text">Metro Manila</span>
+            </div>
+
+            <div class="sd-tags-row" id="sd-tags-row">
+              <span class="sd-tag">Birthday</span>
+              <span class="sd-tag">Corporate</span>
+              <span class="sd-tag">Debut</span>
+              <span class="sd-tag">Wedding</span>
+            </div>
+          </div>
+
+          <button type="button" class="sd-message-btn" id="sd-message-btn">
+            <img src="../../assets/66156.svg" alt="" width="20" height="20" />
+            <span>Message Studio</span>
+          </button>
+        </div>
+
+        <!-- 4-Column Needs Bar -->
+        <div class="sd-needs-bar" aria-label="Studio requirements and deliverables">
+          <div class="sd-need-item">
+            <span class="sd-need-label">Book Ahead</span>
+            <strong class="sd-need-val" id="sd-need-book">3 months</strong>
+          </div>
+          <div class="sd-need-divider" aria-hidden="true"></div>
+          <div class="sd-need-item">
+            <span class="sd-need-label">Space Needed</span>
+            <strong class="sd-need-val" id="sd-need-space">10 x 10 ft</strong>
+          </div>
+          <div class="sd-need-divider" aria-hidden="true"></div>
+          <div class="sd-need-item">
+            <span class="sd-need-label">Digital Copies</span>
+            <strong class="sd-need-val" id="sd-need-digital">QR or email</strong>
+          </div>
+          <div class="sd-need-divider" aria-hidden="true"></div>
+          <div class="sd-need-item">
+            <span class="sd-need-label">Prints</span>
+            <strong class="sd-need-val" id="sd-need-prints">Strips, Polaroid</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- Packages Horizontal Carousel -->
+      <section class="sd-packages-section" aria-labelledby="sd-packages-heading">
+        <div class="sd-section-head">
+          <h2 class="sd-section-title" id="sd-packages-heading">Packages</h2>
+          <div class="sd-pkg-nav">
+            <button type="button" class="sd-pkg-arrow" id="sd-pkg-prev" aria-label="Scroll packages left">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M12.5 5L7.5 10L12.5 15" stroke="#1e1c1a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+            <button type="button" class="sd-pkg-arrow" id="sd-pkg-next" aria-label="Scroll packages right">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M7.5 5L12.5 10L7.5 15" stroke="#1e1c1a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="sd-packages-track" id="sd-packages-track">
+          <!-- Populated dynamically by js/studio-details.js -->
+        </div>
+      </section>
+
+      <!-- Add-ons & Booking Policy -->
+      <section class="sd-policies-grid" aria-label="Add-ons and booking policy">
+        <div class="sd-policy-col">
+          <h2 class="sd-section-title">Add-ons</h2>
+          <div class="sd-policy-card">
+            <p id="sd-addons-text"></p>
+          </div>
+        </div>
+
+        <div class="sd-policy-col">
+          <h2 class="sd-section-title">Booking Policy</h2>
+          <div class="sd-policy-card">
+            <p id="sd-policy-text"></p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Shared Flicksy Footer (rendered by js/layout.js) -->
+  <footer class="site-footer" data-shared-footer data-base-path="../../" data-active-nav="studios"></footer>
+
+  <!-- Interactive Message Studio / Cart / Account Modal -->
+  <div class="flicksy-modal-backdrop" id="flicksy-modal" hidden aria-hidden="true">
+    <div class="flicksy-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button type="button" class="modal-close-btn" id="modal-close-btn" aria-label="Close modal">×</button>
+      <p class="modal-eyebrow" id="modal-eyebrow">FLICKSY</p>
+      <h3 class="modal-title" id="modal-title">Message Studio</h3>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="flicksy-toast" id="flicksy-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="../../js/layout.js"></script>
+  <script src="../../js/studios/studio-details.js"></script>
+</body>
+</html>

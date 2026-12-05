@@ -19,7 +19,7 @@
       serviceArea: "Service Area: Metro Manila",
       description:
         "Our PB&J OG booth offers a cozy and private photo experience, perfect for capturing intimate, candid moments with your loved ones. Step inside this charming vintage-inspired booth for a timeless touch to your event.",
-      images: ["assets/d0f7a.png", "assets/e31f4.png", "assets/a4360.png", "assets/4e3e8.png"],
+      images: ["../../assets/d0f7a.png", "../../assets/e31f4.png", "../../assets/a4360.png", "../../assets/4e3e8.png"],
       inclusions: [
         'Unlimited photo sessions <strong>for 3 hours</strong>',
         "High-quality photo strips in matte finish",
@@ -42,7 +42,7 @@
       serviceArea: "Service Area: Metro Manila",
       description:
         "Slightly larger than our OG booth, the PB&J OG Max offers a more spacious set up for bigger group shots. Enjoy the same timeless, vintage-inspired booth with added room to capture unforgettable moments.",
-      images: ["assets/e31f4.png", "assets/d0f7a.png", "assets/a4360.png", "assets/4e3e8.png"],
+      images: ["../../assets/e31f4.png", "../../assets/d0f7a.png", "../../assets/a4360.png", "../../assets/4e3e8.png"],
       inclusions: [
         'Unlimited photo sessions <strong>for 3 hours</strong>',
         "High-quality photo strips in matte finish",
@@ -65,7 +65,7 @@
       serviceArea: "Service Area: Metro Manila",
       description:
         "Capture your guests from a whole new perspective with PB&J 0.5. Using a fisheye lens for that fun, wide-angle effect, this booth takes photos from above, giving each shot a unique and playful twist.",
-      images: ["assets/4e3e8.png", "assets/e31f4.png", "assets/d0f7a.png", "assets/a4360.png"],
+      images: ["../../assets/4e3e8.png", "../../assets/e31f4.png", "../../assets/d0f7a.png", "../../assets/a4360.png"],
       inclusions: [
         'Unlimited overhead 0.5x fisheye sessions <strong>for 3 hours</strong>',
         "High-quality photo strips in matte finish",
@@ -88,7 +88,7 @@
       serviceArea: "Service Area: Metro Manila",
       description:
         "Slightly larger than our OG booth, the PB&J 2.0 provides just a bit more space, allowing guests to stand comfortably while still maintaining the intimate, personal feel. Ideal for group photos or those who want a little extra room.",
-      images: ["assets/a4360.png", "assets/e31f4.png", "assets/d0f7a.png", "assets/4e3e8.png"],
+      images: ["../../assets/a4360.png", "../../assets/e31f4.png", "../../assets/d0f7a.png", "../../assets/4e3e8.png"],
       inclusions: [
         'Unlimited standing-room sessions <strong>for 3 hours</strong>',
         "High-quality photo strips in matte finish",
@@ -332,7 +332,7 @@
       if (addons.length > 0) {
         query.set("addons", addons.map((a) => a.id).join(","));
       }
-      window.location.href = `booking.html?${query.toString()}`;
+      window.location.href = `../booking/booking.html?${query.toString()}`;
     });
   }
 

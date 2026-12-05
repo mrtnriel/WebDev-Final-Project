@@ -209,13 +209,7 @@
     });
   });
 
-  if (viewAllStudiosLink) {
-    viewAllStudiosLink.addEventListener("click", (e) => {
-      e.preventDefault();
-      filterStudiosByOccasion(null);
-      showToast("Showing all featured studios.");
-    });
-  }
+  // View All Studios link navigates directly to studios.html
 
   /* ------------------------------------------------------------------------
      6. Accessible Modal System
