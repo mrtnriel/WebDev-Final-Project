@@ -1,185 +1,65 @@
 /* ==========================================================================
-   Flicksy — Package Details Page Interactions
+   Flicksy — Package Details Page (Live Backend + Add-ons + Reviews + Cart)
    ========================================================================== */
 
 (function () {
   "use strict";
 
   const CART_STORAGE_KEY = "flicksy_package_cart";
+  const api = window.FlicksyAPI;
 
-  const PACKAGES = {
-    "pbj-og": {
-      id: "pbj-og",
-      category: "Birthday / Wedding",
-      name: "PB&J OG",
-      studio: "Photo Booth by PB & J",
-      price: 18000,
-      rating: "4.7",
-      reviewsCount: 61,
-      serviceArea: "Service Area: Metro Manila",
-      description:
-        "Our PB&J OG booth offers a cozy and private photo experience, perfect for capturing intimate, candid moments with your loved ones. Step inside this charming vintage-inspired booth for a timeless touch to your event.",
-      images: ["../../assets/d0f7a.png", "../../assets/e31f4.png", "../../assets/a4360.png", "../../assets/4e3e8.png"],
-      inclusions: [
-        'Unlimited photo sessions <strong>for 3 hours</strong>',
-        "High-quality photo strips in matte finish",
-        "Physical copies",
-        "Digital copies of photos &amp; GIFs",
-        "Online photo gallery of the event",
-        "Customizable photo strips",
-        "Customizable curtain options",
-        "On-site support",
-      ],
-    },
-    "pbj-og-max": {
-      id: "pbj-og-max",
-      category: "Birthday / Wedding",
-      name: "PB&J OG Max",
-      studio: "Photo Booth by PB & J",
-      price: 20000,
-      rating: "4.7",
-      reviewsCount: 61,
-      serviceArea: "Service Area: Metro Manila",
-      description:
-        "Slightly larger than our OG booth, the PB&J OG Max offers a more spacious set up for bigger group shots. Enjoy the same timeless, vintage-inspired booth with added room to capture unforgettable moments.",
-      images: ["../../assets/e31f4.png", "../../assets/d0f7a.png", "../../assets/a4360.png", "../../assets/4e3e8.png"],
-      inclusions: [
-        'Unlimited photo sessions <strong>for 3 hours</strong>',
-        "High-quality photo strips in matte finish",
-        "Physical copies",
-        "Digital copies of photos &amp; GIFs",
-        "Online photo gallery of the event",
-        "Customizable photo strips",
-        "Customizable curtain options",
-        "On-site support",
-      ],
-    },
-    "pbj-05": {
-      id: "pbj-05",
-      category: "Birthday / Wedding",
-      name: "PB&J 0.5",
-      studio: "Photo Booth by PB & J",
-      price: 20000,
-      rating: "4.7",
-      reviewsCount: 61,
-      serviceArea: "Service Area: Metro Manila",
-      description:
-        "Capture your guests from a whole new perspective with PB&J 0.5. Using a fisheye lens for that fun, wide-angle effect, this booth takes photos from above, giving each shot a unique and playful twist.",
-      images: ["../../assets/4e3e8.png", "../../assets/e31f4.png", "../../assets/d0f7a.png", "../../assets/a4360.png"],
-      inclusions: [
-        'Unlimited overhead 0.5x fisheye sessions <strong>for 3 hours</strong>',
-        "High-quality photo strips in matte finish",
-        "Physical copies",
-        "Digital copies of photos &amp; GIFs",
-        "Online photo gallery of the event",
-        "Customizable photo strips",
-        "Sleek matte-black enclosed booth",
-        "On-site support",
-      ],
-    },
-    "pbj-20": {
-      id: "pbj-20",
-      category: "Birthday / Wedding",
-      name: "PB&J 2.0",
-      studio: "Photo Booth by PB & J",
-      price: 20000,
-      rating: "4.7",
-      reviewsCount: 61,
-      serviceArea: "Service Area: Metro Manila",
-      description:
-        "Slightly larger than our OG booth, the PB&J 2.0 provides just a bit more space, allowing guests to stand comfortably while still maintaining the intimate, personal feel. Ideal for group photos or those who want a little extra room.",
-      images: ["../../assets/a4360.png", "../../assets/e31f4.png", "../../assets/d0f7a.png", "../../assets/4e3e8.png"],
-      inclusions: [
-        'Unlimited standing-room sessions <strong>for 3 hours</strong>',
-        "High-quality photo strips in matte finish",
-        "Physical copies",
-        "Digital copies of photos &amp; GIFs",
-        "Online photo gallery of the event",
-        "Customizable photo strips",
-        "Curved blue canopy &amp; velvet curtain",
-        "On-site support",
-      ],
-    },
+  const SLUG_TO_ID = {
+    "pbj-og": 1,
+    "pbj-og-max": 2,
+    "pbj-20": 3,
+    "pbj-05": 4,
   };
 
   function formatPeso(amount) {
-    return `₱${Number(amount).toLocaleString("en-PH", {
+    return `₱${Number(amount || 0).toLocaleString("en-PH", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     })}`;
   }
 
-  /* ------------------------------------------------------------------------
-     1. Resolve Selected Package from URL (?id=...)
-     ------------------------------------------------------------------------ */
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
   const params = new URLSearchParams(window.location.search);
-  const requestedId = params.get("id") || "pbj-og-max";
-  const currentPkg = PACKAGES[requestedId] || PACKAGES["pbj-og-max"];
+  const rawId = params.get("id") || "2";
+  const resolvedPkgId = SLUG_TO_ID[rawId.toLowerCase()] || Number(rawId) || 2;
 
-  document.title = `${currentPkg.name} — Flicksy Photobooth Rentals`;
-
-  const categoryEl = document.getElementById("pd-category");
-  const titleEl = document.getElementById("pd-title");
-  const studioEl = document.getElementById("pd-studio");
-  const priceEl = document.getElementById("pd-price");
-  const descEl = document.getElementById("pd-description");
-  const inclusionsEl = document.getElementById("pd-inclusions-list");
-  const serviceAreaEl = document.getElementById("pd-service-area");
-  const relatedGridEl = document.getElementById("pd-related-grid");
-
-  if (categoryEl) categoryEl.textContent = currentPkg.category;
-  if (titleEl) titleEl.textContent = currentPkg.name;
-  if (studioEl) studioEl.textContent = currentPkg.studio;
-  if (priceEl) priceEl.textContent = formatPeso(currentPkg.price);
-  if (descEl) descEl.textContent = currentPkg.description;
-  if (serviceAreaEl) serviceAreaEl.textContent = currentPkg.serviceArea;
-  if (inclusionsEl) {
-    inclusionsEl.innerHTML = currentPkg.inclusions.map((item) => `<li>${item}</li>`).join("");
-  }
-
-  // Render "You may also like" with the other 3 packages
-  if (relatedGridEl) {
-    const others = Object.values(PACKAGES).filter((p) => p.id !== currentPkg.id);
-    relatedGridEl.innerHTML = others
-      .map(
-        (pkg) => `
-        <a href="package-details.html?id=${pkg.id}" class="pd-related-card">
-          <div class="pd-related-thumb">
-            <img src="${pkg.images[0]}" alt="${pkg.name} photobooth" />
-          </div>
-          <div class="pd-related-meta">
-            <p class="pd-related-name">${pkg.name}</p>
-            <p class="pd-related-price">${formatPeso(pkg.price)}</p>
-          </div>
-        </a>`
-      )
-      .join("");
-  }
+  let currentPkg = null;
+  let galleryImages = [];
+  let slideIndex = 0;
 
   /* ------------------------------------------------------------------------
-     2. Photo Carousel
+     1. Photo Carousel
      ------------------------------------------------------------------------ */
   const carouselImg = document.getElementById("pd-carousel-img");
   const prevBtn = document.getElementById("pd-carousel-prev");
   const nextBtn = document.getElementById("pd-carousel-next");
   const dots = Array.from(document.querySelectorAll("#pd-carousel-dots .pd-dot"));
-  let slideIndex = 0;
 
   function setSlide(index) {
-    const total = currentPkg.images.length;
+    const total = galleryImages.length || 1;
     slideIndex = ((index % total) + total) % total;
-    if (carouselImg) {
-      carouselImg.src = currentPkg.images[slideIndex];
-      carouselImg.alt = `${currentPkg.name} photobooth view ${slideIndex + 1}`;
+    if (carouselImg && galleryImages[slideIndex]) {
+      carouselImg.classList.remove("flicksy-skeleton");
+      carouselImg.src = galleryImages[slideIndex];
+      carouselImg.alt = `${currentPkg?.name || "Package"} photobooth view ${slideIndex + 1}`;
     }
     dots.forEach((dot, i) => {
-      const active = i === slideIndex;
+      const active = i === slideIndex % dots.length;
       dot.classList.toggle("is-active", active);
       dot.setAttribute("aria-selected", String(active));
     });
   }
-
-  setSlide(0);
 
   if (prevBtn) prevBtn.addEventListener("click", () => setSlide(slideIndex - 1));
   if (nextBtn) nextBtn.addEventListener("click", () => setSlide(slideIndex + 1));
@@ -188,7 +68,7 @@
   });
 
   /* ------------------------------------------------------------------------
-     3. Reviews / Additional Services Tabs
+     2. Reviews / Additional Services Tabs
      ------------------------------------------------------------------------ */
   const tabReviews = document.getElementById("tab-reviews");
   const tabServices = document.getElementById("tab-services");
@@ -221,7 +101,199 @@
   }
 
   /* ------------------------------------------------------------------------
-     4. Toast & Cart Helpers
+     3. Hydrate Package Details from Backend
+     ------------------------------------------------------------------------ */
+  function parseInclusions(raw) {
+    if (!raw) return [];
+    return String(raw)
+      .split(/\r?\n/)
+      .map((line) => line.replace(/^[•\-*]\s*/, "").trim())
+      .filter(Boolean);
+  }
+
+  async function loadPackageDetails() {
+    if (!api) return;
+    try {
+      const pkgRes = await api.get(`/marketplace/packages/${resolvedPkgId}`);
+      const pkg = pkgRes.data;
+      if (!pkg) return;
+
+      currentPkg = pkg;
+      document.title = `${pkg.name} — Flicksy Photobooth Rentals`;
+
+      // Fetch parent studio for categories, portfolio gallery, sibling packages, and reviews
+      let studio = null;
+      try {
+        const studioRes = await api.get(`/marketplace/studios/${pkg.studio_id}`);
+        studio = studioRes.data;
+      } catch {
+        // Optional enrichment
+      }
+
+      const categoryEl = document.getElementById("pd-category");
+      const titleEl = document.getElementById("pd-title");
+      const studioEl = document.getElementById("pd-studio");
+      const priceEl = document.getElementById("pd-price");
+      const descEl = document.getElementById("pd-description");
+      const inclusionsEl = document.getElementById("pd-inclusions-list");
+      const serviceAreaEl = document.getElementById("pd-service-area");
+      const relatedGridEl = document.getElementById("pd-related-grid");
+
+      const categoryLabel = studio?.categories?.length
+        ? studio.categories
+            .slice(0, 2)
+            .map((c) => c.name)
+            .join(" / ")
+        : "Events";
+
+      if (categoryEl) categoryEl.textContent = categoryLabel;
+      if (titleEl) titleEl.textContent = pkg.name;
+      if (studioEl) studioEl.textContent = pkg.studio_name;
+      if (priceEl) priceEl.textContent = formatPeso(pkg.price);
+      if (descEl) descEl.textContent = pkg.description || "";
+      if (serviceAreaEl) {
+        serviceAreaEl.textContent = `Service Area: ${studio?.service_areas || pkg.studio_location || "Metro Manila"}`;
+      }
+
+      if (inclusionsEl) {
+        const lines = parseInclusions(pkg.inclusions);
+        inclusionsEl.innerHTML = lines.map((item) => `<li>${escapeHtml(item)}</li>`).join("");
+      }
+
+      // Build carousel images (package photo + studio portfolio images)
+      const imgs = [];
+      if (pkg.image_url) imgs.push(api.resolveAssetUrl(pkg.image_url, "../../"));
+      if (studio && Array.isArray(studio.portfolio_images)) {
+        studio.portfolio_images.forEach((pImg) => {
+          const resolved = api.resolveAssetUrl(pImg.image_url, "../../");
+          if (resolved && !imgs.includes(resolved)) imgs.push(resolved);
+        });
+      }
+      if (imgs.length > 0) {
+        galleryImages = imgs;
+        setSlide(0);
+      }
+
+      // Render compatible add-ons into Additional Services tab
+      const servicesList = document.getElementById("pd-services-list");
+      if (servicesList) {
+        const addons = Array.isArray(pkg.compatible_addons) ? pkg.compatible_addons : [];
+        if (addons.length === 0) {
+          servicesList.innerHTML = `<p style="color:#4a4e52;">No optional add-ons listed for this package.</p>`;
+        } else {
+          servicesList.innerHTML = addons
+            .map(
+              (addon) => `
+              <label class="pd-service-option">
+                <div class="pd-service-left">
+                  <input
+                    type="checkbox"
+                    class="pd-addon-checkbox"
+                    value="${addon.addon_id}"
+                    data-label="${escapeHtml(addon.name)}"
+                    data-price="${Number(addon.price)}"
+                  />
+                  <div>
+                    <p class="pd-service-name">${escapeHtml(addon.name)}</p>
+                  </div>
+                </div>
+                <span class="pd-service-price">+${formatPeso(addon.price)}</span>
+              </label>`
+            )
+            .join("");
+        }
+      }
+
+      // Update rating score & render verified reviews from DB
+      const ratingScoreEl = document.getElementById("pd-rating-score");
+      const ratingCountEl = document.getElementById("pd-rating-count");
+      const reviewsList = document.getElementById("pd-reviews-list");
+      const reviews = Array.isArray(studio?.reviews) ? studio.reviews : [];
+      const avgRating = Number(studio?.average_rating || 0);
+      const totalReviews = Number(studio?.total_reviews || reviews.length || 0);
+
+      if (ratingScoreEl) ratingScoreEl.textContent = totalReviews > 0 ? avgRating.toFixed(1) : "5.0";
+      if (ratingCountEl) {
+        ratingCountEl.textContent =
+          totalReviews > 0
+            ? `Based on ${totalReviews} Review${totalReviews === 1 ? "" : "s"}`
+            : "No reviews yet";
+      }
+
+      if (reviewsList) {
+        if (reviews.length === 0) {
+          reviewsList.innerHTML = `<p style="color:#4a4e52;padding:12px 0;">No verified client reviews yet for this studio.</p>`;
+        } else {
+          reviewsList.innerHTML = reviews
+            .map(
+              (r) => `
+              <article class="pd-review-item" style="padding:14px 0;border-bottom:1px solid #eadfd5;">
+                <p class="pd-review-user">${escapeHtml(r.client_name || "Verified Client")}</p>
+                <p class="pd-review-stars">
+                  <span class="pd-star">${"★".repeat(Number(r.rating || 5))}${"☆".repeat(Math.max(0, 5 - Number(r.rating || 5)))}</span>
+                  <span class="pd-review-num">${Number(r.rating || 5).toFixed(1)}</span>
+                </p>
+                <p class="pd-review-text">${escapeHtml(r.comment || "")}</p>
+                ${
+                  r.vendor_reply
+                    ? `<p style="margin:8px 0 0;padding-left:12px;border-left:3px solid #5c0d10;font-size:14px;color:#4a4e52;"><strong>Studio Reply:</strong> ${escapeHtml(r.vendor_reply)}</p>`
+                    : ""
+                }
+              </article>`
+            )
+            .join("");
+        }
+      }
+
+      // Render "You may also like" with sibling packages (or other marketplace packages)
+      if (relatedGridEl) {
+        let others = (studio?.packages || []).filter((p) => Number(p.package_id) !== Number(pkg.package_id));
+        if (others.length < 3) {
+          try {
+            const allRes = await api.get("/marketplace/packages");
+            const extra = (allRes.data || [])
+              .filter(
+                (p) =>
+                  Number(p.package_id) !== Number(pkg.package_id) &&
+                  !others.some((o) => Number(o.package_id) === Number(p.package_id))
+              )
+              .map((p) => ({
+                package_id: p.package_id,
+                name: p.package_name,
+                price: p.price,
+                image_url: p.image_url,
+              }));
+            others = [...others, ...extra].slice(0, 3);
+          } catch {
+            // Keep sibling packages
+          }
+        } else {
+          others = others.slice(0, 3);
+        }
+
+        relatedGridEl.innerHTML = others
+          .map((item) => {
+            const img = api.resolveAssetUrl(item.image_url || "assets/d0f7a.png", "../../");
+            return `
+              <a href="package-details.html?id=${item.package_id}" class="pd-related-card">
+                <div class="pd-related-thumb">
+                  <img src="${escapeHtml(img)}" alt="${escapeHtml(item.name)} photobooth" />
+                </div>
+                <div class="pd-related-meta">
+                  <p class="pd-related-name">${escapeHtml(item.name)}</p>
+                  <p class="pd-related-price">${formatPeso(item.price)}</p>
+                </div>
+              </a>`;
+          })
+          .join("");
+      }
+    } catch (err) {
+      showToast(err.message || "Could not load package details from server.");
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     4. Toast, Cart & Modal Helpers
      ------------------------------------------------------------------------ */
   const toastEl = document.getElementById("flicksy-toast");
   let toastTimer = null;
@@ -256,9 +328,6 @@
     }
   }
 
-  /* ------------------------------------------------------------------------
-     5. Accessible Modal System
-     ------------------------------------------------------------------------ */
   const modalBackdrop = document.getElementById("flicksy-modal");
   const modalEyebrow = document.getElementById("modal-eyebrow");
   const modalTitle = document.getElementById("modal-title");
@@ -293,29 +362,29 @@
     });
   }
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && modalBackdrop && !modalBackdrop.hidden) {
-      closeModal();
-    }
+    if (e.key === "Escape" && modalBackdrop && !modalBackdrop.hidden) closeModal();
   });
 
   /* ------------------------------------------------------------------------
-     6. Add to Cart & Book Now Actions
+     5. Add to Cart & Book Now Actions
      ------------------------------------------------------------------------ */
   const addToCartBtn = document.getElementById("pd-add-to-cart-btn");
   const bookNowBtn = document.getElementById("pd-book-now-btn");
 
   if (addToCartBtn) {
     addToCartBtn.addEventListener("click", () => {
+      if (!currentPkg) return;
       const addons = getSelectedAddons();
       const addonsTotal = addons.reduce((sum, a) => sum + a.price, 0);
-      const total = currentPkg.price + addonsTotal;
+      const total = Number(currentPkg.price) + addonsTotal;
 
       const cart = getCart();
       cart.push({
         uid: Date.now(),
-        id: currentPkg.id,
+        id: currentPkg.package_id,
+        studioId: currentPkg.studio_id,
         name: currentPkg.name,
-        studio: currentPkg.studio,
+        studio: currentPkg.studio_name,
         eventDate: "TBD",
         addons: addons.map((a) => a.label),
         total,
@@ -327,8 +396,9 @@
 
   if (bookNowBtn) {
     bookNowBtn.addEventListener("click", () => {
+      const targetId = currentPkg ? currentPkg.package_id : resolvedPkgId;
       const addons = getSelectedAddons();
-      const query = new URLSearchParams({ id: currentPkg.id });
+      const query = new URLSearchParams({ id: String(targetId) });
       if (addons.length > 0) {
         query.set("addons", addons.map((a) => a.id).join(","));
       }
@@ -337,7 +407,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     7. Shared Navbar Cart & Account Modals
+     6. Navbar Cart Modal
      ------------------------------------------------------------------------ */
   function openCartModal() {
     const cart = getCart();
@@ -356,14 +426,17 @@
         (item) => `
           <div class="pd-cart-item">
             <div>
-              <strong>${item.name}</strong>
+              <strong>${escapeHtml(item.name)}</strong>
               <div style="font-size: 13px; color: #4a4e52;">
-                ${item.studio} · Date: ${item.eventDate}
-                ${item.addons?.length ? `<br />Add-ons: ${item.addons.join(", ")}` : ""}
+                ${escapeHtml(item.studio)}
+                ${item.addons?.length ? `<br />Add-ons: ${escapeHtml(item.addons.join(", "))}` : ""}
               </div>
               <div style="font-weight: 700; color: #5c0d10; margin-top: 2px;">${formatPeso(item.total)}</div>
             </div>
-            <button type="button" class="pd-cart-remove" data-remove-uid="${item.uid}">Remove</button>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <a href="../booking/booking.html?id=${item.id}" style="color:#5c0d10;font-weight:700;text-decoration:underline;font-size:13px;">Book</a>
+              <button type="button" class="pd-cart-remove" data-remove-uid="${item.uid}">Remove</button>
+            </div>
           </div>`
       )
       .join("");
@@ -384,7 +457,6 @@
           </div>
         </div>
         <div class="pd-modal-actions">
-          <button type="button" class="modal-action-btn" id="pd-checkout-cart-btn">Submit Hold Request</button>
           <button type="button" class="modal-action-btn modal-action-btn--secondary" id="pd-clear-cart-btn">Clear Cart</button>
         </div>
       `,
@@ -397,15 +469,6 @@
         openCartModal();
       });
     });
-
-    const checkoutBtn = document.getElementById("pd-checkout-cart-btn");
-    if (checkoutBtn) {
-      checkoutBtn.addEventListener("click", () => {
-        saveCart([]);
-        closeModal();
-        showToast("Booking hold request submitted! Zero upfront charge.");
-      });
-    }
 
     const clearBtn = document.getElementById("pd-clear-cart-btn");
     if (clearBtn) {
@@ -420,5 +483,5 @@
   const navCartBtn = document.getElementById("nav-search-bag-btn");
   if (navCartBtn) navCartBtn.addEventListener("click", openCartModal);
 
-  // Navbar Account button navigates to pages/auth/login.html via layout.js
+  loadPackageDetails();
 })();

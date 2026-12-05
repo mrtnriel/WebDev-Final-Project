@@ -66,8 +66,8 @@ test("Login as Client (client@flicksy.com)", res_client, 200)
 client_token = res_client.get_json()['data']['token']
 client_headers = {'Authorization': f'Bearer {client_token}'}
 
-res_vendor = client.post('/api/v1/auth/login', json={'email': 'lumina@flicksy.com', 'password': 'password123'})
-test("Login as Vendor (lumina@flicksy.com)", res_vendor, 200)
+res_vendor = client.post('/api/v1/auth/login', json={'email': 'pbj@flicksy.com', 'password': 'password123'})
+test("Login as Vendor (pbj@flicksy.com)", res_vendor, 200)
 vendor_token = res_vendor.get_json()['data']['token']
 vendor_headers = {'Authorization': f'Bearer {vendor_token}'}
 

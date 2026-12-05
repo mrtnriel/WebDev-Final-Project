@@ -184,13 +184,20 @@ def switch_demo_persona():
     persona_map = {
         'admin': 'admin@flicksy.com',
         'client': 'client@flicksy.com',
-        'vendor': 'lumina@flicksy.com',
-        'lumina': 'lumina@flicksy.com',
-        'noir': 'noir@flicksy.com',
-        'retrosnap': 'retrosnap@flicksy.com',
-        'bloom': 'bloombooths@flicksy.com',
-        'neon': 'neonvibe@flicksy.com',
-        'vintage': 'vintage@flicksy.com'
+        'vendor': 'pbj@flicksy.com',
+        'pbj': 'pbj@flicksy.com',
+        'mvn': 'mvn@flicksy.com',
+        'flashbox': 'flashbox@flicksy.com',
+        'selfiebooth': 'selfiebooth@flicksy.com',
+        'goodtake': 'goodtake@flicksy.com',
+        'fotografi': 'fotografi@flicksy.com',
+        # Legacy aliases kept for backwards compatibility
+        'lumina': 'pbj@flicksy.com',
+        'noir': 'mvn@flicksy.com',
+        'retrosnap': 'flashbox@flicksy.com',
+        'bloom': 'selfiebooth@flicksy.com',
+        'neon': 'goodtake@flicksy.com',
+        'vintage': 'fotografi@flicksy.com'
     }
     
     target_email = persona_map.get(persona)

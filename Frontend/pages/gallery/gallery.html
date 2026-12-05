@@ -78,6 +78,7 @@
   <!-- Toast Notification -->
   <div class="flicksy-toast" id="flicksy-toast" role="status" aria-live="polite" hidden></div>
 
+  <script src="../../js/api.js"></script>
   <script src="../../js/layout.js"></script>
   <script>
     (function () {
@@ -107,6 +108,25 @@
           input.value = "";
           showToast("You're on the list! We'll notify you when Gallery launches.");
         });
+      }
+
+      // Hydrate preview photostrips from /api/v1/marketplace/templates
+      if (window.FlicksyAPI) {
+        window.FlicksyAPI.get("/marketplace/templates")
+          .then((res) => {
+            const templates = Array.isArray(res.data) ? res.data : [];
+            const stripImgs = document.querySelectorAll(".gal-strip img");
+            stripImgs.forEach((imgEl, idx) => {
+              const tpl = templates[idx];
+              if (tpl && tpl.preview_url) {
+                imgEl.src = window.FlicksyAPI.resolveAssetUrl(tpl.preview_url, "../../");
+                imgEl.alt = `${tpl.name} by ${tpl.studio_name}`;
+              }
+            });
+          })
+          .catch(() => {
+            // Keep static preview strips if backend is offline
+          });
       }
     })();
   </script>

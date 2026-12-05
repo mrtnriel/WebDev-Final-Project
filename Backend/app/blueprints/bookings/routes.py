@@ -38,8 +38,12 @@ def create_booking():
     template_id = data.get('template_id')
     event_date_str = data.get('event_date', '').strip()
     event_time_str = data.get('event_time', '').strip()
+    event_type = data.get('event_type', '').strip() or None
     event_location = data.get('event_location', '').strip()
     event_details = data.get('event_details', '').strip()
+    contact_name = (data.get('contact_name') or user.get('full_name') or '').strip() or None
+    contact_phone = (data.get('contact_phone') or '').strip() or None
+    contact_email = (data.get('contact_email') or user.get('email') or '').strip() or None
     selected_addons = data.get('addons', [])  # list of { "addon_id": 1, "quantity": 1 }
 
     if not studio_id or not package_id or not event_date_str or not event_time_str or not event_location:
@@ -49,6 +53,14 @@ def create_booking():
         event_date = datetime.strptime(event_date_str, '%Y-%m-%d').date()
     except ValueError:
         return error_response("Invalid event_date format. Use YYYY-MM-DD.", 400)
+
+    # Normalize 12-hour time strings like "6:00 PM" into 24-hour HH:MM for PostgreSQL TIME
+    for fmt in ('%H:%M', '%H:%M:%S', '%I:%M %p'):
+        try:
+            event_time_str = datetime.strptime(event_time_str, fmt).strftime('%H:%M')
+            break
+        except ValueError:
+            continue
 
     try:
         with get_db_cursor(commit=True) as cur:
@@ -89,14 +101,17 @@ def create_booking():
             cur.execute("""
                 INSERT INTO bookings (
                     client_id, studio_id, package_id, template_id, 
-                    event_date, event_time, event_location, event_details, 
+                    event_date, event_time, event_type, event_location, event_details,
+                    contact_name, contact_phone, contact_email,
                     package_price_snapshot, travel_fee_snapshot, total_amount, 
                     status, created_at
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'pending', NOW())
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'pending', NOW())
                 RETURNING *;
-            """, (client_id, studio_id, package_id, template_id, event_date, event_time_str, 
-                  event_location, event_details, package_price_snapshot, travel_fee_snapshot, total_amount))
+            """, (client_id, studio_id, package_id, template_id, event_date, event_time_str,
+                  event_type, event_location, event_details,
+                  contact_name, contact_phone, contact_email,
+                  package_price_snapshot, travel_fee_snapshot, total_amount))
             new_booking = cur.fetchone()
             booking_id = new_booking['booking_id']
 
@@ -162,7 +177,13 @@ def list_bookings():
             p.name AS package_name,
             b.event_date,
             b.event_time,
+            b.event_type,
             b.event_location,
+            b.contact_name,
+            b.contact_phone,
+            b.contact_email,
+            b.package_price_snapshot,
+            b.travel_fee_snapshot,
             b.total_amount,
             b.status,
             b.created_at,

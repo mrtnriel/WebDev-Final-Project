@@ -191,18 +191,54 @@
     badge.hidden = count === 0;
   }
 
+  function updateAccountIndicator() {
+    const accountBtn = document.getElementById("nav-account-btn");
+    if (!accountBtn) return;
+
+    const api = window.FlicksyAPI;
+    const user = api ? api.getUser() : null;
+    const isAuthed = Boolean(api && api.isAuthenticated() && user);
+
+    accountBtn.classList.toggle("is-authenticated", isAuthed);
+    if (isAuthed) {
+      const displayName = user.full_name || user.email || "Account";
+      const roleLabel = user.role ? ` (${user.role})` : "";
+      accountBtn.setAttribute("title", `Signed in as ${displayName}${roleLabel}`);
+      accountBtn.setAttribute("aria-label", `Account: ${displayName}`);
+    } else {
+      accountBtn.setAttribute("title", "Log in / Sign up");
+      accountBtn.setAttribute("aria-label", "Log in or create an account");
+    }
+  }
+
   renderHeader();
   renderFooter();
   updateCartBadge();
+  updateAccountIndicator();
 
-  // Keep cart badge synced across tabs
+  // Silently verify existing JWT session on load
+  if (window.FlicksyAPI && window.FlicksyAPI.isAuthenticated()) {
+    window.FlicksyAPI.fetchMe().then(() => {
+      updateAccountIndicator();
+    });
+  }
+
+  // Keep cart badge & auth state synced across tabs and in-page changes
   window.addEventListener("storage", (e) => {
     if (e.key === CART_STORAGE_KEY) {
       updateCartBadge();
     }
+    if (e.key === "flicksy_token" || e.key === "flicksy_user") {
+      updateAccountIndicator();
+    }
+  });
+
+  window.addEventListener("flicksy:auth-changed", () => {
+    updateAccountIndicator();
   });
 
   window.FlicksyLayout = {
     updateCartBadge,
+    updateAccountIndicator,
   };
 })();
