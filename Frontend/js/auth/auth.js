@@ -1,0 +1,432 @@
+/* ==========================================================================
+   Flicksy — Login & Create Account Interactive Logic
+   ========================================================================== */
+
+(function () {
+  "use strict";
+
+  const AUTH_STORAGE_KEY = "flicksy_auth_user";
+  const USERS_STORAGE_KEY = "flicksy_registered_users";
+  const CART_STORAGE_KEY = "flicksy_package_cart";
+
+  const loginPanel = document.getElementById("login-panel");
+  const signupPanel = document.getElementById("signup-panel");
+  const loginForm = document.getElementById("login-form");
+  const signupForm = document.getElementById("signup-form");
+  const loginError = document.getElementById("login-error");
+  const signupError = document.getElementById("signup-error");
+
+  const sessionBanner = document.getElementById("auth-session-banner");
+  const sessionText = document.getElementById("auth-session-text");
+  const sessionLogoutBtn = document.getElementById("auth-session-logout");
+
+  const modalBackdrop = document.getElementById("modal-backdrop");
+  const modalClose = document.getElementById("modal-close");
+  const modalEyebrow = document.getElementById("modal-eyebrow");
+  const modalTitle = document.getElementById("modal-title");
+  const modalBody = document.getElementById("modal-body");
+  const toastEl = document.getElementById("toast");
+
+  let toastTimer = null;
+
+  /* ------------------------------------------------------------------------
+     Helpers: Toast, Modal, Storage
+     ------------------------------------------------------------------------ */
+  function showToast(message) {
+    if (!toastEl) return;
+    toastEl.textContent = message;
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastEl.hidden = true;
+    }, 3400);
+  }
+
+  function openModal({ eyebrow = "FLICKSY", title = "Notice", html = "" }) {
+    if (!modalBackdrop) return;
+    modalEyebrow.textContent = eyebrow;
+    modalTitle.textContent = title;
+    modalBody.innerHTML = html;
+    modalBackdrop.hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeModal() {
+    if (!modalBackdrop) return;
+    modalBackdrop.hidden = true;
+    document.body.style.overflow = "";
+  }
+
+  if (modalClose) modalClose.addEventListener("click", closeModal);
+  if (modalBackdrop) {
+    modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalBackdrop) closeModal();
+    });
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && modalBackdrop && !modalBackdrop.hidden) {
+      closeModal();
+    }
+  });
+
+  function getSavedUser() {
+    try {
+      const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function saveCurrentUser(user) {
+    try {
+      localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(user));
+    } catch {
+      // Ignore storage quota errors
+    }
+    renderSessionBanner();
+  }
+
+  function clearCurrentUser() {
+    try {
+      localStorage.removeItem(AUTH_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    renderSessionBanner();
+  }
+
+  function getRegisteredUsers() {
+    try {
+      const raw = localStorage.getItem(USERS_STORAGE_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveRegisteredUsers(users) {
+    try {
+      localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function renderSessionBanner() {
+    if (!sessionBanner || !sessionText) return;
+    const user = getSavedUser();
+    if (user && user.email) {
+      const displayName = user.name || user.email;
+      sessionText.textContent = `Signed in as ${displayName}`;
+      sessionBanner.hidden = false;
+    } else {
+      sessionBanner.hidden = true;
+    }
+  }
+
+  if (sessionLogoutBtn) {
+    sessionLogoutBtn.addEventListener("click", () => {
+      clearCurrentUser();
+      showToast("You have been signed out.");
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Mode Switching (Login <-> Sign Up)
+     ------------------------------------------------------------------------ */
+  function setMode(mode, { updateUrl = true } = {}) {
+    const isSignup = mode === "signup";
+    if (loginPanel) loginPanel.hidden = isSignup;
+    if (signupPanel) signupPanel.hidden = !isSignup;
+
+    document.title = isSignup
+      ? "Sign Up — Flicksy Photobooth Rentals"
+      : "Login — Flicksy Photobooth Rentals";
+
+    clearErrors();
+
+    if (updateUrl && window.history && window.history.replaceState) {
+      const url = new URL(window.location.href);
+      if (isSignup) {
+        url.searchParams.set("mode", "signup");
+      } else {
+        url.searchParams.delete("mode");
+      }
+      window.history.replaceState({}, "", url.toString());
+    }
+  }
+
+  function clearErrors() {
+    if (loginError) {
+      loginError.hidden = true;
+      loginError.textContent = "";
+    }
+    if (signupError) {
+      signupError.hidden = true;
+      signupError.textContent = "";
+    }
+    document.querySelectorAll(".auth-input.is-invalid").forEach((input) => {
+      input.classList.remove("is-invalid");
+    });
+  }
+
+  document.querySelectorAll("[data-switch-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setMode(btn.dataset.switchMode);
+    });
+  });
+
+  // Read initial mode from URL (?mode=signup)
+  const initialParams = new URLSearchParams(window.location.search);
+  setMode(initialParams.get("mode") === "signup" ? "signup" : "login", { updateUrl: false });
+
+  /* ------------------------------------------------------------------------
+     Password Visibility Toggles
+     ------------------------------------------------------------------------ */
+  document.querySelectorAll("[data-toggle-password]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetId = btn.dataset.togglePassword;
+      const input = document.getElementById(targetId);
+      if (!input) return;
+
+      const isCurrentlyPassword = input.type === "password";
+      input.type = isCurrentlyPassword ? "text" : "password";
+      btn.setAttribute("aria-pressed", String(isCurrentlyPassword));
+      btn.setAttribute("aria-label", isCurrentlyPassword ? "Hide password" : "Show password");
+
+      const hiddenIcon = btn.querySelector(".auth-eye-icon--hidden");
+      const visibleIcon = btn.querySelector(".auth-eye-icon--visible");
+      if (hiddenIcon) hiddenIcon.hidden = isCurrentlyPassword;
+      if (visibleIcon) visibleIcon.hidden = !isCurrentlyPassword;
+    });
+  });
+
+  /* ------------------------------------------------------------------------
+     Terms & Conditions Modal
+     ------------------------------------------------------------------------ */
+  const openTermsBtn = document.getElementById("open-terms-btn");
+  if (openTermsBtn) {
+    openTermsBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      openModal({
+        eyebrow: "FLICKSY LEGAL",
+        title: "Terms and Conditions",
+        html: `
+          <p>By creating a Flicksy account, you agree to provide accurate event and contact details for studio bookings and split-payment coordination.</p>
+          <p style="margin-top:12px;">All listed photobooth studios carry verified host protection coverage, and reservations require zero upfront charge until vendor confirmation.</p>
+          <button type="button" class="modal-action-btn" id="accept-terms-modal-btn">I Understand</button>
+        `,
+      });
+      const acceptBtn = document.getElementById("accept-terms-modal-btn");
+      if (acceptBtn) {
+        acceptBtn.addEventListener("click", () => {
+          const checkbox = document.getElementById("signup-terms");
+          if (checkbox) checkbox.checked = true;
+          closeModal();
+        });
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Form Validation & Submission
+     ------------------------------------------------------------------------ */
+  function isValidEmail(email) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  }
+
+  function showFormError(el, message, inputEl) {
+    if (el) {
+      el.textContent = message;
+      el.hidden = false;
+    }
+    if (inputEl) {
+      inputEl.classList.add("is-invalid");
+      inputEl.focus();
+    }
+  }
+
+  if (loginForm) {
+    loginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      clearErrors();
+
+      const emailInput = document.getElementById("login-email");
+      const passwordInput = document.getElementById("login-password");
+      const email = emailInput.value.trim();
+      const password = passwordInput.value;
+
+      if (!email || !isValidEmail(email)) {
+        showFormError(loginError, "Please enter a valid email address.", emailInput);
+        return;
+      }
+      if (!password || password.length < 6) {
+        showFormError(loginError, "Please enter your password (at least 6 characters).", passwordInput);
+        return;
+      }
+
+      const users = getRegisteredUsers();
+      const existing = users.find((u) => u.email.toLowerCase() === email.toLowerCase());
+      const name = existing ? `${existing.firstName} ${existing.lastName}`.trim() : email.split("@")[0];
+
+      saveCurrentUser({
+        name,
+        email,
+        provider: "email",
+        signedInAt: new Date().toISOString(),
+      });
+
+      showToast(`Welcome back, ${name}!`);
+      loginForm.reset();
+    });
+  }
+
+  if (signupForm) {
+    signupForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      clearErrors();
+
+      const firstNameInput = document.getElementById("signup-first-name");
+      const lastNameInput = document.getElementById("signup-last-name");
+      const emailInput = document.getElementById("signup-email");
+      const passwordInput = document.getElementById("signup-password");
+      const confirmInput = document.getElementById("signup-confirm-password");
+      const termsCheckbox = document.getElementById("signup-terms");
+
+      const firstName = firstNameInput.value.trim();
+      const lastName = lastNameInput.value.trim();
+      const email = emailInput.value.trim();
+      const password = passwordInput.value;
+      const confirmPassword = confirmInput.value;
+
+      if (!firstName) {
+        showFormError(signupError, "Please enter your first name.", firstNameInput);
+        return;
+      }
+      if (!lastName) {
+        showFormError(signupError, "Please enter your last name.", lastNameInput);
+        return;
+      }
+      if (!email || !isValidEmail(email)) {
+        showFormError(signupError, "Please enter a valid email address.", emailInput);
+        return;
+      }
+      if (password.length < 6) {
+        showFormError(signupError, "Password must be at least 6 characters.", passwordInput);
+        return;
+      }
+      if (password !== confirmPassword) {
+        showFormError(signupError, "Passwords do not match.", confirmInput);
+        return;
+      }
+      if (!termsCheckbox.checked) {
+        showFormError(signupError, "Please agree to the Terms and Conditions to continue.");
+        termsCheckbox.focus();
+        return;
+      }
+
+      const users = getRegisteredUsers();
+      const filtered = users.filter((u) => u.email.toLowerCase() !== email.toLowerCase());
+      filtered.push({ firstName, lastName, email });
+      saveRegisteredUsers(filtered);
+
+      const fullName = `${firstName} ${lastName}`;
+      saveCurrentUser({
+        name: fullName,
+        email,
+        provider: "email",
+        signedInAt: new Date().toISOString(),
+      });
+
+      showToast(`Account created! Welcome to Flicksy, ${firstName}.`);
+      signupForm.reset();
+      setMode("login");
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Social Auth Buttons (Google / Facebook)
+     ------------------------------------------------------------------------ */
+  document.querySelectorAll("[data-social-provider]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const provider = btn.dataset.socialProvider;
+      saveCurrentUser({
+        name: `${provider} Guest`,
+        email: `guest@${provider.toLowerCase()}.flicksy.ph`,
+        provider: provider.toLowerCase(),
+        signedInAt: new Date().toISOString(),
+      });
+      showToast(`Signed in with ${provider}.`);
+    });
+  });
+
+  /* ------------------------------------------------------------------------
+     Shared Navbar Cart Button (on auth page)
+     ------------------------------------------------------------------------ */
+  const navCartBtn = document.getElementById("nav-search-bag-btn");
+  if (navCartBtn) {
+    navCartBtn.addEventListener("click", () => {
+      let cart = [];
+      try {
+        const raw = localStorage.getItem(CART_STORAGE_KEY);
+        cart = raw ? JSON.parse(raw) : [];
+      } catch {
+        cart = [];
+      }
+      openModal({
+        eyebrow: "BOOKING CART",
+        title: "Your Photobooth Cart",
+        html:
+          cart.length === 0
+            ? `<p>Your cart is currently empty. Browse curated photobooth packages to start planning your event.</p><a href="../packages/packages.html" class="modal-action-btn">Browse Packages</a>`
+            : `<p>You have <strong>${cart.length}</strong> package(s) saved in your booking cart.</p><a href="../packages/packages.html" class="modal-action-btn">View Booking Cart</a>`,
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Photobooth Strip Printing Animation (Matches Landing Page)
+     ------------------------------------------------------------------------ */
+  const boothPhotoEl = document.querySelector(".booth-side-photo");
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  if (boothPhotoEl && !prefersReducedMotion) {
+    const BOOTH_PRINT_STRIPS = [
+      { src: "../../assets/95654.png", width: "199.71%", objectFit: "fill" },
+      { src: "../../assets/5daf8.png", width: "192.85%", objectFit: "fill" },
+      { src: "../../assets/f49fb.png", width: "100%", objectFit: "cover" },
+      { src: "../../assets/c67a0.png", width: "200.56%", objectFit: "fill" },
+      { src: "../../assets/af27d.png", width: "100%", objectFit: "cover" },
+      { src: "../../assets/14bb3.png", width: "200%", objectFit: "fill" },
+      { src: "../../assets/b6e8a.png", width: "100%", objectFit: "cover" },
+    ];
+
+    let stripIndex = 0;
+
+    function cycleBoothStrip() {
+      boothPhotoEl.classList.remove("is-printing");
+      boothPhotoEl.classList.add("is-retracting");
+
+      setTimeout(() => {
+        stripIndex = (stripIndex + 1) % BOOTH_PRINT_STRIPS.length;
+        const nextStrip = BOOTH_PRINT_STRIPS[stripIndex];
+        boothPhotoEl.src = nextStrip.src;
+        boothPhotoEl.style.width = nextStrip.width;
+        boothPhotoEl.style.objectFit = nextStrip.objectFit;
+
+        // Force reflow before printing down
+        void boothPhotoEl.offsetWidth;
+
+        boothPhotoEl.classList.remove("is-retracting");
+        boothPhotoEl.classList.add("is-printing");
+      }, 580);
+    }
+
+    setInterval(cycleBoothStrip, 3400);
+  }
+
+  // Initial session state check
+  renderSessionBanner();
+})();
