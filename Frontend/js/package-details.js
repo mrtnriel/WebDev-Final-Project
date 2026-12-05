@@ -328,53 +328,11 @@
   if (bookNowBtn) {
     bookNowBtn.addEventListener("click", () => {
       const addons = getSelectedAddons();
-      const addonsTotal = addons.reduce((sum, a) => sum + a.price, 0);
-      const grandTotal = currentPkg.price + addonsTotal;
-
-      openModal({
-        eyebrow: `${currentPkg.studio} · ZERO UPFRONT CHARGE`,
-        title: `Book ${currentPkg.name}`,
-        html: `
-          <p>Select your event date to request a date hold. You only pay the 30% downpayment once the studio confirms availability.</p>
-          <div class="pd-modal-field">
-            <label for="pd-event-date">Preferred Event Date</label>
-            <input type="date" id="pd-event-date" />
-          </div>
-          <div class="pd-modal-field">
-            <label for="pd-venue-location">Event Venue / City</label>
-            <input type="text" id="pd-venue-location" placeholder="e.g. Rockwell, Makati City" />
-          </div>
-          <div class="pd-modal-summary">
-            <div class="pd-modal-row">
-              <span>Base Package</span>
-              <span>${formatPeso(currentPkg.price)}</span>
-            </div>
-            <div class="pd-modal-row">
-              <span>Additional Services (${addons.length})</span>
-              <span>${formatPeso(addonsTotal)}</span>
-            </div>
-            <div class="pd-modal-row pd-modal-row--total">
-              <span>Estimated Total</span>
-              <span>${formatPeso(grandTotal)}</span>
-            </div>
-            <div class="pd-modal-row" style="font-size: 13px; color: #5c0d10;">
-              <span>30% Downpayment Upon Acceptance</span>
-              <strong>${formatPeso(grandTotal * 0.3)}</strong>
-            </div>
-          </div>
-          <div class="pd-modal-actions">
-            <button type="button" class="modal-action-btn" id="pd-confirm-hold-btn">Confirm Hold Request</button>
-          </div>
-        `,
-      });
-
-      const confirmBtn = document.getElementById("pd-confirm-hold-btn");
-      if (confirmBtn) {
-        confirmBtn.addEventListener("click", () => {
-          closeModal();
-          showToast(`Date hold requested for ${currentPkg.name}!`);
-        });
+      const query = new URLSearchParams({ id: currentPkg.id });
+      if (addons.length > 0) {
+        query.set("addons", addons.map((a) => a.id).join(","));
       }
+      window.location.href = `booking.html?${query.toString()}`;
     });
   }
 
