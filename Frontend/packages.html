@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Packages — Flicksy Photobooth Rentals</title>
+  <meta
+    name="description"
+    content="Compare verified photobooth studios, see real upfront pricing, and configure your photobooth package on Flicksy."
+  />
+
+  <!-- Google Fonts matching Figma & Flicksy design system -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Gothic+A1:wght@400;600;700&family=Inter:wght@400;500;600&family=Libre+Franklin:wght@400;600;700;800&family=Special+Gothic+Condensed+One&family=Special+Gothic+Expanded+One&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="css/styles.css?v=2" />
+  <link rel="stylesheet" href="css/packages.css" />
+</head>
+<body class="packages-page">
+  <!-- Shared Sticky Top Navigation Bar (rendered by js/layout.js) -->
+  <header class="site-header" id="top" data-shared-header data-active-nav="packages"></header>
+
+  <main class="pkg-main">
+    <!-- Page Title & Subtitle -->
+    <section class="pkg-intro" aria-labelledby="packages-heading">
+      <div class="pkg-shell">
+        <h1 class="pkg-page-title" id="packages-heading">Packages</h1>
+        <p class="pkg-page-subtitle">
+          Compare verified photobooth studios, see real upfront pricing, and book with zero upfront charge.
+        </p>
+      </div>
+    </section>
+
+    <!-- Filter Sidebar + Packages Grid -->
+    <section class="pkg-catalog-section" aria-label="Photobooth Packages Catalog">
+      <div class="pkg-shell pkg-catalog-layout">
+        <!-- Left Sidebar: Filter Packages -->
+        <aside class="pkg-filter-card" aria-labelledby="filter-packages-heading">
+          <h2 class="pkg-filter-title" id="filter-packages-heading">Filter Packages</h2>
+
+          <form class="pkg-filter-form" id="pkg-filter-form" novalidate>
+            <!-- SEARCH -->
+            <div class="pkg-field">
+              <label class="pkg-field-label" for="filter-search">SEARCH</label>
+              <div class="pkg-control-wrap">
+                <input
+                  type="text"
+                  id="filter-search"
+                  name="search"
+                  class="pkg-control pkg-control--input"
+                  placeholder="Glamour, 360, ..."
+                  autocomplete="off"
+                />
+                <svg class="pkg-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M6 3.5L10.5 8L6 12.5" stroke="#1e1c1a" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+            </div>
+
+            <!-- OCCASION -->
+            <div class="pkg-field">
+              <label class="pkg-field-label" for="filter-occasion">OCCASION</label>
+              <div class="pkg-control-wrap">
+                <select id="filter-occasion" name="occasion" class="pkg-control pkg-control--select">
+                  <option value="">All Occasion</option>
+                  <option value="Birthday">Birthday</option>
+                  <option value="Wedding">Wedding</option>
+                  <option value="Debut">Debut</option>
+                  <option value="Corporate">Corporate</option>
+                  <option value="Graduation">Graduation</option>
+                  <option value="Others">Others</option>
+                </select>
+                <svg class="pkg-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M6 3.5L10.5 8L6 12.5" stroke="#1e1c1a" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+            </div>
+
+            <!-- LOCATION / SERVICE AREA -->
+            <div class="pkg-field">
+              <label class="pkg-field-label" for="filter-location">LOCATION / SERVICE AREA</label>
+              <div class="pkg-control-wrap">
+                <select id="filter-location" name="location" class="pkg-control pkg-control--select">
+                  <option value="">Any Location</option>
+                  <option value="Makati City">Makati City</option>
+                  <option value="Pasay City">Pasay City</option>
+                  <option value="Quezon City">Quezon City</option>
+                  <option value="Taguig">Taguig / BGC</option>
+                  <option value="Manila">Manila</option>
+                </select>
+                <svg class="pkg-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M6 3.5L10.5 8L6 12.5" stroke="#1e1c1a" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+            </div>
+
+            <!-- PRICES RANGE -->
+            <div class="pkg-field">
+              <label class="pkg-field-label" for="filter-price">PRICES RANGE</label>
+              <div class="pkg-control-wrap">
+                <select id="filter-price" name="price" class="pkg-control pkg-control--select">
+                  <option value="">Any Prices</option>
+                  <option value="under-19000">Under ₱19,000</option>
+                  <option value="19000-20000">₱19,000 – ₱20,000</option>
+                  <option value="above-20000">Above ₱20,000</option>
+                </select>
+                <svg class="pkg-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M6 3.5L10.5 8L6 12.5" stroke="#1e1c1a" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="pkg-filter-actions">
+              <button type="button" class="pkg-btn-reset" id="filter-reset-btn">Reset</button>
+              <button type="submit" class="pkg-btn-save" id="filter-save-btn">Save</button>
+            </div>
+          </form>
+        </aside>
+
+        <!-- Right Grid: Package Cards -->
+        <div class="pkg-grid-column">
+          <div class="pkg-grid" id="packages-grid">
+            <!-- Card 1: PB&J OG -->
+            <article
+              class="pkg-card"
+              data-package-id="pbj-og"
+              data-name="PB&amp;J OG"
+              data-studio="Photo Booth by PB&amp;J"
+              data-price="18000"
+              data-occasions="Birthday,Wedding"
+              data-locations="Makati City,Pasay City,Quezon City"
+              data-keywords="pb&amp;j og vintage enclosed intimate cozy classic booth"
+            >
+              <div class="pkg-card-top">
+                <span class="pkg-occasion-badge">Birthday / Wedding</span>
+                <p class="pkg-rating" aria-label="4.7 out of 5 stars from 61 reviews">
+                  <span class="pkg-rating-star" aria-hidden="true">★</span>
+                  <span class="pkg-rating-score">4.7</span>
+                  <span class="pkg-rating-count"> (61 Reviews)</span>
+                </p>
+              </div>
+
+              <div class="pkg-card-media">
+                <img
+                  src="assets/d0f7a.png"
+                  alt="PB&amp;J OG enclosed wooden photobooth with blue curtain"
+                  class="pkg-card-img pkg-card-img--og"
+                />
+              </div>
+
+              <h3 class="pkg-card-title">PB&amp;J OG</h3>
+              <p class="pkg-card-studio">Photo Booth by PB&amp;J</p>
+              <p class="pkg-card-price">₱18,000.00</p>
+
+              <p class="pkg-card-desc">
+                Our PB&amp;J OG booth offers a cozy and private photo experience, perfect for capturing intimate, candid moments with your loved ones. Step inside this charming vintage-inspired booth for a timeless touch to your event.
+              </p>
+
+              <p class="pkg-card-area">
+                Service Area: Makati City, Pasay City, Quezon City...
+              </p>
+
+              <div class="pkg-card-footer">
+                <button type="button" class="pkg-configure-btn" data-package-id="pbj-og">
+                  <span>Configure &amp; Book</span>
+                  <svg class="pkg-arrow-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                    <path d="M3.75 9H14.25M14.25 9L9.75 4.5M14.25 9L9.75 13.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+              </div>
+            </article>
+
+            <!-- Card 2: PB&J OG MAX -->
+            <article
+              class="pkg-card"
+              data-package-id="pbj-og-max"
+              data-name="PB&amp;J OG MAX"
+              data-studio="Photo Booth by PB&amp;J"
+              data-price="20000"
+              data-occasions="Birthday,Wedding"
+              data-locations="Makati City,Pasay City,Quezon City"
+              data-keywords="pb&amp;j og max spacious group vintage enclosed booth"
+            >
+              <div class="pkg-card-top">
+                <span class="pkg-occasion-badge">Birthday / Wedding</span>
+                <p class="pkg-rating" aria-label="4.7 out of 5 stars from 61 reviews">
+                  <span class="pkg-rating-star" aria-hidden="true">★</span>
+                  <span class="pkg-rating-score">4.7</span>
+                  <span class="pkg-rating-count"> (61 Reviews)</span>
+                </p>
+              </div>
+
+              <div class="pkg-card-media">
+                <img
+                  src="assets/e31f4.png"
+                  alt="PB&amp;J OG MAX spacious wooden photobooth"
+                  class="pkg-card-img pkg-card-img--og-max"
+                />
+              </div>
+
+              <h3 class="pkg-card-title">PB&amp;J OG MAX</h3>
+              <p class="pkg-card-studio">Photo Booth by PB&amp;J</p>
+              <p class="pkg-card-price">₱20,000.00</p>
+
+              <p class="pkg-card-desc">
+                Slightly larger than our OG booth, the PB&amp;J OG Max offers a more spacious set up for bigger group shots. Enjoy the same timeless, vintage-inspired booth with added room to capture unforgettable moments.
+              </p>
+
+              <p class="pkg-card-area">
+                Service Area: Makati City, Pasay City, Quezon City...
+              </p>
+
+              <div class="pkg-card-footer">
+                <button type="button" class="pkg-configure-btn" data-package-id="pbj-og-max">
+                  <span>Configure &amp; Book</span>
+                  <svg class="pkg-arrow-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                    <path d="M3.75 9H14.25M14.25 9L9.75 4.5M14.25 9L9.75 13.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+              </div>
+            </article>
+
+            <!-- Card 3: PB&J 0.5 -->
+            <article
+              class="pkg-card"
+              data-package-id="pbj-05"
+              data-name="PB&amp;J 0.5"
+              data-studio="Photo Booth by PB&amp;J"
+              data-price="20000"
+              data-occasions="Birthday,Wedding"
+              data-locations="Makati City,Pasay City,Quezon City"
+              data-keywords="pb&amp;j 0.5 fisheye wide-angle modern black booth"
+            >
+              <div class="pkg-card-top">
+                <span class="pkg-occasion-badge">Birthday / Wedding</span>
+                <p class="pkg-rating" aria-label="4.7 out of 5 stars from 61 reviews">
+                  <span class="pkg-rating-star" aria-hidden="true">★</span>
+                  <span class="pkg-rating-score">4.7</span>
+                  <span class="pkg-rating-count"> (61 Reviews)</span>
+                </p>
+              </div>
+
+              <div class="pkg-card-media">
+                <img
+                  src="assets/4e3e8.png"
+                  alt="PB&amp;J 0.5 sleek black fisheye photobooth"
+                  class="pkg-card-img pkg-card-img--05"
+                />
+              </div>
+
+              <h3 class="pkg-card-title">PB&amp;J 0.5</h3>
+              <p class="pkg-card-studio">Photo Booth by PB&amp;J</p>
+              <p class="pkg-card-price">₱20,000.00</p>
+
+              <p class="pkg-card-desc">
+                Capture your guests from a whole new perspective with PB&amp;J 0.5. Using a fisheye lens for that fun, wide-angle effect, this booth takes photos from above, giving each shot a unique and playful twist. Perfect for those looking to create dynamic and quirky memories, PB&amp;J 0.5 adds a fresh, modern touch to any event.
+              </p>
+
+              <p class="pkg-card-area">
+                Service Area: Makati City, Pasay City, Quezon City...
+              </p>
+
+              <div class="pkg-card-footer">
+                <button type="button" class="pkg-configure-btn" data-package-id="pbj-05">
+                  <span>Configure &amp; Book</span>
+                  <svg class="pkg-arrow-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                    <path d="M3.75 9H14.25M14.25 9L9.75 4.5M14.25 9L9.75 13.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+              </div>
+            </article>
+
+            <!-- Card 4: PB&J 2.0 -->
+            <article
+              class="pkg-card"
+              data-package-id="pbj-20"
+              data-name="PB&amp;J 2.0"
+              data-studio="Photo Booth by PB&amp;J"
+              data-price="20000"
+              data-occasions="Birthday,Wedding"
+              data-locations="Makati City,Pasay City,Quezon City"
+              data-keywords="pb&amp;j 2.0 group standing modern vintage blue curtain booth"
+            >
+              <div class="pkg-card-top">
+                <span class="pkg-occasion-badge">Birthday / Wedding</span>
+                <p class="pkg-rating" aria-label="4.7 out of 5 stars from 61 reviews">
+                  <span class="pkg-rating-star" aria-hidden="true">★</span>
+                  <span class="pkg-rating-score">4.7</span>
+                  <span class="pkg-rating-count"> (61 Reviews)</span>
+                </p>
+              </div>
+
+              <div class="pkg-card-media">
+                <img
+                  src="assets/a4360.png"
+                  alt="PB&amp;J 2.0 curved blue canopy photobooth"
+                  class="pkg-card-img pkg-card-img--20"
+                />
+              </div>
+
+              <h3 class="pkg-card-title">PB&amp;J 2.0</h3>
+              <p class="pkg-card-studio">Photo Booth by PB&amp;J</p>
+              <p class="pkg-card-price">₱20,000.00</p>
+
+              <p class="pkg-card-desc">
+                Slightly larger than our OG booth, the PB&amp;J 2.0 provides just a bit more space, allowing guests to stand comfortably while still maintaining the intimate, personal feel. Ideal for group photos or those who want a little extra room, PB&amp;J 2.0 blends vintage charm with modern functionality, giving your event a stylish and engaging photo experience.
+              </p>
+
+              <p class="pkg-card-area">
+                Service Area: Makati City, Pasay City, Quezon City...
+              </p>
+
+              <div class="pkg-card-footer">
+                <button type="button" class="pkg-configure-btn" data-package-id="pbj-20">
+                  <span>Configure &amp; Book</span>
+                  <svg class="pkg-arrow-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                    <path d="M3.75 9H14.25M14.25 9L9.75 4.5M14.25 9L9.75 13.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+              </div>
+            </article>
+          </div>
+
+          <!-- Empty State (shown when filters match 0 packages) -->
+          <div class="pkg-empty-state" id="pkg-empty-state" hidden>
+            <h3>No matching packages found</h3>
+            <p>Try adjusting your search keywords, occasion, service area, or price range.</p>
+            <button type="button" class="pkg-btn-save" id="pkg-empty-reset-btn">Reset Filters</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Shared Flicksy Footer (rendered by js/layout.js) -->
+  <footer class="site-footer" data-shared-footer data-active-nav="packages"></footer>
+
+  <!-- Interactive Configure & Book / Cart / Account Modal -->
+  <div class="flicksy-modal-backdrop" id="flicksy-modal" hidden aria-hidden="true">
+    <div class="flicksy-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button type="button" class="modal-close-btn" id="modal-close-btn" aria-label="Close modal">×</button>
+      <p class="modal-eyebrow" id="modal-eyebrow">FLICKSY</p>
+      <h3 class="modal-title" id="modal-title">Package Details</h3>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="flicksy-toast" id="flicksy-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/layout.js"></script>
+  <script src="js/packages.js"></script>
+</body>
+</html>

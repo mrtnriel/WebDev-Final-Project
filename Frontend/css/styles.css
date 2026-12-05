@@ -231,11 +231,36 @@ button {
 
 .nav-icon-group-btn,
 .nav-avatar-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: 999px;
   transition: transform 160ms var(--ease-out-expo), opacity 160ms ease;
+}
+
+.nav-cart-badge {
+  position: absolute;
+  top: -7px;
+  right: -8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background-color: var(--gold);
+  color: var(--maroon-deep);
+  font-family: var(--font-libre);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.nav-cart-badge[hidden] {
+  display: none;
 }
 
 .nav-icon-group-btn:hover,
