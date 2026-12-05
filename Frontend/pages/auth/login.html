@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — Flicksy Photobooth Rentals</title>
+  <meta
+    name="description"
+    content="Log in or create your Flicksy account to manage photobooth bookings, favorite studios, and event receipts."
+  />
+
+  <!-- Google Fonts matching Figma & Flicksy design system -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Gothic+A1:wght@400;500;600;700&family=Libre+Franklin:wght@400;600;700;800&family=Special+Gothic+Condensed+One&family=Special+Gothic+Expanded+One&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="../../css/styles.css?v=2" />
+  <link rel="stylesheet" href="../../css/auth/auth.css" />
+</head>
+<body class="auth-page">
+  <!-- Shared Sticky Top Navigation Bar (rendered by js/layout.js) -->
+  <header class="site-header" id="top" data-shared-header data-base-path="../../" data-active-nav="auth"></header>
+
+  <main class="auth-main">
+    <section class="auth-shell" aria-label="Account authentication">
+      <!-- Left Column: Flicksy Photobooth Illustration -->
+      <div class="auth-booth-col" aria-hidden="true">
+        <div class="auth-booth-stage">
+          <div class="auth-booth">
+            <div class="booth-top-sign">
+              <img src="../../assets/5e389.svg" alt="" class="booth-sign-pole" width="20" height="30" />
+              <div class="booth-sign-board">
+                <img src="../../assets/d028a.svg" alt="" class="booth-sign-frame" width="276" height="81" />
+                <img src="../../assets/638b8.svg" alt="" class="booth-sign-trim booth-sign-trim--top" width="274" height="9" />
+                <img src="../../assets/eb09c.svg" alt="" class="booth-sign-trim booth-sign-trim--bottom" width="274" height="9" />
+                <img src="../../assets/8097c.svg" alt="" class="booth-sign-rivet rivet-tl" width="3" height="3" />
+                <img src="../../assets/8097c.svg" alt="" class="booth-sign-rivet rivet-tc" width="3" height="3" />
+                <img src="../../assets/8097c.svg" alt="" class="booth-sign-rivet rivet-tr" width="3" height="3" />
+                <img src="../../assets/8097c.svg" alt="" class="booth-sign-rivet rivet-bl" width="3" height="3" />
+                <img src="../../assets/8097c.svg" alt="" class="booth-sign-rivet rivet-bc" width="3" height="3" />
+                <img src="../../assets/8097c.svg" alt="" class="booth-sign-rivet rivet-br" width="3" height="3" />
+                <img src="../../assets/fcf7a.svg" alt="" class="booth-sign-inner" width="238" height="55" />
+                <span class="booth-sign-wordmark">flicksy.</span>
+              </div>
+            </div>
+
+            <div class="booth-cabinet">
+              <img src="../../assets/889f7.png" alt="Flicksy vintage enclosed photobooth" class="booth-cabinet-img" />
+            </div>
+
+            <div class="booth-side-strip">
+              <img src="../../assets/44a54.svg" alt="" class="booth-side-slot" width="102" height="9" />
+              <div class="booth-side-photo-wrap">
+                <img src="../../assets/95654.png" alt="" class="booth-side-photo" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Login & Sign Up Forms -->
+      <div class="auth-form-col">
+        <!-- Signed-in session banner (only shown when a user is signed in) -->
+        <div class="auth-session-banner" id="auth-session-banner" hidden>
+          <span id="auth-session-text"></span>
+          <button type="button" class="auth-session-logout" id="auth-session-logout">Sign out</button>
+        </div>
+
+        <!-- =====================================================
+             LOGIN VIEW
+             ===================================================== -->
+        <div class="auth-panel auth-panel--login" id="login-panel" data-auth-panel="login">
+          <div class="auth-heading-wrap">
+            <h1 class="auth-title" id="login-heading">Login</h1>
+          </div>
+
+          <form class="auth-form" id="login-form" novalidate aria-labelledby="login-heading">
+            <div class="auth-fields">
+              <div class="auth-field-row">
+                <div class="auth-field">
+                  <label class="auth-label" for="login-email">Email</label>
+                  <div class="auth-input-wrap">
+                    <input
+                      type="email"
+                      id="login-email"
+                      name="email"
+                      class="auth-input"
+                      autocomplete="email"
+                      required
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div class="auth-field-row">
+                <div class="auth-field">
+                  <label class="auth-label" for="login-password">Password</label>
+                  <div class="auth-input-wrap auth-input-wrap--password">
+                    <input
+                      type="password"
+                      id="login-password"
+                      name="password"
+                      class="auth-input"
+                      autocomplete="current-password"
+                      required
+                    />
+                    <button
+                      type="button"
+                      class="auth-eye-btn"
+                      data-toggle-password="login-password"
+                      aria-label="Show password"
+                      aria-pressed="false"
+                    >
+                      <img src="../../assets/84c44.svg" alt="" width="22" height="22" class="auth-eye-icon auth-eye-icon--hidden" />
+                      <svg class="auth-eye-icon auth-eye-icon--visible" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true" hidden>
+                        <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" stroke="#1e1c1a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                        <circle cx="12" cy="12" r="3" stroke="#1e1c1a" stroke-width="1.8" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <p class="auth-error" id="login-error" role="alert" hidden></p>
+
+            <div class="auth-actions auth-actions--login">
+              <button type="submit" class="auth-submit-btn">Sign in</button>
+
+              <div class="auth-divider" aria-hidden="true">
+                <img src="../../assets/d1f33.svg" alt="" width="231" height="1" class="auth-divider-line auth-divider-line--left" />
+                <span class="auth-divider-text">or</span>
+                <img src="../../assets/8481a.svg" alt="" width="212" height="1" class="auth-divider-line auth-divider-line--right" />
+              </div>
+
+              <div class="auth-social-row">
+                <button type="button" class="auth-social-btn" data-social-provider="Google" aria-label="Sign in with Google">
+                  <img src="../../assets/08fbe.svg" alt="" width="40" height="40" />
+                </button>
+                <button type="button" class="auth-social-btn" data-social-provider="Facebook" aria-label="Sign in with Facebook">
+                  <img src="../../assets/6f9d3.svg" alt="" width="38" height="38" />
+                </button>
+              </div>
+
+              <p class="auth-switch-text">
+                New to Flicksy?
+                <button type="button" class="auth-switch-link" data-switch-mode="signup">Sign up</button>
+              </p>
+            </div>
+          </form>
+        </div>
+
+        <!-- =====================================================
+             SIGN UP VIEW
+             ===================================================== -->
+        <div class="auth-panel auth-panel--signup" id="signup-panel" data-auth-panel="signup" hidden>
+          <div class="auth-heading-wrap">
+            <h1 class="auth-title" id="signup-heading">Sign up</h1>
+          </div>
+
+          <form class="auth-form" id="signup-form" novalidate aria-labelledby="signup-heading">
+            <div class="auth-fields">
+              <div class="auth-field-row auth-field-row--split">
+                <div class="auth-field">
+                  <label class="auth-label" for="signup-first-name">First Name *</label>
+                  <div class="auth-input-wrap">
+                    <input
+                      type="text"
+                      id="signup-first-name"
+                      name="firstName"
+                      class="auth-input"
+                      autocomplete="given-name"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div class="auth-field">
+                  <label class="auth-label" for="signup-last-name">Last Name *</label>
+                  <div class="auth-input-wrap">
+                    <input
+                      type="text"
+                      id="signup-last-name"
+                      name="lastName"
+                      class="auth-input"
+                      autocomplete="family-name"
+                      required
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div class="auth-field-row">
+                <div class="auth-field">
+                  <label class="auth-label" for="signup-email">Email *</label>
+                  <div class="auth-input-wrap">
+                    <input
+                      type="email"
+                      id="signup-email"
+                      name="email"
+                      class="auth-input"
+                      autocomplete="email"
+                      required
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div class="auth-field-row">
+                <div class="auth-field">
+                  <label class="auth-label" for="signup-password">Password *</label>
+                  <div class="auth-input-wrap auth-input-wrap--password">
+                    <input
+                      type="password"
+                      id="signup-password"
+                      name="password"
+                      class="auth-input"
+                      autocomplete="new-password"
+                      required
+                    />
+                    <button
+                      type="button"
+                      class="auth-eye-btn"
+                      data-toggle-password="signup-password"
+                      aria-label="Show password"
+                      aria-pressed="false"
+                    >
+                      <img src="../../assets/811b5.svg" alt="" width="22" height="22" class="auth-eye-icon auth-eye-icon--hidden" />
+                      <svg class="auth-eye-icon auth-eye-icon--visible" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true" hidden>
+                        <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" stroke="#1e1c1a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                        <circle cx="12" cy="12" r="3" stroke="#1e1c1a" stroke-width="1.8" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="auth-field-row">
+                <div class="auth-field">
+                  <label class="auth-label" for="signup-confirm-password">Confirm Password *</label>
+                  <div class="auth-input-wrap auth-input-wrap--password">
+                    <input
+                      type="password"
+                      id="signup-confirm-password"
+                      name="confirmPassword"
+                      class="auth-input"
+                      autocomplete="new-password"
+                      required
+                    />
+                    <button
+                      type="button"
+                      class="auth-eye-btn"
+                      data-toggle-password="signup-confirm-password"
+                      aria-label="Show confirm password"
+                      aria-pressed="false"
+                    >
+                      <img src="../../assets/811b5.svg" alt="" width="22" height="22" class="auth-eye-icon auth-eye-icon--hidden" />
+                      <svg class="auth-eye-icon auth-eye-icon--visible" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true" hidden>
+                        <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" stroke="#1e1c1a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                        <circle cx="12" cy="12" r="3" stroke="#1e1c1a" stroke-width="1.8" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="auth-terms-row">
+                <label class="auth-terms-label" for="signup-terms">
+                  <input type="checkbox" id="signup-terms" name="terms" class="auth-terms-checkbox" required />
+                  <span class="auth-terms-circle" aria-hidden="true"></span>
+                  <span class="auth-terms-text">
+                    I have read the
+                    <button type="button" class="auth-terms-link" id="open-terms-btn">Terms and Conditions</button>.
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <p class="auth-error" id="signup-error" role="alert" hidden></p>
+
+            <div class="auth-actions auth-actions--signup">
+              <button type="submit" class="auth-submit-btn">Sign up</button>
+
+              <div class="auth-divider" aria-hidden="true">
+                <img src="../../assets/d1f33.svg" alt="" width="231" height="1" class="auth-divider-line auth-divider-line--left" />
+                <span class="auth-divider-text">or</span>
+                <img src="../../assets/8481a.svg" alt="" width="212" height="1" class="auth-divider-line auth-divider-line--right" />
+              </div>
+
+              <div class="auth-social-row">
+                <button type="button" class="auth-social-btn" data-social-provider="Google" aria-label="Sign up with Google">
+                  <img src="../../assets/08fbe.svg" alt="" width="40" height="40" />
+                </button>
+                <button type="button" class="auth-social-btn" data-social-provider="Facebook" aria-label="Sign up with Facebook">
+                  <img src="../../assets/6f9d3.svg" alt="" width="38" height="38" />
+                </button>
+              </div>
+
+              <p class="auth-switch-text">
+                Already have an account?
+                <button type="button" class="auth-switch-link" data-switch-mode="login">Log in</button>
+              </p>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Shared Footer (rendered by js/layout.js) -->
+  <footer class="site-footer" data-shared-footer data-base-path="../../"></footer>
+
+  <!-- Interactive Modal Overlay -->
+  <div class="modal-backdrop" id="modal-backdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button type="button" class="modal-close" id="modal-close" aria-label="Close modal">✕</button>
+      <p class="modal-eyebrow" id="modal-eyebrow">FLICKSY</p>
+      <h2 class="modal-title" id="modal-title">Notice</h2>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="../../js/layout.js"></script>
+  <script src="../../js/auth/auth.js"></script>
+</body>
+</html>

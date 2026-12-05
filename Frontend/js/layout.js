@@ -39,6 +39,8 @@
     const packagesHref = `${base}pages/packages/packages.html`;
     const studiosHref = `${base}pages/studios/studios.html`;
     const galleryHref = `${base}gallery.html`;
+    const loginHref = `${base}pages/auth/login.html`;
+    const isAuthPage = active === "auth";
 
     const navItems = [
       { key: "home", label: "Home", href: homeHref },
@@ -91,15 +93,15 @@
           <img src="${base}assets/58890.svg" alt="" width="66" height="20" />
           <span class="nav-cart-badge" id="nav-cart-count" hidden>0</span>
         </button>
-        <button
-          type="button"
-          class="nav-avatar-btn"
+        <a
+          href="${loginHref}"
+          class="nav-avatar-btn${isAuthPage ? " is-active" : ""}"
           id="nav-account-btn"
-          aria-label="Account and Demo Persona Switcher"
-          title="Account / Switch Persona"
+          aria-label="Log in or create an account"
+          title="Log in / Sign up"${isAuthPage ? '\n          aria-current="page"' : ""}
         >
           <img src="${base}assets/063c1.svg" alt="" width="40" height="40" />
-        </button>
+        </a>
       </div>
     </nav>`;
 
@@ -133,6 +135,8 @@
     const packagesHref = `${base}pages/packages/packages.html`;
     const studiosHref = `${base}pages/studios/studios.html`;
     const galleryHref = `${base}gallery.html`;
+    const loginHref = `${base}pages/auth/login.html`;
+    const isAuthPage = active === "auth";
     const vendorsHref = onHome ? "#vendors" : `${base}index.html#vendors`;
 
     footerEl.innerHTML = `

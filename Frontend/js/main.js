@@ -354,28 +354,5 @@
     });
   }
 
-  // Navbar Account button
-  const accountBtn = document.getElementById("nav-account-btn");
-  if (accountBtn) {
-    accountBtn.addEventListener("click", () => {
-      openModal({
-        eyebrow: "FLICKSY PORTAL",
-        title: "Account & Persona Access",
-        html: `
-          <p>Sign in as a <strong>Client</strong>, <strong>Studio Vendor</strong>, or <strong>Platform Admin</strong> to test bookings, calendars, and split-payment receipts.</p>
-          <button type="button" class="modal-action-btn" id="modal-demo-client-btn">
-            Continue as Demo Client (Sarah)
-          </button>
-        `,
-      });
-
-      const demoBtn = document.getElementById("modal-demo-client-btn");
-      if (demoBtn) {
-        demoBtn.addEventListener("click", () => {
-          closeModal();
-          showToast("Signed in as Sarah Jenkins (Demo Client).");
-        });
-      }
-    });
-  }
+  // Navbar Account button navigates to pages/auth/login.html via layout.js
 })();

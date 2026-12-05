@@ -428,31 +428,8 @@
   // Configure & Book links navigate directly to package-details.html?id=<id>
 
   /* ------------------------------------------------------------------------
-     7. Navbar Actions (Search & Booking Cart Modal, Account Modal)
+     7. Navbar Actions (Search & Booking Cart Modal; Account link via layout.js)
      ------------------------------------------------------------------------ */
-  const navProfileBtn = document.getElementById("nav-account-btn");
-  if (navProfileBtn) {
-    navProfileBtn.addEventListener("click", () => {
-      openModal({
-        eyebrow: "FLICKSY PORTAL",
-        title: "Account & Persona Access",
-        html: `
-          <p>Sign in as a <strong>Client</strong>, <strong>Studio Vendor</strong>, or <strong>Platform Admin</strong> to manage bookings, blackout dates, and split-payment receipts.</p>
-          <button type="button" class="modal-action-btn" id="modal-demo-client-btn">
-            Continue as Demo Client (Sarah)
-          </button>
-        `,
-      });
-
-      const demoBtn = document.getElementById("modal-demo-client-btn");
-      if (demoBtn) {
-        demoBtn.addEventListener("click", () => {
-          closeModal();
-          showToast("Signed in as Sarah Jenkins (Demo Client).");
-        });
-      }
-    });
-  }
 
   function openCartModal() {
     const cart = getCart();
