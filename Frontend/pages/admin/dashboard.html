@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="../../assets/favicon.png" />
+  <link rel="apple-touch-icon" href="../../assets/favicon.png" />
+  <title>Platform Admin Dashboard — Flicksy HQ</title>
+  <meta name="description" content="Flicksy HQ Governance Portal — track GMV & 10% platform commission, vet vendor KYC, manage users, moderate reports, and maintain occasion categories." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Gothic+A1:wght@400;500;600;700;800&family=Libre+Franklin:wght@400;600;700;800;900&family=Special+Gothic+Condensed+One&family=Special+Gothic+Expanded+One&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="../../css/styles.css?v=2" />
+  <link rel="stylesheet" href="../../css/admin/admin.css" />
+</head>
+<body class="admin-app-body">
+  <div class="ad-app-shell" id="ad-workspace" hidden>
+    <div class="ad-sidebar-backdrop" id="ad-sidebar-backdrop" hidden></div>
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="ad-sidebar" id="ad-sidebar" aria-label="Admin navigation">
+      <div class="ad-sidebar-brand">
+        <a href="../../index.html" class="ad-brand-logo" aria-label="Flicksy Marketplace">
+          <img src="../../assets/8c15c.svg" alt="Flicksy" width="136" height="39" />
+        </a>
+        <div class="ad-workspace-chip">
+          <strong class="ad-workspace-name">Flicksy HQ</strong>
+          <span class="ad-workspace-role">Platform Governance</span>
+        </div>
+      </div>
+
+      <div class="ad-sidebar-scroll">
+        <p class="ad-nav-label">GOVERNANCE</p>
+        <nav class="ad-side-nav" role="tablist" aria-orientation="vertical" aria-label="Admin sections">
+          <button type="button" class="ad-side-link is-active" role="tab" aria-selected="true" data-tab="overview">
+            <span>Overview &amp; KPIs</span>
+          </button>
+          <button type="button" class="ad-side-link" role="tab" aria-selected="false" data-tab="kyc">
+            <span>Vendor KYC Queue</span>
+            <span class="ad-side-badge" id="ad-badge-kyc" hidden>0</span>
+          </button>
+          <button type="button" class="ad-side-link" role="tab" aria-selected="false" data-tab="users">
+            <span>User Directory</span>
+          </button>
+          <button type="button" class="ad-side-link" role="tab" aria-selected="false" data-tab="moderation">
+            <span>Moderation Queue</span>
+            <span class="ad-side-badge" id="ad-badge-reports" hidden>0</span>
+          </button>
+          <button type="button" class="ad-side-link" role="tab" aria-selected="false" data-tab="categories">
+            <span>Occasion Categories</span>
+          </button>
+        </nav>
+
+        <p class="ad-nav-label">SHORTCUTS</p>
+        <div class="ad-side-nav">
+          <a href="../../index.html" class="ad-side-link">
+            <span>Public Marketplace</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="ad-sidebar-footer">
+        <div class="ad-user-chip">
+          <div class="ad-user-avatar" id="ad-user-avatar" aria-hidden="true">A</div>
+          <div class="ad-user-meta">
+            <strong class="ad-user-name" id="ad-user-name">HQ Admin</strong>
+            <span class="ad-user-email" id="ad-user-email">admin@flicksy.com</span>
+          </div>
+        </div>
+        <button type="button" class="ad-logout-btn" id="ad-logout-btn" title="Sign out" aria-label="Sign out">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="ad-main">
+      <header class="ad-topbar">
+        <div class="ad-topbar-left">
+          <button type="button" class="ad-mobile-menu-btn" id="ad-mobile-menu-btn" aria-label="Toggle menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </button>
+          <div>
+            <h1 class="ad-page-title" id="ad-page-title">Overview &amp; KPIs</h1>
+            <p class="ad-page-sub" id="ad-page-sub">Live marketplace metrics, revenue split, and governance queues.</p>
+          </div>
+        </div>
+        <button type="button" class="ad-btn ad-btn--ghost" id="ad-refresh-btn">Refresh Data</button>
+      </header>
+
+      <!-- TAB 1: OVERVIEW & KPIs -->
+      <section data-panel="overview">
+        <div class="ad-kpi-grid">
+          <article class="ad-kpi-card">
+            <p class="ad-kpi-label">Gross Merchandise Volume (GMV)</p>
+            <p class="ad-kpi-value" id="kpi-gmv">₱0.00</p>
+            <p class="ad-kpi-sub">Total completed payments</p>
+          </article>
+          <article class="ad-kpi-card">
+            <p class="ad-kpi-label">Platform Revenue (10% Split)</p>
+            <p class="ad-kpi-value" id="kpi-commission">₱0.00</p>
+            <p class="ad-kpi-sub" id="kpi-vendor-net">90% Studio Net: ₱0.00</p>
+          </article>
+          <article class="ad-kpi-card">
+            <p class="ad-kpi-label">Verified Active Studios</p>
+            <p class="ad-kpi-value" id="kpi-studios">0</p>
+            <p class="ad-kpi-sub" id="kpi-bookings">Active Reservations: 0</p>
+          </article>
+          <article class="ad-kpi-card">
+            <p class="ad-kpi-label">Active Users</p>
+            <p class="ad-kpi-value" id="kpi-users">0</p>
+            <p class="ad-kpi-sub" id="kpi-clients">Active Clients: 0</p>
+          </article>
+        </div>
+
+        <div class="ad-surface">
+          <div class="ad-surface-head">
+            <h2 class="ad-surface-title">Action Queues</h2>
+          </div>
+          <div class="ad-card-list">
+            <div class="ad-queue-card">
+              <div class="ad-queue-card__head">
+                <div>
+                  <h3 class="ad-queue-card__title">Vendor KYC Verifications</h3>
+                  <p class="ad-queue-card__meta" id="ov-kyc-summary">Checking pending vendor applications...</p>
+                </div>
+                <button type="button" class="ad-btn ad-btn--primary ad-btn--sm" data-jump-tab="kyc">Open KYC Queue</button>
+              </div>
+            </div>
+            <div class="ad-queue-card">
+              <div class="ad-queue-card__head">
+                <div>
+                  <h3 class="ad-queue-card__title">Content Moderation Reports</h3>
+                  <p class="ad-queue-card__meta" id="ov-reports-summary">Checking open abuse reports...</p>
+                </div>
+                <button type="button" class="ad-btn ad-btn--primary ad-btn--sm" data-jump-tab="moderation">Open Moderation Queue</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: VENDOR KYC QUEUE -->
+      <section class="ad-surface" data-panel="kyc" hidden>
+        <div class="ad-surface-head">
+          <h2 class="ad-surface-title">Vendor KYC Verification Queue</h2>
+          <div class="ad-pill-tabs" id="ad-kyc-filters">
+            <button type="button" class="ad-pill-tab is-active" data-kyc-status="pending">Pending</button>
+            <button type="button" class="ad-pill-tab" data-kyc-status="approved">Approved</button>
+            <button type="button" class="ad-pill-tab" data-kyc-status="resubmit_required">Resubmit Required</button>
+            <button type="button" class="ad-pill-tab" data-kyc-status="rejected">Rejected</button>
+          </div>
+        </div>
+        <div class="ad-card-list" id="ad-kyc-list">
+          <p class="ad-empty">Loading KYC submissions...</p>
+        </div>
+      </section>
+
+      <!-- TAB 3: USER DIRECTORY -->
+      <section class="ad-surface" data-panel="users" hidden>
+        <div class="ad-surface-head">
+          <h2 class="ad-surface-title">User Directory &amp; Soft-Delete</h2>
+          <div class="ad-toolbar">
+            <input type="search" id="ad-user-search" class="ad-input" placeholder="Search name or email..." style="min-width:210px;" />
+            <select id="ad-user-role" class="ad-select" aria-label="Filter by role">
+              <option value="">All Roles</option>
+              <option value="client">Client</option>
+              <option value="vendor">Vendor</option>
+              <option value="admin">Admin</option>
+            </select>
+            <select id="ad-user-status" class="ad-select" aria-label="Filter by status">
+              <option value="">All Statuses</option>
+              <option value="active">Active</option>
+              <option value="suspended">Suspended</option>
+              <option value="deleted">Deleted</option>
+            </select>
+          </div>
+        </div>
+        <div class="ad-table-wrap">
+          <table class="ad-table">
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Joined</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="ad-users-tbody">
+              <tr><td colspan="5" class="ad-empty">Loading users...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 4: MODERATION REPORTS -->
+      <section class="ad-surface" data-panel="moderation" hidden>
+        <div class="ad-surface-head">
+          <h2 class="ad-surface-title">Content Moderation Queue</h2>
+          <div class="ad-pill-tabs" id="ad-report-filters">
+            <button type="button" class="ad-pill-tab is-active" data-report-status="open">Open</button>
+            <button type="button" class="ad-pill-tab" data-report-status="resolved">Resolved</button>
+            <button type="button" class="ad-pill-tab" data-report-status="dismissed">Dismissed</button>
+          </div>
+        </div>
+        <div class="ad-card-list" id="ad-reports-list">
+          <p class="ad-empty">Loading moderation reports...</p>
+        </div>
+      </section>
+
+      <!-- TAB 5: OCCASION CATEGORIES -->
+      <section class="ad-surface" data-panel="categories" hidden>
+        <div class="ad-surface-head">
+          <h2 class="ad-surface-title">Global Occasion Categories</h2>
+          <form class="ad-toolbar" id="ad-cat-form">
+            <input type="text" id="ad-cat-name" class="ad-input" placeholder="New occasion name (e.g. Prom)" required />
+            <button type="submit" class="ad-btn ad-btn--primary" id="ad-cat-add-btn">+ Add Category</button>
+          </form>
+        </div>
+        <div class="ad-table-wrap">
+          <table class="ad-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Category Name</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="ad-cats-tbody">
+              <tr><td colspan="4" class="ad-empty">Loading categories...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast -->
+  <div class="flicksy-toast" id="flicksy-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="../../js/api.js"></script>
+  <script src="../../js/admin/dashboard.js"></script>
+</body>
+</html>

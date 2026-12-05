@@ -154,6 +154,10 @@
       currentUser && currentUser.role === "vendor"
         ? `${base}pages/vendor/dashboard.html`
         : `${base}pages/vendor/login.html`;
+    const adminHref =
+      currentUser && currentUser.role === "admin"
+        ? `${base}pages/admin/dashboard.html`
+        : `${base}pages/admin/login.html`;
 
     footerEl.innerHTML = `
     <div class="footer-inner">
@@ -177,7 +181,7 @@
           <h3 class="footer-col-title">PLATFORM PORTALS</h3>
           <ul class="footer-links">
             <li><a href="${vendorsHref}">Vendor Portal (Sellers)</a></li>
-            <li><a href="#admin" data-portal="admin">Platform Admin</a></li>
+            <li><a href="${adminHref}">Platform Admin</a></li>
           </ul>
         </div>
 
@@ -268,6 +272,11 @@
 
     if (user?.role === "vendor" && (action === "bookings" || action === "messages" || action === "settings")) {
       window.location.href = `${base}pages/vendor/dashboard.html`;
+      return;
+    }
+
+    if (user?.role === "admin" && action !== "signout") {
+      window.location.href = `${base}pages/admin/dashboard.html`;
       return;
     }
 

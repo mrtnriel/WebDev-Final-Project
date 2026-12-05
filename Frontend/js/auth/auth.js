@@ -89,6 +89,8 @@
       const roleSuffix = user.role ? ` (${escapeHtml(user.role)})` : "";
       if (user.role === "vendor") {
         sessionText.innerHTML = `Signed in as ${displayName}${roleSuffix} · <a href="../vendor/dashboard.html" style="color:#5c0d10;font-weight:700;text-decoration:underline;">Open Vendor Dashboard</a>`;
+      } else if (user.role === "admin") {
+        sessionText.innerHTML = `Signed in as ${displayName}${roleSuffix} · <a href="../admin/dashboard.html" style="color:#5c0d10;font-weight:700;text-decoration:underline;">Open Admin Portal</a>`;
       } else {
         sessionText.innerHTML = `Signed in as ${displayName}${roleSuffix} · <a href="../client/bookings.html" style="color:#5c0d10;font-weight:700;text-decoration:underline;">Go to My Bookings</a>`;
       }
@@ -122,6 +124,12 @@
     if (user && user.role === "vendor") {
       setTimeout(() => {
         window.location.href = "../vendor/dashboard.html";
+      }, 450);
+      return;
+    }
+    if (user && user.role === "admin") {
+      setTimeout(() => {
+        window.location.href = "../admin/dashboard.html";
       }, 450);
       return;
     }

@@ -1,0 +1,571 @@
+/* ==========================================================================
+   Flicksy — HQ Platform Admin Dashboard Controller
+   ========================================================================== */
+
+(function () {
+  "use strict";
+
+  const api = window.FlicksyAPI;
+  const workspaceEl = document.getElementById("ad-workspace");
+  const sidebarEl = document.getElementById("ad-sidebar");
+  const backdropEl = document.getElementById("ad-sidebar-backdrop");
+  const mobileMenuBtn = document.getElementById("ad-mobile-menu-btn");
+  const pageTitleEl = document.getElementById("ad-page-title");
+  const pageSubEl = document.getElementById("ad-page-sub");
+  const refreshBtn = document.getElementById("ad-refresh-btn");
+  const logoutBtn = document.getElementById("ad-logout-btn");
+  const toastEl = document.getElementById("flicksy-toast");
+
+  const tabBtns = Array.from(document.querySelectorAll(".ad-side-link[data-tab]"));
+  const panels = Array.from(document.querySelectorAll("[data-panel]"));
+
+  let toastTimer = null;
+  let currentAdmin = null;
+  let activeTab = "overview";
+  let activeKycStatus = "pending";
+  let activeReportStatus = "open";
+
+  const TAB_META = {
+    overview: {
+      title: "Overview & KPIs",
+      sub: "Live marketplace metrics, revenue split, and governance queues.",
+    },
+    kyc: {
+      title: "Vendor KYC Queue",
+      sub: "Review business permits and insurance documents before approving studios.",
+    },
+    users: {
+      title: "User Directory",
+      sub: "Search accounts by role and manage active, suspended, or soft-deleted statuses.",
+    },
+    moderation: {
+      title: "Moderation Queue",
+      sub: "Investigate and resolve client or vendor abuse reports.",
+    },
+    categories: {
+      title: "Occasion Categories",
+      sub: "Manage global event taxonomy tags displayed across the marketplace.",
+    },
+  };
+
+  function escapeHtml(val) {
+    return String(val ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function formatPeso(amount) {
+    return `₱${Number(amount || 0).toLocaleString("en-PH", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
+  }
+
+  function formatDate(iso) {
+    if (!iso) return "—";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso;
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  }
+
+  function showToast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastEl.hidden = true;
+    }, 3200);
+  }
+
+  function closeMobileSidebar() {
+    sidebarEl?.classList.remove("is-open");
+    if (backdropEl) backdropEl.hidden = true;
+  }
+
+  if (mobileMenuBtn) {
+    mobileMenuBtn.addEventListener("click", () => {
+      const open = sidebarEl?.classList.toggle("is-open");
+      if (backdropEl) backdropEl.hidden = !open;
+    });
+  }
+  if (backdropEl) backdropEl.addEventListener("click", closeMobileSidebar);
+
+  function switchTab(tabName) {
+    activeTab = tabName;
+    tabBtns.forEach((btn) => {
+      const active = btn.dataset.tab === tabName;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+    panels.forEach((p) => {
+      p.hidden = p.dataset.panel !== tabName;
+    });
+    const meta = TAB_META[tabName] || TAB_META.overview;
+    if (pageTitleEl) pageTitleEl.textContent = meta.title;
+    if (pageSubEl) pageSubEl.textContent = meta.sub;
+    closeMobileSidebar();
+  }
+
+  tabBtns.forEach((btn) => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+  document.querySelectorAll("[data-jump-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.jumpTab));
+  });
+
+  if (logoutBtn) {
+    logoutBtn.addEventListener("click", async () => {
+      if (api) await api.logout();
+      window.location.replace("login.html");
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     1. Live KPIs
+     ------------------------------------------------------------------------ */
+  async function loadKpis() {
+    try {
+      const res = await api.get("/admin/analytics/kpis");
+      const m = res.data?.metrics || {};
+      const q = res.data?.action_queues || {};
+
+      document.getElementById("kpi-gmv").textContent = formatPeso(m.gross_merchandise_volume);
+      document.getElementById("kpi-commission").textContent = formatPeso(m.platform_take_rate_revenue_10_percent);
+      document.getElementById("kpi-vendor-net").textContent = `90% Studio Net: ${formatPeso(m.net_vendor_allocations_90_percent)}`;
+      document.getElementById("kpi-studios").textContent = String(m.verified_studios ?? 0);
+      document.getElementById("kpi-bookings").textContent = `Active Reservations: ${m.active_reservations ?? 0}`;
+      document.getElementById("kpi-users").textContent = String(m.total_users ?? 0);
+      document.getElementById("kpi-clients").textContent = `Active Clients: ${m.total_clients ?? 0}`;
+
+      const pendingKyc = Number(q.pending_vendor_verifications || 0);
+      const openReports = Number(q.open_moderation_reports || 0);
+
+      const kycBadge = document.getElementById("ad-badge-kyc");
+      if (kycBadge) {
+        kycBadge.textContent = String(pendingKyc);
+        kycBadge.hidden = pendingKyc === 0;
+      }
+      const repBadge = document.getElementById("ad-badge-reports");
+      if (repBadge) {
+        repBadge.textContent = String(openReports);
+        repBadge.hidden = openReports === 0;
+      }
+
+      document.getElementById("ov-kyc-summary").textContent =
+        pendingKyc === 0
+          ? "No pending vendor KYC submissions right now."
+          : `${pendingKyc} vendor verification${pendingKyc === 1 ? "" : "s"} waiting for review.`;
+      document.getElementById("ov-reports-summary").textContent =
+        openReports === 0
+          ? "No open moderation reports right now."
+          : `${openReports} open moderation report${openReports === 1 ? "" : "s"} awaiting action.`;
+    } catch (err) {
+      showToast(err.message || "Failed to load KPI analytics.");
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     2. Vendor KYC Queue
+     ------------------------------------------------------------------------ */
+  const kycListEl = document.getElementById("ad-kyc-list");
+
+  async function loadKycQueue(status = activeKycStatus) {
+    activeKycStatus = status;
+    if (kycListEl) kycListEl.innerHTML = `<p class="ad-empty">Loading ${escapeHtml(status)} submissions...</p>`;
+
+    try {
+      const res = await api.get(`/admin/verifications?status=${encodeURIComponent(status)}`);
+      const list = Array.isArray(res.data) ? res.data : [];
+
+      if (list.length === 0) {
+        kycListEl.innerHTML = `<p class="ad-empty">No vendor verifications with status "${escapeHtml(status.replace("_", " "))}".</p>`;
+        return;
+      }
+
+      kycListEl.innerHTML = list
+        .map((v) => {
+          const docs = Array.isArray(v.documents) ? v.documents : [];
+          const docsHtml =
+            docs.length > 0
+              ? `<div class="ad-doc-links">${docs
+                  .map(
+                    (d) =>
+                      `<a href="${escapeHtml(d.file_url)}" target="_blank" rel="noopener noreferrer" class="ad-doc-link">View ${escapeHtml(d.document_type || "Document")}</a>`
+                  )
+                  .join("")}</div>`
+              : `<p class="ad-queue-card__meta">No documents attached.</p>`;
+
+          const actionControls =
+            status === "pending" || status === "resubmit_required"
+              ? `
+                <div class="ad-queue-actions">
+                  <input type="text" class="ad-input" style="flex:1;min-width:220px;height:36px;" placeholder="Admin remarks (optional)..." data-kyc-remarks="${v.verification_id}" value="${escapeHtml(v.admin_remarks || "")}" />
+                  <button type="button" class="ad-btn ad-btn--sage ad-btn--sm" data-kyc-action="approved" data-kyc-id="${v.verification_id}">Approve</button>
+                  <button type="button" class="ad-btn ad-btn--ghost ad-btn--sm" data-kyc-action="resubmit_required" data-kyc-id="${v.verification_id}">Request Resubmit</button>
+                  <button type="button" class="ad-btn ad-btn--danger ad-btn--sm" data-kyc-action="rejected" data-kyc-id="${v.verification_id}">Reject</button>
+                </div>`
+              : v.admin_remarks
+              ? `<p class="ad-queue-card__meta"><strong>Remarks:</strong> ${escapeHtml(v.admin_remarks)}</p>`
+              : "";
+
+          return `
+            <article class="ad-queue-card">
+              <div class="ad-queue-card__head">
+                <div>
+                  <h3 class="ad-queue-card__title">${escapeHtml(v.business_name)}</h3>
+                  <p class="ad-queue-card__meta">${escapeHtml(v.vendor_name)} (${escapeHtml(v.vendor_email)}) · Submitted ${escapeHtml(formatDate(v.submitted_at))}</p>
+                </div>
+                <span class="ad-badge ad-badge--${escapeHtml(v.status)}">${escapeHtml(v.status.replace("_", " "))}</span>
+              </div>
+              ${v.business_info ? `<p class="ad-queue-card__body">${escapeHtml(v.business_info)}</p>` : ""}
+              ${docsHtml}
+              ${actionControls}
+            </article>`;
+        })
+        .join("");
+
+      kycListEl.querySelectorAll("[data-kyc-action]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const vid = Number(btn.dataset.kycId);
+          const nextStatus = btn.dataset.kycAction;
+          const remarksInput = kycListEl.querySelector(`[data-kyc-remarks="${vid}"]`);
+          const remarks = (remarksInput?.value || "").trim();
+
+          btn.disabled = true;
+          try {
+            await api.patch(`/admin/verifications/${vid}`, {
+              status: nextStatus,
+              admin_remarks: remarks,
+            });
+            showToast(`Verification #${vid} marked as ${nextStatus.replace("_", " ")}.`);
+            await Promise.all([loadKycQueue(activeKycStatus), loadKpis()]);
+          } catch (err) {
+            showToast(err.message || "Could not update verification.");
+            btn.disabled = false;
+          }
+        });
+      });
+    } catch (err) {
+      kycListEl.innerHTML = `<p class="ad-empty" style="color:var(--error);">${escapeHtml(err.message || "Failed to load KYC queue.")}</p>`;
+    }
+  }
+
+  document.querySelectorAll("[data-kyc-status]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-kyc-status]").forEach((b) => b.classList.toggle("is-active", b === btn));
+      loadKycQueue(btn.dataset.kycStatus);
+    });
+  });
+
+  /* ------------------------------------------------------------------------
+     3. User Directory
+     ------------------------------------------------------------------------ */
+  const usersTbody = document.getElementById("ad-users-tbody");
+  const userSearchInput = document.getElementById("ad-user-search");
+  const userRoleSelect = document.getElementById("ad-user-role");
+  const userStatusSelect = document.getElementById("ad-user-status");
+
+  async function loadUsers() {
+    const qs = new URLSearchParams();
+    if (userRoleSelect?.value) qs.set("role", userRoleSelect.value);
+    if (userStatusSelect?.value) qs.set("status", userStatusSelect.value);
+    if (userSearchInput?.value.trim()) qs.set("search", userSearchInput.value.trim());
+
+    try {
+      const res = await api.get(`/admin/users${qs.toString() ? `?${qs.toString()}` : ""}`);
+      const list = Array.isArray(res.data) ? res.data : [];
+
+      if (list.length === 0) {
+        usersTbody.innerHTML = `<tr><td colspan="5" class="ad-empty">No matching users found.</td></tr>`;
+        return;
+      }
+
+      usersTbody.innerHTML = list
+        .map((u) => {
+          const isSelf = currentAdmin && Number(u.user_id) === Number(currentAdmin.user_id);
+          const actions = isSelf
+            ? `<span class="ad-queue-card__meta">Current session</span>`
+            : `
+              <div class="ad-queue-actions">
+                ${u.account_status !== "active" ? `<button type="button" class="ad-btn ad-btn--sage ad-btn--sm" data-user-status="active" data-user-id="${u.user_id}">Activate</button>` : ""}
+                ${u.account_status === "active" ? `<button type="button" class="ad-btn ad-btn--ghost ad-btn--sm" data-user-status="suspended" data-user-id="${u.user_id}">Suspend</button>` : ""}
+                ${u.account_status !== "deleted" ? `<button type="button" class="ad-btn ad-btn--danger ad-btn--sm" data-user-status="deleted" data-user-id="${u.user_id}">Soft-Delete</button>` : ""}
+              </div>`;
+
+          return `
+            <tr>
+              <td>
+                <strong>${escapeHtml(u.full_name)}</strong>
+                <div class="ad-queue-card__meta">${escapeHtml(u.email)}</div>
+              </td>
+              <td><span class="ad-badge">${escapeHtml(u.role)}</span></td>
+              <td><span class="ad-badge ad-badge--${escapeHtml(u.account_status)}">${escapeHtml(u.account_status)}</span></td>
+              <td>${escapeHtml(formatDate(u.created_at))}</td>
+              <td>${actions}</td>
+            </tr>`;
+        })
+        .join("");
+
+      usersTbody.querySelectorAll("[data-user-status]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const uid = Number(btn.dataset.userId);
+          const nextStatus = btn.dataset.userStatus;
+          btn.disabled = true;
+          try {
+            await api.patch(`/admin/users/${uid}/status`, { status: nextStatus });
+            showToast(`User #${uid} updated to ${nextStatus}.`);
+            await Promise.all([loadUsers(), loadKpis()]);
+          } catch (err) {
+            showToast(err.message || "Failed to update user status.");
+            btn.disabled = false;
+          }
+        });
+      });
+    } catch (err) {
+      usersTbody.innerHTML = `<tr><td colspan="5" class="ad-empty" style="color:var(--error);">${escapeHtml(err.message || "Failed to load users.")}</td></tr>`;
+    }
+  }
+
+  let searchTimer = null;
+  if (userSearchInput) {
+    userSearchInput.addEventListener("input", () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(loadUsers, 250);
+    });
+  }
+  if (userRoleSelect) userRoleSelect.addEventListener("change", loadUsers);
+  if (userStatusSelect) userStatusSelect.addEventListener("change", loadUsers);
+
+  /* ------------------------------------------------------------------------
+     4. Moderation Reports Queue
+     ------------------------------------------------------------------------ */
+  const reportsListEl = document.getElementById("ad-reports-list");
+
+  async function loadReports(status = activeReportStatus) {
+    activeReportStatus = status;
+    if (reportsListEl) reportsListEl.innerHTML = `<p class="ad-empty">Loading ${escapeHtml(status)} reports...</p>`;
+
+    try {
+      const res = await api.get(`/admin/moderation-reports?status=${encodeURIComponent(status)}`);
+      const list = Array.isArray(res.data) ? res.data : [];
+
+      if (list.length === 0) {
+        reportsListEl.innerHTML = `<p class="ad-empty">No ${escapeHtml(status)} moderation reports.</p>`;
+        return;
+      }
+
+      reportsListEl.innerHTML = list
+        .map((r) => {
+          const evidenceHtml = r.evidence_url
+            ? `<div class="ad-doc-links"><a href="${escapeHtml(r.evidence_url)}" target="_blank" rel="noopener noreferrer" class="ad-doc-link">View Evidence Screenshot</a></div>`
+            : "";
+          const actionsHtml =
+            status === "open"
+              ? `
+                <div class="ad-queue-actions">
+                  <button type="button" class="ad-btn ad-btn--sage ad-btn--sm" data-report-action="resolved" data-report-id="${r.report_id}">Mark Resolved</button>
+                  <button type="button" class="ad-btn ad-btn--ghost ad-btn--sm" data-report-action="dismissed" data-report-id="${r.report_id}">Dismiss</button>
+                </div>`
+              : "";
+
+          return `
+            <article class="ad-queue-card">
+              <div class="ad-queue-card__head">
+                <div>
+                  <h3 class="ad-queue-card__title">Report #${r.report_id} · ${escapeHtml(r.target_type)} #${r.target_id}</h3>
+                  <p class="ad-queue-card__meta">Reported by ${escapeHtml(r.reporter_name)} (${escapeHtml(r.reporter_email)}) · ${escapeHtml(formatDate(r.created_at))}</p>
+                </div>
+                <span class="ad-badge ad-badge--${escapeHtml(r.status)}">${escapeHtml(r.status)}</span>
+              </div>
+              <p class="ad-queue-card__body">${escapeHtml(r.reason)}</p>
+              ${evidenceHtml}
+              ${actionsHtml}
+            </article>`;
+        })
+        .join("");
+
+      reportsListEl.querySelectorAll("[data-report-action]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const rid = Number(btn.dataset.reportId);
+          const nextStatus = btn.dataset.reportAction;
+          btn.disabled = true;
+          try {
+            await api.patch(`/admin/moderation-reports/${rid}`, { status: nextStatus });
+            showToast(`Report #${rid} marked as ${nextStatus}.`);
+            await Promise.all([loadReports(activeReportStatus), loadKpis()]);
+          } catch (err) {
+            showToast(err.message || "Failed to update report.");
+            btn.disabled = false;
+          }
+        });
+      });
+    } catch (err) {
+      reportsListEl.innerHTML = `<p class="ad-empty" style="color:var(--error);">${escapeHtml(err.message || "Failed to load reports.")}</p>`;
+    }
+  }
+
+  document.querySelectorAll("[data-report-status]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-report-status]").forEach((b) => b.classList.toggle("is-active", b === btn));
+      loadReports(btn.dataset.reportStatus);
+    });
+  });
+
+  /* ------------------------------------------------------------------------
+     5. Global Occasion Categories CRUD
+     ------------------------------------------------------------------------ */
+  const catsTbody = document.getElementById("ad-cats-tbody");
+  const catForm = document.getElementById("ad-cat-form");
+  const catNameInput = document.getElementById("ad-cat-name");
+  const catAddBtn = document.getElementById("ad-cat-add-btn");
+
+  async function loadCategories() {
+    try {
+      let res;
+      try {
+        res = await api.get("/admin/categories");
+      } catch {
+        res = await api.get("/marketplace/categories");
+      }
+      const list = Array.isArray(res.data) ? res.data : [];
+
+      if (list.length === 0) {
+        catsTbody.innerHTML = `<tr><td colspan="4" class="ad-empty">No occasion categories found.</td></tr>`;
+        return;
+      }
+
+      catsTbody.innerHTML = list
+        .map((c) => {
+          const isActive = c.is_active !== false;
+          return `
+            <tr>
+              <td>#${c.category_id}</td>
+              <td>
+                <input type="text" class="ad-input" style="height:36px;max-width:260px;" value="${escapeHtml(c.name)}" data-cat-edit-name="${c.category_id}" aria-label="Category name" />
+              </td>
+              <td>
+                <span class="ad-badge ad-badge--${isActive ? "active" : "inactive"}">${isActive ? "Active" : "Inactive"}</span>
+              </td>
+              <td>
+                <div class="ad-queue-actions">
+                  <button type="button" class="ad-btn ad-btn--primary ad-btn--sm" data-cat-save="${c.category_id}">Rename</button>
+                  <button type="button" class="ad-btn ad-btn--ghost ad-btn--sm" data-cat-toggle="${c.category_id}" data-cat-active="${isActive}">
+                    ${isActive ? "Deactivate" : "Activate"}
+                  </button>
+                </div>
+              </td>
+            </tr>`;
+        })
+        .join("");
+
+      catsTbody.querySelectorAll("[data-cat-save]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const cid = Number(btn.dataset.catSave);
+          const nameEl = catsTbody.querySelector(`[data-cat-edit-name="${cid}"]`);
+          const newName = (nameEl?.value || "").trim();
+          if (!newName) {
+            showToast("Category name cannot be empty.");
+            return;
+          }
+          btn.disabled = true;
+          try {
+            await api.patch(`/admin/categories/${cid}`, { name: newName });
+            showToast(`Category #${cid} renamed to "${newName}".`);
+            await loadCategories();
+          } catch (err) {
+            showToast(err.message || "Failed to rename category.");
+            btn.disabled = false;
+          }
+        });
+      });
+
+      catsTbody.querySelectorAll("[data-cat-toggle]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const cid = Number(btn.dataset.catToggle);
+          const currentlyActive = btn.dataset.catActive === "true";
+          btn.disabled = true;
+          try {
+            await api.patch(`/admin/categories/${cid}`, { is_active: !currentlyActive });
+            showToast(`Category #${cid} ${!currentlyActive ? "activated" : "deactivated"}.`);
+            await loadCategories();
+          } catch (err) {
+            showToast(err.message || "Failed to update category.");
+            btn.disabled = false;
+          }
+        });
+      });
+    } catch (err) {
+      catsTbody.innerHTML = `<tr><td colspan="4" class="ad-empty" style="color:var(--error);">${escapeHtml(err.message || "Failed to load categories.")}</td></tr>`;
+    }
+  }
+
+  if (catForm) {
+    catForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = (catNameInput?.value || "").trim();
+      if (!name) return;
+      catAddBtn.disabled = true;
+      catAddBtn.textContent = "Adding...";
+      try {
+        await api.post("/admin/categories", { name });
+        catNameInput.value = "";
+        showToast(`Added occasion category "${name}".`);
+        await loadCategories();
+      } catch (err) {
+        showToast(err.message || "Could not create category.");
+      } finally {
+        catAddBtn.disabled = false;
+        catAddBtn.textContent = "+ Add Category";
+      }
+    });
+  }
+
+  async function refreshAll() {
+    await Promise.all([
+      loadKpis(),
+      loadKycQueue(activeKycStatus),
+      loadUsers(),
+      loadReports(activeReportStatus),
+      loadCategories(),
+    ]);
+  }
+
+  if (refreshBtn) {
+    refreshBtn.addEventListener("click", async () => {
+      refreshBtn.disabled = true;
+      refreshBtn.textContent = "Refreshing...";
+      await refreshAll();
+      refreshBtn.disabled = false;
+      refreshBtn.textContent = "Refresh Data";
+      showToast("Dashboard data refreshed.");
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Bootstrap Admin Portal
+     ------------------------------------------------------------------------ */
+  async function init() {
+    if (!api || !api.isAuthenticated()) {
+      window.location.replace("login.html");
+      return;
+    }
+
+    currentAdmin = await api.fetchMe();
+    if (!currentAdmin || currentAdmin.role !== "admin") {
+      window.location.replace("login.html");
+      return;
+    }
+
+    if (workspaceEl) workspaceEl.hidden = false;
+    const name = currentAdmin.full_name || "HQ Admin";
+    document.getElementById("ad-user-name").textContent = name;
+    document.getElementById("ad-user-email").textContent = currentAdmin.email || "";
+    document.getElementById("ad-user-avatar").textContent = name.charAt(0).toUpperCase();
+
+    await refreshAll();
+  }
+
+  init();
+})();

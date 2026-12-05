@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="../../assets/favicon.png" />
+  <link rel="apple-touch-icon" href="../../assets/favicon.png" />
+  <title>Platform Admin Login — Flicksy HQ</title>
+  <meta name="description" content="Sign in to the Flicksy HQ Platform Administration Portal for marketplace KPIs, KYC vetting, user governance, and content moderation." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Gothic+A1:wght@400;500;600;700;800&family=Libre+Franklin:wght@400;600;700;800;900&family=Special+Gothic+Condensed+One&family=Special+Gothic+Expanded+One&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="../../css/styles.css?v=2" />
+  <link rel="stylesheet" href="../../css/admin/admin.css" />
+</head>
+<body class="admin-app-body">
+  <main class="ad-gate-screen" aria-labelledby="ad-gate-title">
+    <section class="ad-gate-card">
+      <a href="../../index.html" class="ad-gate-logo" aria-label="Flicksy Home">
+        <img src="../../assets/8c15c.svg" alt="Flicksy Photobooth Rentals" width="170" height="49" />
+      </a>
+      <p class="ad-eyebrow">HQ GOVERNANCE PORTAL</p>
+      <h1 class="ad-gate-title" id="ad-gate-title">Platform Admin Sign In</h1>
+      <p class="ad-gate-sub">
+        Restricted to Flicksy platform administrators for KYC approvals, user management, moderation, and revenue analytics.
+      </p>
+
+      <div class="ad-gate-notice" id="ad-session-notice" role="status" hidden></div>
+
+      <form class="ad-gate-form" id="ad-login-form" novalidate>
+        <label class="ad-field">
+          <span>Admin Email</span>
+          <input
+            type="email"
+            id="ad-login-email"
+            class="ad-input"
+            placeholder="admin@flicksy.com"
+            autocomplete="email"
+            required
+          />
+        </label>
+
+        <label class="ad-field">
+          <span>Password</span>
+          <div class="ad-password-wrap">
+            <input
+              type="password"
+              id="ad-login-password"
+              class="ad-input"
+              placeholder="Enter admin password"
+              autocomplete="current-password"
+              required
+            />
+            <button type="button" class="ad-password-toggle" id="ad-password-toggle" aria-label="Show password" aria-pressed="false">
+              Show
+            </button>
+          </div>
+        </label>
+
+        <p class="ad-login-error" id="ad-login-error" role="alert" hidden></p>
+
+        <div class="ad-gate-actions">
+          <button type="submit" class="ad-btn ad-btn--primary" id="ad-login-submit" style="flex:1;">
+            Sign In to Admin Portal
+          </button>
+          <a href="../../index.html" class="ad-btn ad-btn--ghost">Back to Marketplace</a>
+        </div>
+      </form>
+
+      <p class="ad-gate-footer">
+        Not an administrator?
+        <a href="../auth/login.html">Client Login</a> ·
+        <a href="../vendor/login.html">Vendor Login</a>
+      </p>
+    </section>
+  </main>
+
+  <div class="flicksy-toast" id="flicksy-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="../../js/api.js"></script>
+  <script src="../../js/admin/login.js"></script>
+</body>
+</html>
