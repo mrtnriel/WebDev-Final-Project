@@ -182,34 +182,66 @@
   });
 
   /* ------------------------------------------------------------------------
-     5. Occasion Strip Filtering -> Studios Section
+     5. Occasion Pill Switcher (What are we celebrating?)
      ------------------------------------------------------------------------ */
-  const occasionStrips = document.querySelectorAll(".occasion-strip");
-  const studioCards = document.querySelectorAll(".studio-card");
-  const viewAllStudiosLink = document.getElementById("view-all-studios-link");
+  const occasionPills = document.querySelectorAll(".occasion-pill");
+  const occasionFeatureCard = document.getElementById("occasion-feature-card");
+  const occasionFeatureImg = document.getElementById("occasion-feature-img");
 
-  function filterStudiosByOccasion(occasion) {
-    let visibleCount = 0;
-    studioCards.forEach((card) => {
-      const categories = (card.dataset.categories || "").split(",");
-      const matches = !occasion || occasion === "Others" || categories.includes(occasion);
-      card.style.display = matches ? "" : "none";
-      if (matches) visibleCount += 1;
-    });
+  const OCCASION_MEDIA = {
+    Birthday: {
+      src: "assets/be3a4.png",
+      alt: "Friends celebrating at a birthday photobooth",
+    },
+    Corporate: {
+      src: "assets/25114.png",
+      alt: "Team posing at a corporate event photobooth",
+    },
+    Debut: {
+      src: "assets/50754.png",
+      alt: "Guests celebrating at a debut photobooth",
+    },
+    Graduation: {
+      src: "assets/54200.png",
+      alt: "Graduates celebrating at a graduation event",
+    },
+    Wedding: {
+      src: "assets/0f8b4.png",
+      alt: "Couple celebrating at a wedding reception photobooth",
+    },
+    Others: {
+      src: "assets/f6ef9.png",
+      alt: "Guests enjoying a private party photobooth",
+    },
+  };
 
-    if (occasion) {
-      showToast(`Showing ${visibleCount} studio(s) for ${occasion}`);
-    }
-  }
+  occasionPills.forEach((pill) => {
+    pill.addEventListener("click", () => {
+      const occasion = pill.dataset.occasion;
+      const media = OCCASION_MEDIA[occasion];
+      if (!occasion || !media) return;
 
-  occasionStrips.forEach((strip) => {
-    strip.addEventListener("click", () => {
-      const occasion = strip.dataset.occasion;
-      filterStudiosByOccasion(occasion);
+      occasionPills.forEach((btn) => {
+        const isSelected = btn === pill;
+        btn.classList.toggle("is-active", isSelected);
+        btn.setAttribute("aria-selected", String(isSelected));
+      });
+
+      if (occasionFeatureCard) {
+        occasionFeatureCard.href = `pages/packages/packages.html?occasion=${encodeURIComponent(occasion)}`;
+        occasionFeatureCard.setAttribute("aria-label", `Browse ${occasion} photobooth packages`);
+      }
+
+      if (occasionFeatureImg && occasionFeatureImg.getAttribute("src") !== media.src) {
+        occasionFeatureImg.classList.add("is-swapping");
+        setTimeout(() => {
+          occasionFeatureImg.src = media.src;
+          occasionFeatureImg.alt = media.alt;
+          occasionFeatureImg.classList.remove("is-swapping");
+        }, 140);
+      }
     });
   });
-
-  // View All Studios link navigates directly to studios.html
 
   /* ------------------------------------------------------------------------
      6. Accessible Modal System

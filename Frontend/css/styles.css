@@ -119,11 +119,12 @@ button {
 }
 
 .section-title {
-  font-family: var(--font-franklin);
+  font-family: var(--font-libre);
   font-size: clamp(28px, 2.5vw, 42px);
   color: var(--maroon-deep);
   line-height: 1.12;
-  font-weight: 400;
+  font-weight: 800;
+  letter-spacing: -0.015em;
 }
 
 /* ==========================================================================
@@ -323,15 +324,15 @@ button {
 
 .hero-copy {
   position: absolute;
-  top: 64px;
+  top: 52px;
   left: 50%;
   transform: translateX(-50%);
-  width: 1203px;
+  width: 1367px;
   text-align: center;
   color: var(--cream);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
   z-index: 5;
 }
 
@@ -343,17 +344,73 @@ button {
 }
 
 .hero-title {
-  font-family: var(--font-franklin);
+  font-family: var(--font-libre);
   font-size: 70px;
-  font-weight: 400;
+  font-weight: 900;
   line-height: 1.08;
+  letter-spacing: -0.02em;
 }
 
 .hero-title-accent {
-  font-family: var(--font-franklin-cond);
-  font-weight: 700;
+  font-family: var(--font-libre);
+  font-weight: 900;
   color: var(--gold);
-  font-size: 74px;
+  font-size: 70px;
+}
+
+/* Hero Primary & Secondary CTA Row */
+.hero-cta-row {
+  position: absolute;
+  top: 238px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  z-index: 6;
+}
+
+.hero-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 207px;
+  padding: 10px 24px;
+  border-radius: 10px;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 25px;
+  line-height: 30px;
+  white-space: nowrap;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+  transition: transform 180ms var(--ease-out-expo), background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.hero-cta-btn--primary {
+  background-color: var(--gold);
+  color: var(--ink-black);
+}
+
+.hero-cta-btn--primary:hover {
+  background-color: #ffd43b;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.34);
+}
+
+.hero-cta-btn--secondary {
+  background-color: var(--cream);
+  color: var(--maroon-deep);
+}
+
+.hero-cta-btn--secondary:hover {
+  background-color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.34);
+}
+
+.hero-cta-btn:active {
+  transform: scale(0.98);
 }
 
 /* Hanging Photo Rail */
@@ -660,8 +717,8 @@ button {
 /* Centerpiece Photobooth */
 .hero-booth {
   position: absolute;
-  left: 611px;
-  top: 315px;
+  left: 613px;
+  top: 330px;
   width: 697px;
   display: flex;
   flex-direction: column;
@@ -800,138 +857,25 @@ button {
   transition: transform 820ms var(--ease-out-expo);
 }
 
-/* CTA Cluster */
-.hero-cta-cluster {
-  position: absolute;
-  left: 699px;
-  top: 651px;
-  width: 156px;
-  height: 197px;
-  z-index: 6;
-}
-
-.book-now-pill {
-  position: absolute;
-  left: 5px;
-  top: 0;
-  background-color: var(--gold);
-  color: var(--maroon-deep);
-  font-family: var(--font-franklin);
-  font-size: 17.8px;
-  padding: 11.86px 23.73px;
-  border-radius: 59.32px;
-  white-space: nowrap;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
-  transition: transform 180ms var(--ease-out-expo), background-color 180ms ease;
-}
-
-.book-now-pill:hover {
-  transform: translateY(-2px) scale(1.03);
-  background-color: #ffd43b;
-}
-
-.book-now-pill:active {
-  transform: scale(0.97);
-}
-
-.see-packages-sign {
-  position: absolute;
-  left: 0;
-  top: 53.9px;
-  width: 156px;
-  height: 143px;
-  transform-origin: 78px 6px;
-  transition: transform 320ms var(--ease-out-expo);
-}
-
-.see-packages-sign:hover {
-  transform: rotate(-3deg);
-}
-
-.sign-string {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 156px;
-  height: 80px;
-}
-
-.sign-pin {
-  position: absolute;
-  left: 73px;
-  top: 1px;
-  width: 10px;
-  height: 10px;
-}
-
-.sign-board {
-  position: absolute;
-  left: 50%;
-  top: 62px;
-  transform: translateX(-50%);
-  width: 148px;
-  height: 80px;
-  background-color: var(--cream);
-  border-radius: 7px;
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.sign-board-inner {
-  position: relative;
-  width: 133px;
-  height: 69px;
-  background-color: var(--cream);
-  border: 1.5px solid var(--maroon-deep);
-  border-radius: 3px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-}
-
-.sign-eyelet {
-  position: absolute;
-  top: 5px;
-  width: 6px;
-  height: 6px;
-}
-.sign-eyelet--left { left: 13px; }
-.sign-eyelet--right { right: 13px; }
-
-.sign-line-1 {
-  font-family: var(--font-franklin-demi);
-  font-size: 15px;
-  color: var(--maroon-deep);
-  transform: rotate(1deg);
-  margin-top: 4px;
-}
-
-.sign-line-2 {
-  font-family: var(--font-franklin);
-  font-size: 20px;
-  color: var(--rust);
-  transform: rotate(-1deg);
-}
-
 /* ==========================================================================
    SECTION 2: WHAT ARE WE CELEBRATING?
    ========================================================================== */
 .occasions-section {
   background-color: var(--bg-light);
-  padding-top: 64px;
-  padding-bottom: 24px;
-  overflow: hidden;
+  padding: 72px 0 64px;
   position: relative;
+}
+
+.occasions-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
 }
 
 .occasions-header {
   max-width: 680px;
   margin: 0 auto;
-  padding-inline: 20px;
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -940,213 +884,122 @@ button {
 }
 
 .occasions-subtitle {
-  margin-top: 6px;
+  margin-top: 4px;
   font-family: var(--font-body);
-  font-weight: 600;
-  font-size: 16px;
-  color: var(--ink-black);
-  max-width: 480px;
-  line-height: 1.45;
+  font-weight: 400;
+  font-size: clamp(16px, 1.35vw, 22px);
+  color: var(--maroon-deep);
+  max-width: 560px;
+  line-height: 1.35;
 }
 
-.occasions-rail-wrapper {
-  width: 100%;
-  height: calc(640px * var(--stage-scale));
-  position: relative;
-  overflow: visible;
-  margin-top: -10px;
-}
-
-.occasions-rail-stage {
-  position: relative;
-  width: 1920px;
-  height: 640px;
-  left: 50%;
-  transform: translateX(-50%) scale(var(--stage-scale));
-  transform-origin: top center;
-}
-
-.occasions-rail-stage::before {
-  content: "";
-  position: absolute;
-  right: calc(100% - 1px);
-  top: 130px;
-  width: 800px;
-  height: 3px;
-  background-color: #b08d57;
-  transform-origin: right center;
-  transform: rotate(4.79deg);
-  pointer-events: none;
-}
-
-.occasion-wire {
-  position: absolute;
-  left: 0;
-  top: 130px;
-  width: 1490px;
-  height: 34px;
-  max-width: none;
-}
-
-.occasion-vintage-booth {
-  position: absolute;
-  left: 1346px;
-  top: -43px;
-  width: 541px;
-  height: 700px;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.occasion-vintage-booth-img {
-  position: absolute;
-  left: -38.5%;
-  top: -18.2%;
-  width: 169.25%;
-  height: 130.84%;
-  max-width: none;
-}
-
-.occasion-strip {
-  position: absolute;
-  width: 195px;
-  height: 430px;
-  transition: transform 260ms var(--ease-out-expo), filter 260ms ease;
-}
-
-.occasion-strip:hover {
-  transform: translateY(-8px) scale(1.03);
-  filter: drop-shadow(0 14px 24px rgba(92, 13, 16, 0.22));
-  z-index: 10;
-}
-
-.occasion-strip--wedding    { left: 24px;   top: 129px; }
-.occasion-strip--debut      { left: 253px;  top: 140px; }
-.occasion-strip--birthday   { left: 482px;  top: 144px; }
-.occasion-strip--corporate  { left: 711px;  top: 146px; }
-.occasion-strip--graduation { left: 940px;  top: 145px; }
-.occasion-strip--others     { left: 1168px; top: 140px; }
-
-.occasion-clip {
-  position: absolute;
-  left: 80px;
-  top: 0;
-  width: 13.6px;
-  height: 31px;
-  z-index: 3;
-}
-
-.occasion-card {
-  position: relative;
-  margin-top: 19px;
-  width: 172.87px;
-  height: 400px;
-  background-color: var(--bg-white);
-  border: 3px solid var(--maroon-deep);
-  border-radius: 5px;
-  padding: 15px;
+.occasion-pills {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  gap: 14px;
 }
 
-.occasion-strip--wedding .occasion-card,
-.occasion-strip--birthday .occasion-card,
-.occasion-strip--graduation .occasion-card {
-  transform: rotate(-3deg);
+.occasion-pill {
+  border: 2px solid var(--maroon-mid);
+  background-color: transparent;
+  color: var(--maroon-mid);
+  font-family: var(--font-condensed);
+  font-size: clamp(17px, 1.25vw, 22px);
+  line-height: 1.1;
+  padding: 9px clamp(22px, 2.6vw, 44px);
+  border-radius: 20px;
+  white-space: nowrap;
+  transition: background-color 180ms ease, color 180ms ease, transform 180ms var(--ease-out-expo), box-shadow 180ms ease;
 }
 
-.occasion-strip--debut .occasion-card,
-.occasion-strip--corporate .occasion-card,
-.occasion-strip--others .occasion-card {
-  transform: rotate(3deg);
+.occasion-pill:hover {
+  background-color: rgba(133, 29, 33, 0.08);
+  transform: translateY(-1px);
 }
 
-.occasion-photo {
+.occasion-pill.is-active {
+  background-color: var(--maroon-mid);
+  border-color: var(--maroon-mid);
+  color: var(--bg-white);
+  box-shadow: 0 6px 16px rgba(133, 29, 33, 0.22);
+}
+
+.occasion-feature-card {
   position: relative;
+  display: block;
   width: 100%;
-  flex: 1 0 0;
-  min-height: 0;
-  border-radius: 3px;
-  border: 1px solid var(--maroon-deep);
+  height: clamp(230px, 26vw, 370px);
+  border: 3px solid var(--maroon-deep);
+  border-radius: 20px;
   overflow: hidden;
+  background-color: var(--maroon-deep);
+  box-shadow: 0 12px 30px rgba(92, 13, 16, 0.12);
 }
 
-.occasion-card--sage .occasion-photo {
-  border-color: var(--sage);
-}
-
-.occasion-card--rust .occasion-photo {
-  border-color: var(--rust);
-}
-
-.occasion-photo img {
+.occasion-feature-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
+  transition: opacity 220ms ease, transform 420ms var(--ease-out-expo);
 }
 
-.occasion-photo--crop-1 img {
+.occasion-feature-card:hover .occasion-feature-img {
+  transform: scale(1.02);
+}
+
+.occasion-feature-img.is-swapping {
+  opacity: 0.25;
+}
+
+.occasion-feature-scrim {
   position: absolute;
-  height: 282.32%;
-  width: 100%;
-  left: 0.79%;
-  top: -56.02%;
-  max-width: none;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(
+    180deg,
+    rgba(92, 13, 16, 0) 0%,
+    rgba(92, 13, 16, 0.189) 30%,
+    rgba(92, 13, 16, 0.273) 62%,
+    rgba(92, 13, 16, 0.3) 100%
+  );
 }
 
-.occasion-photo--crop-2 img {
-  position: absolute;
-  height: 317.04%;
+.occasion-cta-wrap {
   width: 100%;
-  left: 0.2%;
-  top: -64.25%;
-  max-width: none;
-}
-
-.occasion-label-band {
-  width: 100%;
-  flex: 1 0 0;
-  min-height: 0;
-  border-radius: 3px;
   display: flex;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.occasion-view-all-btn {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--cream);
-  font-family: var(--font-expanded);
-  font-size: 20px;
-}
-
-.occasion-label-band--maroon { background-color: var(--maroon-deep); }
-.occasion-label-band--sage   { background-color: var(--sage); }
-.occasion-label-band--rust   { background-color: var(--rust); }
-
-.label-graduation {
-  font-size: 18px;
-}
-
-.occasion-count {
+  width: min(460px, 100%);
+  padding: 12px 24px;
+  border-radius: 10px;
+  background-color: var(--maroon-mid);
+  color: var(--bg-white);
   font-family: var(--font-body);
-  font-size: 15px;
-  color: var(--ink-black);
-  line-height: normal;
+  font-weight: 700;
+  font-size: clamp(18px, 1.25vw, 22px);
+  line-height: 28px;
+  text-align: center;
+  transition: background-color 180ms ease, transform 180ms var(--ease-out-expo), box-shadow 180ms ease;
 }
 
-.occasion-divider {
-  width: 125px;
-  height: 1px;
+.occasion-view-all-btn:hover {
+  background-color: var(--maroon-deep);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(92, 13, 16, 0.22);
 }
 
-.occasion-view-all {
-  font-family: var(--font-franklin-demi);
-  font-size: 25px;
-  line-height: normal;
+.occasion-view-all-btn:active {
+  transform: scale(0.98);
 }
-
-.occasion-view-all--maroon { color: var(--maroon-deep); }
-.occasion-view-all--sage   { color: var(--sage); }
-.occasion-view-all--rust   { color: var(--rust); }
 
 /* ==========================================================================
    SECTION 3: MEET YOUR PHOTOBOOTH CREW (FEATURED STUDIOS)
@@ -1415,11 +1268,12 @@ button {
 }
 
 .steps-title {
-  font-family: var(--font-franklin);
+  font-family: var(--font-libre);
   font-size: clamp(28px, 2.5vw, 42px);
   color: var(--cream);
-  font-weight: 400;
+  font-weight: 800;
   line-height: 1.12;
+  letter-spacing: -0.015em;
 }
 
 .steps-board {
@@ -1449,7 +1303,7 @@ button {
 .step-card--rust   { background-color: var(--rust); }
 .step-card--gold   { background-color: var(--gold); color: var(--maroon-deep); }
 .step-card--sage   { background-color: var(--sage); }
-.step-card--maroon { background-color: var(--maroon-deep); }
+.step-card--maroon { background-color: var(--maroon-mid); }
 
 .step-marker {
   display: flex;
@@ -1470,11 +1324,11 @@ button {
 }
 
 .step-heading {
-  font-family: var(--font-expanded);
-  font-size: clamp(16px, 1.1vw, 18px);
-  font-weight: 400;
-  line-height: 1.25;
-  min-height: 44px;
+  font-family: var(--font-libre);
+  font-size: clamp(18px, 1.35vw, 22px);
+  font-weight: 800;
+  line-height: 1.22;
+  min-height: 48px;
 }
 
 .step-text {
@@ -1526,13 +1380,13 @@ button {
 }
 
 .vendor-pill {
-  background-color: rgba(92, 13, 16, 0.1);
-  border: 1.5px solid var(--maroon-deep);
-  border-radius: 50px;
-  padding: 5px 14px;
+  background-color: transparent;
+  border: 1px solid var(--maroon-mid);
+  border-radius: 20px;
+  padding: 5px 20px;
   font-family: var(--font-condensed);
   font-size: clamp(14px, 1vw, 16px);
-  color: var(--maroon-deep);
+  color: var(--maroon-mid);
 }
 
 .vendor-cta-btn {
@@ -1540,9 +1394,10 @@ button {
   color: var(--bg-white);
   font-family: var(--font-body);
   font-weight: 700;
-  font-size: clamp(16px, 1.15vw, 19px);
-  padding: 11px 26px;
-  border-radius: 12px;
+  font-size: clamp(17px, 1.2vw, 21px);
+  width: min(380px, 100%);
+  padding: 12px 24px;
+  border-radius: 10px;
   transition: transform 180ms var(--ease-out-expo), background-color 180ms ease;
 }
 
