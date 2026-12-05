@@ -7,51 +7,6 @@
 
   const SAVED_STORAGE_KEY = "flicksy_saved_studios";
 
-  const STUDIO_DATA = {
-    "Photo Booth by PB&J": {
-      rating: "5.0 (67)",
-      location: "Metro Manila",
-      startingPrice: "₱5,500",
-      tags: ["Birthday", "Corporate", "Debut", "Wedding"],
-      description:
-        "Vintage-style booths for events, with unlimited sessions, printed matte strips and customizable curtains and frames.",
-      inclusions: [
-        "3-hour unlimited photo booth sessions",
-        "Custom matte 2×6 photo strip layout",
-        "Choice of velvet backdrop curtain & props",
-        "On-site booth attendant & instant QR gallery",
-      ],
-    },
-    "MVN Photostudio Photobooth": {
-      rating: "5.0 (49)",
-      location: "Metro Manila",
-      startingPrice: "₱7,200",
-      tags: ["Birthday", "Corporate", "Wedding"],
-      description:
-        "Classic, interactive and 360° photobooths for events, with custom print layouts and digital photo galleries to keep every captured moment close.",
-      inclusions: [
-        "3-hour classic or 360° interactive booth",
-        "Studio-grade strobe lighting & DSLR capture",
-        "Custom branded print templates",
-        "Cloud digital gallery + instant AirDrop/QR",
-      ],
-    },
-    "The Flashbox": {
-      rating: "5.0 (34)",
-      location: "Metro Manila",
-      startingPrice: "₱8,500",
-      tags: ["Wedding"],
-      description:
-        "Open-air and enclosed retro booths with custom photo strips, GIFs, boomerangs and instant digital sharing.",
-      inclusions: [
-        "4-hour enclosed retro wooden booth",
-        "Unlimited matte strips + animated GIFs",
-        "2 dedicated studio attendants",
-        "2M COI liability coverage included",
-      ],
-    },
-  };
-
   /* ------------------------------------------------------------------------
      1. Responsive 1920px Stage Scaling (Hero & Occasions Rail)
      ------------------------------------------------------------------------ */
@@ -291,42 +246,86 @@
     }
   });
 
-  // Studio Quick View
-  document.querySelectorAll(".studio-cta-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const name = btn.dataset.studioName;
-      const studio = STUDIO_DATA[name];
-      if (!studio) return;
+  // Studio Quick View (hydrated live from /api/v1/marketplace/studios when backend is online)
+  let liveStudiosByName = {};
 
-      const inclusionsHtml = studio.inclusions
-        .map((item) => `<li>${item}</li>`)
-        .join("");
+  async function hydrateLandingStudios() {
+    if (!window.FlicksyAPI) return;
+    try {
+      const res = await window.FlicksyAPI.get("/marketplace/studios?sort_by=rating");
+      const list = Array.isArray(res.data) ? res.data : [];
+      list.forEach((s) => {
+        liveStudiosByName[s.studio_name] = s;
+      });
+    } catch {
+      // Keep static fallback data if backend is offline
+    }
+  }
+
+  hydrateLandingStudios();
+
+  document.querySelectorAll(".studio-cta-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const name = btn.dataset.studioName;
 
       openModal({
-        eyebrow: `${studio.location} · ★ ${studio.rating} · Starting at ${studio.startingPrice}`,
+        eyebrow: "LOADING STUDIO",
         title: name,
         html: `
-          <p>${studio.description}</p>
-          <div>
-            <strong>Standardized Package Inclusions:</strong>
-            <ul style="margin-top: 8px; padding-left: 20px; display: grid; gap: 6px;">
-              ${inclusionsHtml}
-            </ul>
+          <div class="flicksy-loading-state" role="status" aria-live="polite" style="padding:24px;border:none;background:transparent;">
+            <div class="flicksy-loading-spinner" aria-hidden="true"></div>
+            <p>Loading studio details and packages...</p>
           </div>
-          <p style="font-size: 14px; color: #5c0d10;">
-            Zero upfront charge to request a date hold. Pay the 30% downpayment only after the studio accepts.
-          </p>
-          <button type="button" class="modal-action-btn" id="modal-request-hold-btn">
-            Request Date Hold
-          </button>
         `,
       });
 
-      const holdBtn = document.getElementById("modal-request-hold-btn");
-      if (holdBtn) {
-        holdBtn.addEventListener("click", () => {
-          closeModal();
-          showToast(`Hold request started for ${name}!`);
+      try {
+        if (!liveStudiosByName[name] && window.FlicksyAPI) {
+          await hydrateLandingStudios();
+        }
+        const liveStudio = liveStudiosByName[name];
+        if (!liveStudio) {
+          throw new Error("Unable to load studio details. Make sure the backend server is running.");
+        }
+
+        const detailRes = await window.FlicksyAPI.get(`/marketplace/studios/${liveStudio.studio_id}`);
+        const detail = detailRes.data;
+
+        const ratingText = `${Number(liveStudio.average_rating || 5).toFixed(1)} (${liveStudio.total_reviews || 0})`;
+        const locationText = liveStudio.location || "Metro Manila";
+        const priceText = `₱${Number(liveStudio.starting_price || 0).toLocaleString("en-PH")}`;
+        const descriptionText = detail?.description || liveStudio.description || "";
+        const packagesHtml = (detail?.packages || [])
+          .map(
+            (p) =>
+              `<li><strong>${p.name}</strong> — ₱${Number(p.price).toLocaleString("en-PH")} (${p.duration_hours} hrs)</li>`
+          )
+          .join("");
+
+        openModal({
+          eyebrow: `${locationText} · ★ ${ratingText} · Starting at ${priceText}`,
+          title: liveStudio.studio_name,
+          html: `
+            <p>${descriptionText}</p>
+            <div>
+              <strong>Available Packages:</strong>
+              <ul style="margin-top: 8px; padding-left: 20px; display: grid; gap: 6px;">
+                ${packagesHtml || "<li>View studio page for package details.</li>"}
+              </ul>
+            </div>
+            <p style="font-size: 14px; color: #5c0d10;">
+              Zero upfront charge to request a date hold. Pay the 30% downpayment only after the studio accepts.
+            </p>
+            <a href="pages/studios/studio-details.html?id=${liveStudio.studio_id}" class="modal-action-btn" style="text-align:center;">
+              View Full Studio &amp; Packages
+            </a>
+          `,
+        });
+      } catch (err) {
+        openModal({
+          eyebrow: "CONNECTION ERROR",
+          title: name,
+          html: `<p>${err.message || "Could not fetch studio details from server."}</p>`,
         });
       }
     });

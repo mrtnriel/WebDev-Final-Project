@@ -5,9 +5,8 @@
 (function () {
   "use strict";
 
-  const AUTH_STORAGE_KEY = "flicksy_auth_user";
-  const USERS_STORAGE_KEY = "flicksy_registered_users";
   const CART_STORAGE_KEY = "flicksy_package_cart";
+  const api = window.FlicksyAPI;
 
   const loginPanel = document.getElementById("login-panel");
   const signupPanel = document.getElementById("signup-panel");
@@ -70,66 +69,54 @@
   });
 
   function getSavedUser() {
-    try {
-      const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
-  }
-
-  function saveCurrentUser(user) {
-    try {
-      localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(user));
-    } catch {
-      // Ignore storage quota errors
-    }
-    renderSessionBanner();
-  }
-
-  function clearCurrentUser() {
-    try {
-      localStorage.removeItem(AUTH_STORAGE_KEY);
-    } catch {
-      // Ignore storage errors
-    }
-    renderSessionBanner();
-  }
-
-  function getRegisteredUsers() {
-    try {
-      const raw = localStorage.getItem(USERS_STORAGE_KEY);
-      const list = raw ? JSON.parse(raw) : [];
-      return Array.isArray(list) ? list : [];
-    } catch {
-      return [];
-    }
-  }
-
-  function saveRegisteredUsers(users) {
-    try {
-      localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
-    } catch {
-      // Ignore storage errors
-    }
+    return api && api.isAuthenticated() ? api.getUser() : null;
   }
 
   function renderSessionBanner() {
     if (!sessionBanner || !sessionText) return;
     const user = getSavedUser();
     if (user && user.email) {
-      const displayName = user.name || user.email;
-      sessionText.textContent = `Signed in as ${displayName}`;
+      const displayName = user.full_name || user.name || user.email;
+      const roleSuffix = user.role ? ` (${user.role})` : "";
+      sessionText.textContent = `Signed in as ${displayName}${roleSuffix}`;
       sessionBanner.hidden = false;
     } else {
       sessionBanner.hidden = true;
     }
   }
 
+  function setButtonLoading(formEl, isLoading, loadingText) {
+    const btn = formEl ? formEl.querySelector('button[type="submit"]') : null;
+    if (!btn) return;
+    if (isLoading) {
+      if (!btn.dataset.originalText) btn.dataset.originalText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = loadingText;
+    } else {
+      btn.disabled = false;
+      if (btn.dataset.originalText) btn.textContent = btn.dataset.originalText;
+    }
+  }
+
+  function redirectIfRequested() {
+    const nextUrl = new URLSearchParams(window.location.search).get("next");
+    if (nextUrl && !/^https?:\/\//i.test(nextUrl)) {
+      setTimeout(() => {
+        window.location.href = nextUrl;
+      }, 650);
+    }
+  }
+
   if (sessionLogoutBtn) {
-    sessionLogoutBtn.addEventListener("click", () => {
-      clearCurrentUser();
-      showToast("You have been signed out.");
+    sessionLogoutBtn.addEventListener("click", async () => {
+      sessionLogoutBtn.disabled = true;
+      try {
+        if (api) await api.logout();
+      } finally {
+        sessionLogoutBtn.disabled = false;
+        renderSessionBanner();
+        showToast("You have been signed out.");
+      }
     });
   }
 
@@ -249,7 +236,7 @@
   }
 
   if (loginForm) {
-    loginForm.addEventListener("submit", (e) => {
+    loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       clearErrors();
 
@@ -267,24 +254,29 @@
         return;
       }
 
-      const users = getRegisteredUsers();
-      const existing = users.find((u) => u.email.toLowerCase() === email.toLowerCase());
-      const name = existing ? `${existing.firstName} ${existing.lastName}`.trim() : email.split("@")[0];
+      if (!api) {
+        showFormError(loginError, "API client failed to load. Please refresh the page.");
+        return;
+      }
 
-      saveCurrentUser({
-        name,
-        email,
-        provider: "email",
-        signedInAt: new Date().toISOString(),
-      });
-
-      showToast(`Welcome back, ${name}!`);
-      loginForm.reset();
+      setButtonLoading(loginForm, true, "Signing in...");
+      try {
+        const data = await api.login(email, password);
+        const displayName = data.user?.full_name || email;
+        renderSessionBanner();
+        showToast(`Welcome back, ${displayName}!`);
+        loginForm.reset();
+        redirectIfRequested();
+      } catch (err) {
+        showFormError(loginError, err.message || "Unable to sign in. Please check your credentials.");
+      } finally {
+        setButtonLoading(loginForm, false);
+      }
     });
   }
 
   if (signupForm) {
-    signupForm.addEventListener("submit", (e) => {
+    signupForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       clearErrors();
 
@@ -327,22 +319,30 @@
         return;
       }
 
-      const users = getRegisteredUsers();
-      const filtered = users.filter((u) => u.email.toLowerCase() !== email.toLowerCase());
-      filtered.push({ firstName, lastName, email });
-      saveRegisteredUsers(filtered);
+      if (!api) {
+        showFormError(signupError, "API client failed to load. Please refresh the page.");
+        return;
+      }
 
       const fullName = `${firstName} ${lastName}`;
-      saveCurrentUser({
-        name: fullName,
-        email,
-        provider: "email",
-        signedInAt: new Date().toISOString(),
-      });
-
-      showToast(`Account created! Welcome to Flicksy, ${firstName}.`);
-      signupForm.reset();
-      setMode("login");
+      setButtonLoading(signupForm, true, "Creating account...");
+      try {
+        await api.register({
+          full_name: fullName,
+          email,
+          password,
+          role: "client",
+        });
+        renderSessionBanner();
+        showToast(`Account created! Welcome to Flicksy, ${firstName}.`);
+        signupForm.reset();
+        setMode("login");
+        redirectIfRequested();
+      } catch (err) {
+        showFormError(signupError, err.message || "Unable to create account. Please try again.");
+      } finally {
+        setButtonLoading(signupForm, false);
+      }
     });
   }
 
@@ -352,13 +352,7 @@
   document.querySelectorAll("[data-social-provider]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const provider = btn.dataset.socialProvider;
-      saveCurrentUser({
-        name: `${provider} Guest`,
-        email: `guest@${provider.toLowerCase()}.flicksy.ph`,
-        provider: provider.toLowerCase(),
-        signedInAt: new Date().toISOString(),
-      });
-      showToast(`Signed in with ${provider}.`);
+      showToast(`${provider} sign-in is not configured yet. Use email/password (e.g. client@flicksy.com).`);
     });
   });
 
@@ -427,6 +421,12 @@
     setInterval(cycleBoothStrip, 3400);
   }
 
-  // Initial session state check
+  // Initial session state check (verify JWT with backend if present)
   renderSessionBanner();
+  if (api && api.isAuthenticated()) {
+    api.fetchMe().then(() => {
+      renderSessionBanner();
+    });
+  }
+  window.addEventListener("flicksy:auth-changed", renderSessionBanner);
 })();

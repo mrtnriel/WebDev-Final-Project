@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash   TEXT NOT NULL,
     role            VARCHAR(20) NOT NULL CHECK (role IN ('client', 'vendor', 'admin')),
     email_verified  BOOLEAN DEFAULT TRUE,
+    phone           VARCHAR(50),
     profile_pic_url TEXT,
     account_status  VARCHAR(20) DEFAULT 'active' CHECK (account_status IN ('active', 'suspended', 'deleted')),
     created_at      TIMESTAMP DEFAULT NOW(),
@@ -59,7 +60,21 @@ CREATE TABLE IF NOT EXISTS studios (
     travel_fee           NUMERIC(10, 2) DEFAULT 0.00,
     max_bookings_per_day INT DEFAULT 1 CHECK (max_bookings_per_day >= 1),
     contact_info         VARCHAR(150),
+    book_ahead           VARCHAR(100),
+    space_needed         VARCHAR(100),
+    digital_delivery     VARCHAR(150),
+    print_formats        VARCHAR(150),
+    addons_summary       TEXT,
+    booking_policy       TEXT,
     status               VARCHAR(20) DEFAULT 'active' CHECK (status IN ('active', 'suspended', 'removed'))
+);
+
+-- 5b. saved_studios (Client Favorites)
+CREATE TABLE IF NOT EXISTS saved_studios (
+    user_id    BIGINT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    studio_id  BIGINT NOT NULL REFERENCES studios(studio_id) ON DELETE CASCADE,
+    created_at TIMESTAMP DEFAULT NOW(),
+    PRIMARY KEY (user_id, studio_id)
 );
 
 -- 6. studio_categories (M:N)
@@ -125,8 +140,12 @@ CREATE TABLE IF NOT EXISTS bookings (
     template_id            BIGINT REFERENCES photostrip_templates(template_id),
     event_date             DATE NOT NULL,
     event_time             TIME NOT NULL,
+    event_type             VARCHAR(100),
     event_location         VARCHAR(255) NOT NULL,
     event_details          TEXT,
+    contact_name           VARCHAR(150),
+    contact_phone          VARCHAR(50),
+    contact_email          VARCHAR(255),
     package_price_snapshot NUMERIC(10, 2) NOT NULL,
     travel_fee_snapshot    NUMERIC(10, 2) DEFAULT 0.00,
     total_amount           NUMERIC(10, 2) NOT NULL,
@@ -247,3 +266,4 @@ CREATE INDEX IF NOT EXISTS idx_studio_availability_lookup ON studio_availability
 CREATE INDEX IF NOT EXISTS idx_notifications_user_unread ON notifications(user_id) WHERE is_read = FALSE;
 CREATE INDEX IF NOT EXISTS idx_messages_conversation ON messages(conversation_id);
 CREATE INDEX IF NOT EXISTS idx_studio_categories_category ON studio_categories(category_id);
+CREATE INDEX IF NOT EXISTS idx_saved_studios_user ON saved_studios(user_id);

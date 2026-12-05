@@ -26,7 +26,7 @@ def get_profile():
     try:
         with get_db_cursor() as cur:
             cur.execute("""
-                SELECT user_id, full_name, email, role, email_verified, 
+                SELECT user_id, full_name, email, phone, role, email_verified, 
                        profile_pic_url, account_status, created_at
                 FROM users 
                 WHERE user_id = %s;
@@ -62,10 +62,11 @@ def update_profile():
     data = request.get_json() or {}
 
     full_name = data.get('full_name')
+    phone = data.get('phone')
     profile_pic_url = data.get('profile_pic_url')
 
-    if full_name is None and profile_pic_url is None:
-        return error_response("Please provide at least one field to update ('full_name' or 'profile_pic_url').", 400)
+    if full_name is None and phone is None and profile_pic_url is None:
+        return error_response("Please provide at least one field to update ('full_name', 'phone', or 'profile_pic_url').", 400)
 
     updates = []
     params = []
@@ -77,6 +78,10 @@ def update_profile():
         updates.append("full_name = %s")
         params.append(clean_name)
 
+    if phone is not None:
+        updates.append("phone = %s")
+        params.append(phone.strip() if phone else None)
+
     if profile_pic_url is not None:
         updates.append("profile_pic_url = %s")
         params.append(profile_pic_url.strip() if profile_pic_url else None)
@@ -86,7 +91,7 @@ def update_profile():
         UPDATE users 
         SET {', '.join(updates)}
         WHERE user_id = %s AND account_status = 'active'
-        RETURNING user_id, full_name, email, role, email_verified, profile_pic_url, account_status, created_at;
+        RETURNING user_id, full_name, email, phone, role, email_verified, profile_pic_url, account_status, created_at;
     """
 
     try:
@@ -188,5 +193,72 @@ def deactivate_account():
 
         return success_response(None, "Your account has been deactivated successfully. All past booking and financial records are preserved for audit purposes.")
 
+    except Exception as e:
+        return error_response(f"Database error: {str(e)}", 500)
+
+
+# ------------------------------------------------------------
+# 5. Saved Studios (Favorites)
+# ------------------------------------------------------------
+@users_bp.route('/favorites', methods=['GET'])
+@token_required
+def list_favorites():
+    user_id = request.current_user['user_id']
+    try:
+        with get_db_cursor() as cur:
+            cur.execute("""
+                SELECT
+                    ss.studio_id,
+                    s.studio_name,
+                    s.location,
+                    s.cover_photo_url,
+                    ss.created_at
+                FROM saved_studios ss
+                JOIN studios s ON ss.studio_id = s.studio_id
+                WHERE ss.user_id = %s AND s.status = 'active'
+                ORDER BY ss.created_at DESC;
+            """, (user_id,))
+            rows = []
+            for r in cur.fetchall():
+                d = dict(r)
+                if d.get('created_at') and hasattr(d['created_at'], 'isoformat'):
+                    d['created_at'] = d['created_at'].isoformat()
+                rows.append(d)
+        return success_response(rows, "Saved studios retrieved successfully.")
+    except Exception as e:
+        return error_response(f"Database error: {str(e)}", 500)
+
+
+@users_bp.route('/favorites/<int:studio_id>', methods=['POST'])
+@token_required
+def add_favorite(studio_id):
+    user_id = request.current_user['user_id']
+    try:
+        with get_db_cursor(commit=True) as cur:
+            cur.execute("SELECT studio_id FROM studios WHERE studio_id = %s AND status = 'active';", (studio_id,))
+            if not cur.fetchone():
+                return error_response("Studio not found or inactive.", 404)
+
+            cur.execute("""
+                INSERT INTO saved_studios (user_id, studio_id)
+                VALUES (%s, %s)
+                ON CONFLICT (user_id, studio_id) DO NOTHING;
+            """, (user_id, studio_id))
+        return success_response({"studio_id": studio_id, "saved": True}, "Studio saved to favorites.", 201)
+    except Exception as e:
+        return error_response(f"Database error: {str(e)}", 500)
+
+
+@users_bp.route('/favorites/<int:studio_id>', methods=['DELETE'])
+@token_required
+def remove_favorite(studio_id):
+    user_id = request.current_user['user_id']
+    try:
+        with get_db_cursor(commit=True) as cur:
+            cur.execute(
+                "DELETE FROM saved_studios WHERE user_id = %s AND studio_id = %s;",
+                (user_id, studio_id),
+            )
+        return success_response({"studio_id": studio_id, "saved": False}, "Studio removed from favorites.")
     except Exception as e:
         return error_response(f"Database error: {str(e)}", 500)

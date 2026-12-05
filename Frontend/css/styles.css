@@ -1922,3 +1922,114 @@ button {
     scroll-behavior: auto !important;
   }
 }
+
+/* ==========================================================================
+   Shared Loading Skeletons & Async State Indicators
+   ========================================================================== */
+@keyframes flicksy-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.flicksy-skeleton {
+  display: inline-block;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #ede4d8 25%, #f7f1e8 50%, #ede4d8 75%);
+  background-size: 200% 100%;
+  animation: flicksy-shimmer 1.4s ease-in-out infinite;
+  color: transparent !important;
+  user-select: none;
+}
+
+.flicksy-skeleton--text {
+  height: 1em;
+  min-width: 110px;
+  vertical-align: middle;
+}
+
+.flicksy-skeleton--title {
+  height: 1.35em;
+  width: 68%;
+}
+
+.flicksy-skeleton--card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 18px;
+  background: #f8f2ea;
+  border: 1px solid #e6d9c8;
+  min-height: 360px;
+}
+
+.flicksy-skeleton--media {
+  width: 100%;
+  height: 210px;
+  border-radius: 12px;
+}
+
+.flicksy-loading-state,
+.flicksy-error-state {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 48px 24px;
+  text-align: center;
+  border-radius: 18px;
+  background: #faf5ee;
+  border: 1px solid #e6d9c8;
+  color: #3a302b;
+}
+
+.flicksy-loading-spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid #e6d9c8;
+  border-top-color: #5c0d10;
+  border-radius: 50%;
+  animation: flicksy-spin 0.75s linear infinite;
+}
+
+@keyframes flicksy-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.flicksy-error-state p {
+  margin: 0;
+  max-width: 460px;
+  line-height: 1.5;
+}
+
+.flicksy-retry-btn {
+  padding: 10px 22px;
+  border: none;
+  border-radius: 999px;
+  background: #5c0d10;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.flicksy-retry-btn:hover {
+  opacity: 0.92;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flicksy-skeleton {
+    animation: none;
+  }
+  .flicksy-loading-spinner {
+    animation-duration: 1.6s;
+  }
+}

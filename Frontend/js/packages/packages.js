@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Flicksy — Packages Page Interactions (Filtering, Configure & Book, Cart)
+   Flicksy — Packages Page Interactions (Live Backend + Filtering + Cart)
    ========================================================================== */
 
 (function () {
@@ -7,89 +7,21 @@
 
   const CART_STORAGE_KEY = "flicksy_package_cart";
   const FILTER_STORAGE_KEY = "flicksy_saved_package_filters";
-
-  const PACKAGE_CATALOG = {
-    "pbj-og": {
-      id: "pbj-og",
-      name: "PB&J OG",
-      studio: "Photo Booth by PB&J",
-      price: 18000,
-      rating: "4.7 (61 Reviews)",
-      occasion: "Birthday / Wedding",
-      serviceArea: "Makati City, Pasay City, Quezon City, Taguig, Manila",
-      description:
-        "Our PB&J OG booth offers a cozy and private photo experience, perfect for capturing intimate, candid moments with your loved ones. Step inside this charming vintage-inspired booth for a timeless touch to your event.",
-      inclusions: [
-        "3 hours unlimited vintage enclosed booth sessions",
-        "Custom 2×6 matte photo strips for all guests",
-        "Choice of velvet curtain backdrop",
-        "On-site booth attendant & instant QR digital gallery",
-      ],
-    },
-    "pbj-og-max": {
-      id: "pbj-og-max",
-      name: "PB&J OG MAX",
-      studio: "Photo Booth by PB&J",
-      price: 20000,
-      rating: "4.7 (61 Reviews)",
-      occasion: "Birthday / Wedding",
-      serviceArea: "Makati City, Pasay City, Quezon City, Taguig, Manila",
-      description:
-        "Slightly larger than our OG booth, the PB&J OG Max offers a more spacious set up for bigger group shots. Enjoy the same timeless, vintage-inspired booth with added room to capture unforgettable moments.",
-      inclusions: [
-        "3 hours unlimited spacious enclosed booth sessions",
-        "Extra-wide interior for 4–6 guests per shot",
-        "Custom branded matte strips + digital copies",
-        "Dedicated studio attendant & setup/teardown",
-      ],
-    },
-    "pbj-05": {
-      id: "pbj-05",
-      name: "PB&J 0.5",
-      studio: "Photo Booth by PB&J",
-      price: 20000,
-      rating: "4.7 (61 Reviews)",
-      occasion: "Birthday / Wedding",
-      serviceArea: "Makati City, Pasay City, Quezon City, Taguig, Manila",
-      description:
-        "Capture your guests from a whole new perspective with PB&J 0.5. Using a fisheye lens for that fun, wide-angle effect, this booth takes photos from above, giving each shot a unique and playful twist.",
-      inclusions: [
-        "3 hours unlimited overhead fisheye 0.5x booth",
-        "Sleek modern matte-black booth enclosure",
-        "Custom strip templates + instant QR download",
-        "On-site lighting technician & attendant",
-      ],
-    },
-    "pbj-20": {
-      id: "pbj-20",
-      name: "PB&J 2.0",
-      studio: "Photo Booth by PB&J",
-      price: 20000,
-      rating: "4.7 (61 Reviews)",
-      occasion: "Birthday / Wedding",
-      serviceArea: "Makati City, Pasay City, Quezon City, Taguig, Manila",
-      description:
-        "Slightly larger than our OG booth, the PB&J 2.0 provides just a bit more space, allowing guests to stand comfortably while still maintaining the intimate, personal feel.",
-      inclusions: [
-        "3 hours unlimited standing-room vintage booth",
-        "Curved blue canopy & plush velvet curtain",
-        "Unlimited 2×6 strips + cloud event gallery",
-        "On-site attendant & 2M COI liability coverage",
-      ],
-    },
-  };
-
-  const ADDONS = [
-    { id: "extra-hour", label: "+1 Extra Hour Extension", price: 3500 },
-    { id: "guestbook", label: "Hardcover Photo Strip Guestbook", price: 2000 },
-    { id: "magnet-strips", label: "Magnetic Photo Strip Backing", price: 1500 },
-  ];
+  const api = window.FlicksyAPI;
 
   function formatPeso(amount) {
-    return `₱${Number(amount).toLocaleString("en-PH", {
+    return `₱${Number(amount || 0).toLocaleString("en-PH", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     })}`;
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
   }
 
   /* ------------------------------------------------------------------------
@@ -109,7 +41,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     3. Cart Persistence & Badge
+     2. Cart Persistence & Badge
      ------------------------------------------------------------------------ */
   function getCart() {
     try {
@@ -126,20 +58,15 @@
     } catch {
       // Ignore storage quota errors
     }
-    renderCartBadge();
-  }
-
-  function renderCartBadge() {
     if (window.FlicksyLayout && typeof window.FlicksyLayout.updateCartBadge === "function") {
       window.FlicksyLayout.updateCartBadge();
     }
   }
 
-  renderCartBadge();
-
   /* ------------------------------------------------------------------------
-     4. Package Filtering (Search, Occasion, Location, Price Range)
+     3. Hydrate Packages Grid from Backend (/api/v1/marketplace/packages)
      ------------------------------------------------------------------------ */
+  const gridEl = document.getElementById("packages-grid");
   const filterForm = document.getElementById("pkg-filter-form");
   const searchInput = document.getElementById("filter-search");
   const occasionSelect = document.getElementById("filter-occasion");
@@ -148,8 +75,135 @@
   const resetBtn = document.getElementById("filter-reset-btn");
   const emptyResetBtn = document.getElementById("pkg-empty-reset-btn");
   const emptyStateEl = document.getElementById("pkg-empty-state");
-  const packageCards = Array.from(document.querySelectorAll(".pkg-card"));
 
+  let packageCards = Array.from(document.querySelectorAll(".pkg-card"));
+
+  function renderPackageCard(pkg, studioMeta) {
+    const categories = Array.isArray(studioMeta?.categories)
+      ? studioMeta.categories.map((c) => c.name)
+      : ["Birthday", "Wedding"];
+    const badgeText = categories.slice(0, 2).join(" / ") || "Events";
+    const ratingScore = Number(studioMeta?.average_rating || 5).toFixed(1);
+    const reviewCount = Number(studioMeta?.total_reviews || 0);
+    const reviewLabel = reviewCount > 0 ? `(${reviewCount} Review${reviewCount === 1 ? "" : "s"})` : "(New)";
+    const serviceAreas = studioMeta?.service_areas || pkg.studio_location || "Metro Manila";
+    const imgUrl = api
+      ? api.resolveAssetUrl(pkg.image_url || "assets/d0f7a.png", "../../")
+      : "../../assets/d0f7a.png";
+
+    return `
+      <article
+        class="pkg-card"
+        data-package-id="${pkg.package_id}"
+        data-name="${escapeHtml(pkg.package_name)}"
+        data-studio="${escapeHtml(pkg.studio_name)}"
+        data-price="${Number(pkg.price || 0)}"
+        data-occasions="${escapeHtml(categories.join(","))}"
+        data-locations="${escapeHtml(serviceAreas)}"
+        data-keywords="${escapeHtml(`${pkg.package_name} ${pkg.studio_name} ${pkg.description || ""}`)}"
+      >
+        <div class="pkg-card-top">
+          <span class="pkg-occasion-badge">${escapeHtml(badgeText)}</span>
+          <p class="pkg-rating" aria-label="${ratingScore} out of 5 stars">
+            <span class="pkg-rating-star" aria-hidden="true">★</span>
+            <span class="pkg-rating-score">${ratingScore}</span>
+            <span class="pkg-rating-count"> ${reviewLabel}</span>
+          </p>
+        </div>
+
+        <div class="pkg-card-media">
+          <img
+            src="${escapeHtml(imgUrl)}"
+            alt="${escapeHtml(pkg.package_name)} photobooth"
+            class="pkg-card-img"
+          />
+        </div>
+
+        <h3 class="pkg-card-title">${escapeHtml(pkg.package_name)}</h3>
+        <p class="pkg-card-studio">${escapeHtml(pkg.studio_name)}</p>
+        <p class="pkg-card-price">${formatPeso(pkg.price)}</p>
+
+        <p class="pkg-card-desc">${escapeHtml(pkg.description || "")}</p>
+
+        <p class="pkg-card-area">Service Area: ${escapeHtml(serviceAreas)}</p>
+
+        <div class="pkg-card-footer">
+          <a href="package-details.html?id=${pkg.package_id}" class="pkg-configure-btn" data-package-id="${pkg.package_id}">
+            <span>Configure &amp; Book</span>
+            <svg class="pkg-arrow-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+              <path d="M3.75 9H14.25M14.25 9L9.75 4.5M14.25 9L9.75 13.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </a>
+        </div>
+      </article>`;
+  }
+
+  function renderLoadingSkeletons() {
+    if (!gridEl) return;
+    gridEl.setAttribute("aria-busy", "true");
+    gridEl.innerHTML = Array.from({ length: 6 })
+      .map(
+        () => `
+        <div class="flicksy-skeleton--card" aria-hidden="true">
+          <div class="flicksy-skeleton flicksy-skeleton--text" style="width:45%;"></div>
+          <div class="flicksy-skeleton flicksy-skeleton--media"></div>
+          <div class="flicksy-skeleton flicksy-skeleton--title"></div>
+          <div class="flicksy-skeleton flicksy-skeleton--text" style="width:40%;"></div>
+          <div class="flicksy-skeleton flicksy-skeleton--text" style="width:85%;"></div>
+        </div>`
+      )
+      .join("");
+  }
+
+  function renderErrorState(message) {
+    if (!gridEl) return;
+    gridEl.setAttribute("aria-busy", "false");
+    gridEl.innerHTML = `
+      <div class="flicksy-error-state" role="alert">
+        <p><strong>Unable to load packages.</strong> ${escapeHtml(message)}</p>
+        <button type="button" class="flicksy-retry-btn" id="pkg-retry-btn">Try Again</button>
+      </div>`;
+    const retryBtn = document.getElementById("pkg-retry-btn");
+    if (retryBtn) retryBtn.addEventListener("click", loadPackagesFromBackend);
+  }
+
+  async function loadPackagesFromBackend() {
+    if (!api || !gridEl) return;
+    renderLoadingSkeletons();
+
+    try {
+      const [pkgRes, studioRes] = await Promise.all([
+        api.get("/marketplace/packages"),
+        api.get("/marketplace/studios"),
+      ]);
+      const studiosMap = {};
+      (studioRes.data || []).forEach((s) => {
+        studiosMap[s.studio_id] = s;
+      });
+      const packages = Array.isArray(pkgRes.data) ? pkgRes.data : [];
+      gridEl.setAttribute("aria-busy", "false");
+
+      if (packages.length === 0) {
+        gridEl.innerHTML = "";
+        packageCards = [];
+        if (emptyStateEl) emptyStateEl.hidden = false;
+        return;
+      }
+
+      gridEl.innerHTML = packages
+        .map((pkg) => renderPackageCard(pkg, studiosMap[pkg.studio_id]))
+        .join("");
+      packageCards = Array.from(gridEl.querySelectorAll(".pkg-card"));
+      initFiltersFromUrl();
+    } catch (err) {
+      packageCards = [];
+      renderErrorState(err.message || "Make sure the Flicksy backend server is running.");
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     4. Package Filtering (Search, Occasion, Location, Price Range)
+     ------------------------------------------------------------------------ */
   function matchesPriceRange(price, rangeKey) {
     if (!rangeKey) return true;
     if (rangeKey === "under-19000") return price < 19000;
@@ -161,7 +215,7 @@
   function applyFilters({ announce = false } = {}) {
     const query = (searchInput?.value || "").trim().toLowerCase();
     const occasion = occasionSelect?.value || "";
-    const location = locationSelect?.value || "";
+    const location = (locationSelect?.value || "").toLowerCase();
     const priceRange = priceSelect?.value || "";
 
     let visibleCount = 0;
@@ -171,13 +225,13 @@
       const studio = (card.dataset.studio || "").toLowerCase();
       const keywords = (card.dataset.keywords || "").toLowerCase();
       const occasions = (card.dataset.occasions || "").split(",");
-      const locations = (card.dataset.locations || "").split(",");
+      const locationsBlob = (card.dataset.locations || "").toLowerCase();
       const price = Number(card.dataset.price || 0);
 
       const matchesSearch =
         !query || name.includes(query) || studio.includes(query) || keywords.includes(query);
       const matchesOccasion = !occasion || occasion === "Others" || occasions.includes(occasion);
-      const matchesLocation = !location || locations.includes(location);
+      const matchesLocation = !location || locationsBlob.includes(location.replace(" city", ""));
       const matchesPrice = matchesPriceRange(price, priceRange);
 
       const isVisible = matchesSearch && matchesOccasion && matchesLocation && matchesPrice;
@@ -236,8 +290,7 @@
   if (resetBtn) resetBtn.addEventListener("click", resetFilters);
   if (emptyResetBtn) emptyResetBtn.addEventListener("click", resetFilters);
 
-  // Initialize filters from URL query params (when coming from index.html) or saved state
-  (function initFiltersFromUrl() {
+  function initFiltersFromUrl() {
     const params = new URLSearchParams(window.location.search);
     const urlOccasion = params.get("occasion");
     const urlSearch = params.get("search");
@@ -258,15 +311,15 @@
         if (occasionSelect && saved.occasion) occasionSelect.value = saved.occasion;
         if (locationSelect && saved.location) locationSelect.value = saved.location;
         if (priceSelect && saved.price) priceSelect.value = saved.price;
-        applyFilters();
       }
     } catch {
       // Ignore
     }
-  })();
+    applyFilters();
+  }
 
   /* ------------------------------------------------------------------------
-     5. Accessible Modal System
+     5. Accessible Modal System & Navbar Cart Modal
      ------------------------------------------------------------------------ */
   const modalBackdrop = document.getElementById("flicksy-modal");
   const modalEyebrow = document.getElementById("modal-eyebrow");
@@ -302,134 +355,8 @@
     });
   }
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && modalBackdrop && !modalBackdrop.hidden) {
-      closeModal();
-    }
+    if (e.key === "Escape" && modalBackdrop && !modalBackdrop.hidden) closeModal();
   });
-
-  /* ------------------------------------------------------------------------
-     6. Configure & Book Modal
-     ------------------------------------------------------------------------ */
-  function openConfigureModal(packageId) {
-    const pkg = PACKAGE_CATALOG[packageId];
-    if (!pkg) return;
-
-    const inclusionsHtml = pkg.inclusions.map((item) => `<li>${item}</li>`).join("");
-    const addonsHtml = ADDONS.map(
-      (addon) => `
-        <label class="pkg-addon-option">
-          <span>
-            <input type="checkbox" class="pkg-addon-check" value="${addon.id}" data-price="${addon.price}" />
-            ${addon.label}
-          </span>
-          <strong>+${formatPeso(addon.price)}</strong>
-        </label>
-      `
-    ).join("");
-
-    openModal({
-      eyebrow: `${pkg.studio} · ★ ${pkg.rating}`,
-      title: `Configure ${pkg.name}`,
-      html: `
-        <p>${pkg.description}</p>
-        <div>
-          <strong>Included in Base Package:</strong>
-          <ul style="margin-top: 6px; padding-left: 20px; display: grid; gap: 4px; font-size: 14px;">
-            ${inclusionsHtml}
-          </ul>
-        </div>
-        <div class="pkg-modal-field">
-          <label for="booking-event-date">Preferred Event Date</label>
-          <input type="date" id="booking-event-date" />
-        </div>
-        <div>
-          <strong style="display:block; margin-bottom: 6px; font-size: 14px; color: #5c0d10;">Optional Add-Ons:</strong>
-          <div class="pkg-modal-addons">${addonsHtml}</div>
-        </div>
-        <div class="pkg-modal-summary">
-          <div class="pkg-modal-row">
-            <span>Base Package</span>
-            <span>${formatPeso(pkg.price)}</span>
-          </div>
-          <div class="pkg-modal-row">
-            <span>Selected Add-Ons</span>
-            <span id="quote-addons-total">${formatPeso(0)}</span>
-          </div>
-          <div class="pkg-modal-row pkg-modal-row--total">
-            <span>Estimated Total</span>
-            <span id="quote-grand-total">${formatPeso(pkg.price)}</span>
-          </div>
-          <div class="pkg-modal-row" style="font-size: 13px; color: #5c0d10;">
-            <span>30% Downpayment (only after vendor accepts)</span>
-            <strong id="quote-downpayment">${formatPeso(pkg.price * 0.3)}</strong>
-          </div>
-        </div>
-        <div class="pkg-modal-actions">
-          <button type="button" class="modal-action-btn" id="modal-add-to-cart-btn">Add to Cart</button>
-          <button type="button" class="modal-action-btn modal-action-btn--secondary" id="modal-book-now-btn">Request Date Hold</button>
-        </div>
-      `,
-    });
-
-    const checks = Array.from(modalBody.querySelectorAll(".pkg-addon-check"));
-    const addonsTotalEl = document.getElementById("quote-addons-total");
-    const grandTotalEl = document.getElementById("quote-grand-total");
-    const downpaymentEl = document.getElementById("quote-downpayment");
-
-    function computeTotals() {
-      const addonsTotal = checks.reduce(
-        (sum, cb) => sum + (cb.checked ? Number(cb.dataset.price || 0) : 0),
-        0
-      );
-      const grandTotal = pkg.price + addonsTotal;
-      if (addonsTotalEl) addonsTotalEl.textContent = formatPeso(addonsTotal);
-      if (grandTotalEl) grandTotalEl.textContent = formatPeso(grandTotal);
-      if (downpaymentEl) downpaymentEl.textContent = formatPeso(grandTotal * 0.3);
-      return { addonsTotal, grandTotal };
-    }
-
-    checks.forEach((cb) => cb.addEventListener("change", computeTotals));
-
-    const addCartBtn = document.getElementById("modal-add-to-cart-btn");
-    if (addCartBtn) {
-      addCartBtn.addEventListener("click", () => {
-        const { grandTotal } = computeTotals();
-        const eventDate = document.getElementById("booking-event-date")?.value || "TBD";
-        const selectedAddons = checks
-          .filter((cb) => cb.checked)
-          .map((cb) => ADDONS.find((a) => a.id === cb.value)?.label)
-          .filter(Boolean);
-
-        const cart = getCart();
-        cart.push({
-          uid: Date.now(),
-          id: pkg.id,
-          name: pkg.name,
-          studio: pkg.studio,
-          eventDate,
-          addons: selectedAddons,
-          total: grandTotal,
-        });
-        saveCart(cart);
-        closeModal();
-        showToast(`${pkg.name} added to your booking cart!`);
-      });
-    }
-
-    const bookNowBtn = document.getElementById("modal-book-now-btn");
-    if (bookNowBtn) {
-      bookNowBtn.addEventListener("click", () => {
-        closeModal();
-        showToast(`Zero-upfront date hold requested for ${pkg.name}!`);
-      });
-    }
-  }
-
-  // Configure & Book links navigate directly to package-details.html?id=<id>
-
-  /* ------------------------------------------------------------------------
-     7. Navbar Actions (Search & Booking Cart Modal; Account link via layout.js)
-     ------------------------------------------------------------------------ */
 
   function openCartModal() {
     const cart = getCart();
@@ -437,9 +364,7 @@
       openModal({
         eyebrow: "BOOKING CART",
         title: "Your Cart is Empty",
-        html: `
-          <p>Select any photobooth package and click <strong>Configure &amp; Book</strong> to add it to your cart with custom add-ons.</p>
-        `,
+        html: `<p>Select any package and click <strong>Configure &amp; Book</strong> to customize your booth and submit a booking request.</p>`,
       });
       return;
     }
@@ -448,18 +373,16 @@
     const itemsHtml = cart
       .map(
         (item) => `
-          <div class="pkg-cart-item">
+          <div class="pkg-cart-item" style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #eadfd5;">
             <div>
-              <strong>${item.name}</strong>
-              <div style="font-size: 13px; color: #5f6557;">
-                ${item.studio} · Date: ${item.eventDate}
-                ${item.addons?.length ? `<br />Add-ons: ${item.addons.join(", ")}` : ""}
-              </div>
-              <div style="font-weight: 700; color: #5c0d10; margin-top: 2px;">${formatPeso(item.total)}</div>
+              <strong>${escapeHtml(item.name)}</strong>
+              <div style="font-size:13px;color:#4a4e52;">${escapeHtml(item.studio)} · ${formatPeso(item.total)}</div>
             </div>
-            <button type="button" class="pkg-cart-remove" data-remove-uid="${item.uid}">Remove</button>
-          </div>
-        `
+            <div style="display:flex;gap:8px;align-items:center;">
+              <a href="../booking/booking.html?id=${item.id}" style="color:#5c0d10;font-weight:700;text-decoration:underline;font-size:13px;">Book</a>
+              <button type="button" data-remove-uid="${item.uid}" style="background:none;border:none;color:#666;cursor:pointer;font-size:13px;">Remove</button>
+            </div>
+          </div>`
       )
       .join("");
 
@@ -467,42 +390,22 @@
       eyebrow: `BOOKING CART · ${cart.length} ITEM${cart.length === 1 ? "" : "S"}`,
       title: "Selected Photobooth Packages",
       html: `
-        <div class="pkg-cart-list">${itemsHtml}</div>
-        <div class="pkg-modal-summary">
-          <div class="pkg-modal-row pkg-modal-row--total">
-            <span>Total Package Estimate</span>
-            <span>${formatPeso(total)}</span>
-          </div>
-          <div class="pkg-modal-row" style="font-size: 13px; color: #5c0d10;">
-            <span>30% Downpayment Upon Acceptance</span>
-            <strong>${formatPeso(total * 0.3)}</strong>
-          </div>
-        </div>
-        <div class="pkg-modal-actions">
-          <button type="button" class="modal-action-btn" id="modal-checkout-cart-btn">Submit Hold Request</button>
-          <button type="button" class="modal-action-btn modal-action-btn--secondary" id="modal-clear-cart-btn">Clear Cart</button>
-        </div>
+        <div>${itemsHtml}</div>
+        <p style="margin-top:12px;font-weight:700;">Estimated Total: ${formatPeso(total)}</p>
+        <p style="font-size:13px;color:#5c0d10;">30% Downpayment Upon Studio Acceptance: <strong>${formatPeso(total * 0.3)}</strong></p>
+        <button type="button" class="modal-action-btn" id="pkg-clear-cart-btn">Clear Cart</button>
       `,
     });
 
     modalBody.querySelectorAll("[data-remove-uid]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const uid = Number(btn.dataset.removeUid);
-        saveCart(getCart().filter((item) => item.uid !== uid));
+        saveCart(getCart().filter((i) => i.uid !== uid));
         openCartModal();
       });
     });
 
-    const checkoutBtn = document.getElementById("modal-checkout-cart-btn");
-    if (checkoutBtn) {
-      checkoutBtn.addEventListener("click", () => {
-        saveCart([]);
-        closeModal();
-        showToast("Booking hold request submitted! Zero upfront charge.");
-      });
-    }
-
-    const clearBtn = document.getElementById("modal-clear-cart-btn");
+    const clearBtn = document.getElementById("pkg-clear-cart-btn");
     if (clearBtn) {
       clearBtn.addEventListener("click", () => {
         saveCart([]);
@@ -512,8 +415,8 @@
     }
   }
 
-  const cartBtn = document.getElementById("nav-search-bag-btn");
-  if (cartBtn) {
-    cartBtn.addEventListener("click", openCartModal);
-  }
+  const navCartBtn = document.getElementById("nav-search-bag-btn");
+  if (navCartBtn) navCartBtn.addEventListener("click", openCartModal);
+
+  loadPackagesFromBackend();
 })();

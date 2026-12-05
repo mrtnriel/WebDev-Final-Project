@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Flicksy — Studios Directory Interactions (Filtering & Save Favorites)
+   Flicksy — Studios Directory Interactions (Live Backend + Filtering & Favorites)
    ========================================================================== */
 
 (function () {
@@ -7,6 +7,7 @@
 
   const SAVED_STORAGE_KEY = "flicksy_saved_studios";
   const CART_STORAGE_KEY = "flicksy_package_cart";
+  const api = window.FlicksyAPI;
 
   const occasionSelect = document.getElementById("st-occasion");
   const searchInput = document.getElementById("st-search");
@@ -15,7 +16,9 @@
   const priceSelect = document.getElementById("st-price");
   const emptyStateEl = document.getElementById("st-empty-state");
   const resetBtn = document.getElementById("st-reset-btn");
-  const studioCards = Array.from(document.querySelectorAll("#st-studios-grid .studio-card"));
+  const gridEl = document.getElementById("st-studios-grid");
+
+  let studioCards = Array.from(document.querySelectorAll("#st-studios-grid .studio-card"));
 
   /* ------------------------------------------------------------------------
      1. Toast & Modal Helpers
@@ -66,7 +69,7 @@
   });
 
   /* ------------------------------------------------------------------------
-     2. Save Studio Favorites (Synced with index.html via localStorage)
+     2. Save Studio Favorites (Synced via localStorage)
      ------------------------------------------------------------------------ */
   function getSavedStudios() {
     try {
@@ -84,33 +87,167 @@
     }
   }
 
-  const initialSaved = new Set(getSavedStudios());
-  document.querySelectorAll(".save-studio-btn").forEach((btn) => {
-    const id = btn.dataset.studio;
-    if (initialSaved.has(id)) {
-      btn.classList.add("is-saved");
-      btn.setAttribute("aria-pressed", "true");
-    }
-
-    btn.addEventListener("click", () => {
-      const saved = new Set(getSavedStudios());
-      if (saved.has(id)) {
-        saved.delete(id);
-        btn.classList.remove("is-saved");
-        btn.setAttribute("aria-pressed", "false");
-        showToast("Removed studio from saved list.");
-      } else {
-        saved.add(id);
+  function bindSaveButtons() {
+    const initialSaved = new Set(getSavedStudios());
+    document.querySelectorAll(".save-studio-btn").forEach((btn) => {
+      const id = String(btn.dataset.studio || "");
+      if (initialSaved.has(id)) {
         btn.classList.add("is-saved");
         btn.setAttribute("aria-pressed", "true");
-        showToast("Studio saved to your favorites!");
       }
-      setSavedStudios(Array.from(saved));
+
+      btn.addEventListener("click", () => {
+        const saved = new Set(getSavedStudios());
+        if (saved.has(id)) {
+          saved.delete(id);
+          btn.classList.remove("is-saved");
+          btn.setAttribute("aria-pressed", "false");
+          showToast("Removed studio from saved list.");
+        } else {
+          saved.add(id);
+          btn.classList.add("is-saved");
+          btn.setAttribute("aria-pressed", "true");
+          showToast("Studio saved to your favorites!");
+        }
+        setSavedStudios(Array.from(saved));
+      });
     });
-  });
+  }
 
   /* ------------------------------------------------------------------------
-     3. Live Filtering
+     3. Hydrate Studios Grid from Flask Backend (/api/v1/marketplace/studios)
+     ------------------------------------------------------------------------ */
+  function mapBookAheadToLeadKey(bookAhead) {
+    const val = (bookAhead || "").toLowerCase();
+    if (val.includes("2 week")) return "2-weeks";
+    if (val.includes("1 month")) return "1-month";
+    return "3-months";
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function renderStudioCard(studio) {
+    const categories = Array.isArray(studio.categories) ? studio.categories.map((c) => c.name) : [];
+    const coverImg = api
+      ? api.resolveAssetUrl(studio.cover_photo_url || studio.logo_url || "assets/d12ff.png", "../../")
+      : "../../assets/d12ff.png";
+    const ratingVal = Number(studio.average_rating || 0);
+    const reviewCount = Number(studio.total_reviews || 0);
+    const ratingText = reviewCount > 0 ? `${ratingVal.toFixed(1)} (${reviewCount})` : "5.0 (New)";
+    const leadKey = mapBookAheadToLeadKey(studio.book_ahead);
+    const locationBlob = [studio.location, studio.service_areas].filter(Boolean).join(",");
+    const tagsHtml = categories.map((t) => `<span class="studio-tag">${escapeHtml(t)}</span>`).join("");
+
+    return `
+      <article
+        class="studio-card"
+        data-studio-id="${studio.studio_id}"
+        data-name="${escapeHtml(studio.studio_name)}"
+        data-categories="${escapeHtml(categories.join(","))}"
+        data-location="${escapeHtml(locationBlob)}"
+        data-lead="${leadKey}"
+        data-price="${Number(studio.starting_price || 0)}"
+        data-keywords="${escapeHtml(`${studio.studio_name} ${studio.description || ""} ${studio.service_areas || ""}`)}"
+      >
+        <div class="studio-card-bg">
+          <img src="${escapeHtml(coverImg)}" alt="${escapeHtml(studio.studio_name)}" />
+          <div class="studio-bg-tint"></div>
+        </div>
+        <div class="studio-scrim" aria-hidden="true"></div>
+
+        <div class="studio-card-top">
+          <div class="rating-pill">
+            <img src="../../assets/57da6.svg" alt="" width="17" height="17" />
+            <span>${ratingText}</span>
+          </div>
+          <button
+            type="button"
+            class="save-studio-btn"
+            data-studio="${studio.studio_id}"
+            aria-label="Save ${escapeHtml(studio.studio_name)}"
+            aria-pressed="false"
+          >
+            <img src="../../assets/bb8cd.svg" alt="" width="21" height="21" />
+          </button>
+        </div>
+
+        <div class="studio-card-body">
+          <div class="studio-card-info">
+            <h2 class="studio-name">${escapeHtml(studio.studio_name)}</h2>
+            <div class="studio-tags">${tagsHtml}</div>
+            <p class="studio-desc">${escapeHtml(studio.description || "")}</p>
+            <p class="studio-location">
+              <img src="../../assets/e0323.svg" alt="" width="19" height="19" />
+              <span>${escapeHtml(studio.location || "Metro Manila")}</span>
+            </p>
+          </div>
+          <a href="studio-details.html?id=${studio.studio_id}" class="studio-cta-btn">View Full Studio</a>
+        </div>
+      </article>`;
+  }
+
+  function renderLoadingSkeletons() {
+    if (!gridEl) return;
+    gridEl.setAttribute("aria-busy", "true");
+    gridEl.innerHTML = Array.from({ length: 6 })
+      .map(
+        () => `
+        <div class="flicksy-skeleton--card" aria-hidden="true">
+          <div class="flicksy-skeleton flicksy-skeleton--media"></div>
+          <div class="flicksy-skeleton flicksy-skeleton--title"></div>
+          <div class="flicksy-skeleton flicksy-skeleton--text" style="width:90%;"></div>
+          <div class="flicksy-skeleton flicksy-skeleton--text" style="width:65%;"></div>
+        </div>`
+      )
+      .join("");
+  }
+
+  function renderErrorState(message) {
+    if (!gridEl) return;
+    gridEl.setAttribute("aria-busy", "false");
+    gridEl.innerHTML = `
+      <div class="flicksy-error-state" role="alert">
+        <p><strong>Unable to load studios.</strong> ${escapeHtml(message)}</p>
+        <button type="button" class="flicksy-retry-btn" id="st-retry-btn">Try Again</button>
+      </div>`;
+    const retryBtn = document.getElementById("st-retry-btn");
+    if (retryBtn) retryBtn.addEventListener("click", loadStudiosFromBackend);
+  }
+
+  async function loadStudiosFromBackend() {
+    if (!api || !gridEl) return;
+    renderLoadingSkeletons();
+
+    try {
+      const res = await api.get("/marketplace/studios?sort_by=rating");
+      const studios = Array.isArray(res.data) ? res.data : [];
+      gridEl.setAttribute("aria-busy", "false");
+
+      if (studios.length === 0) {
+        gridEl.innerHTML = "";
+        studioCards = [];
+        if (emptyStateEl) emptyStateEl.hidden = false;
+        return;
+      }
+
+      gridEl.innerHTML = studios.map(renderStudioCard).join("");
+      studioCards = Array.from(gridEl.querySelectorAll(".studio-card"));
+      bindSaveButtons();
+      applyFilters();
+    } catch (err) {
+      studioCards = [];
+      renderErrorState(err.message || "Make sure the Flicksy backend server is running.");
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     4. Live Filtering
      ------------------------------------------------------------------------ */
   function matchesPrice(price, key) {
     if (!key) return true;
@@ -130,7 +267,7 @@
   function applyFilters() {
     const occasion = occasionSelect?.value || "";
     const query = (searchInput?.value || "").trim().toLowerCase();
-    const location = locationSelect?.value || "";
+    const location = (locationSelect?.value || "").toLowerCase();
     const lead = dateSelect?.value || "";
     const priceKey = priceSelect?.value || "";
 
@@ -143,13 +280,16 @@
       const name = (card.dataset.name || "").toLowerCase();
       const keywords = (card.dataset.keywords || "").toLowerCase();
       const categories = (card.dataset.categories || "").split(",");
-      const locations = (card.dataset.location || "").split(",");
+      const locationsBlob = (card.dataset.location || "").toLowerCase();
       const cardLead = card.dataset.lead || "";
       const cardPrice = Number(card.dataset.price || 0);
 
       const okOccasion = !occasion || categories.includes(occasion);
       const okSearch = !query || name.includes(query) || keywords.includes(query);
-      const okLocation = !location || locations.includes(location);
+      const okLocation =
+        !location ||
+        locationsBlob.includes(location) ||
+        (location.includes("bgc") && (locationsBlob.includes("bgc") || locationsBlob.includes("taguig")));
       const okLead = matchesLead(cardLead, lead);
       const okPrice = matchesPrice(cardPrice, priceKey);
 
@@ -180,7 +320,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     4. Shared Navbar Cart & Account Actions
+     5. Shared Navbar Cart Action
      ------------------------------------------------------------------------ */
   const navCartBtn = document.getElementById("nav-search-bag-btn");
   if (navCartBtn) {
@@ -203,5 +343,5 @@
     });
   }
 
-  // Navbar Account button navigates to pages/auth/login.html via layout.js
+  loadStudiosFromBackend();
 })();

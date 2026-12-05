@@ -32,9 +32,9 @@
       <section class="sd-banner-wrap" aria-label="Studio gallery">
         <div class="sd-banner">
           <img
-            src="../../assets/d12ff.png"
-            alt="Photo Booth by PB&amp;J showcase"
-            class="sd-banner-img"
+            src=""
+            alt="Loading studio gallery..."
+            class="sd-banner-img flicksy-skeleton"
             id="sd-banner-img"
           />
           <button
@@ -64,26 +64,23 @@
       <section class="sd-header-section" aria-labelledby="sd-studio-name">
         <div class="sd-header-row">
           <div class="sd-title-col">
-            <h1 class="sd-studio-name" id="sd-studio-name">Photo Booth by PB&amp;J</h1>
+            <h1 class="sd-studio-name" id="sd-studio-name">Loading studio...</h1>
 
             <div class="sd-meta-row">
-              <div class="sd-stars" aria-label="5 out of 5 stars">
+              <div class="sd-stars" aria-label="Studio rating">
                 <img src="../../assets/09a90.svg" alt="" width="22" height="22" />
                 <img src="../../assets/09a90.svg" alt="" width="22" height="22" />
                 <img src="../../assets/09a90.svg" alt="" width="22" height="22" />
                 <img src="../../assets/09a90.svg" alt="" width="22" height="22" />
                 <img src="../../assets/c92a0.svg" alt="" width="22" height="22" />
               </div>
-              <span class="sd-rating-text" id="sd-rating-text">5.0 (67)</span>
+              <span class="sd-rating-text" id="sd-rating-text">Loading...</span>
               <span class="sd-meta-dot" aria-hidden="true">•</span>
-              <span class="sd-location-text" id="sd-location-text">Metro Manila</span>
+              <span class="sd-location-text" id="sd-location-text">Loading...</span>
             </div>
 
             <div class="sd-tags-row" id="sd-tags-row">
-              <span class="sd-tag">Birthday</span>
-              <span class="sd-tag">Corporate</span>
-              <span class="sd-tag">Debut</span>
-              <span class="sd-tag">Wedding</span>
+              <span class="flicksy-skeleton flicksy-skeleton--text">Loading</span>
             </div>
           </div>
 
@@ -97,22 +94,22 @@
         <div class="sd-needs-bar" aria-label="Studio requirements and deliverables">
           <div class="sd-need-item">
             <span class="sd-need-label">Book Ahead</span>
-            <strong class="sd-need-val" id="sd-need-book">3 months</strong>
+            <strong class="sd-need-val" id="sd-need-book">Loading...</strong>
           </div>
           <div class="sd-need-divider" aria-hidden="true"></div>
           <div class="sd-need-item">
             <span class="sd-need-label">Space Needed</span>
-            <strong class="sd-need-val" id="sd-need-space">10 x 10 ft</strong>
+            <strong class="sd-need-val" id="sd-need-space">Loading...</strong>
           </div>
           <div class="sd-need-divider" aria-hidden="true"></div>
           <div class="sd-need-item">
             <span class="sd-need-label">Digital Copies</span>
-            <strong class="sd-need-val" id="sd-need-digital">QR or email</strong>
+            <strong class="sd-need-val" id="sd-need-digital">Loading...</strong>
           </div>
           <div class="sd-need-divider" aria-hidden="true"></div>
           <div class="sd-need-item">
             <span class="sd-need-label">Prints</span>
-            <strong class="sd-need-val" id="sd-need-prints">Strips, Polaroid</strong>
+            <strong class="sd-need-val" id="sd-need-prints">Loading...</strong>
           </div>
         </div>
       </section>
@@ -135,8 +132,11 @@
           </div>
         </div>
 
-        <div class="sd-packages-track" id="sd-packages-track">
-          <!-- Populated dynamically by js/studio-details.js -->
+        <div class="sd-packages-track" id="sd-packages-track" aria-busy="true">
+          <div class="flicksy-loading-state" role="status" aria-live="polite" style="width:100%;">
+            <div class="flicksy-loading-spinner" aria-hidden="true"></div>
+            <p>Loading studio packages...</p>
+          </div>
         </div>
       </section>
 
@@ -175,6 +175,7 @@
   <!-- Toast Notification -->
   <div class="flicksy-toast" id="flicksy-toast" role="status" aria-live="polite" hidden></div>
 
+  <script src="../../js/api.js"></script>
   <script src="../../js/layout.js"></script>
   <script src="../../js/studios/studio-details.js"></script>
 </body>
