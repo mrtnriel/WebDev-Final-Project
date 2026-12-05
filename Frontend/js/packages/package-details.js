@@ -220,6 +220,22 @@
             : "No reviews yet";
       }
 
+      // Hydrate 5-star to 1-star percentage bars dynamically from real studio reviews
+      const starCounts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+      reviews.forEach((r) => {
+        const star = Math.min(5, Math.max(1, Math.round(Number(r.rating || 5))));
+        starCounts[star] += 1;
+      });
+      [5, 4, 3, 2, 1].forEach((star) => {
+        const row = document.querySelector(`[data-star-bar="${star}"]`);
+        if (!row) return;
+        const pct = reviews.length > 0 ? Math.round((starCounts[star] / reviews.length) * 100) : 0;
+        const fill = row.querySelector(".pd-bar-fill");
+        const pctEl = row.querySelector(".pd-bar-pct");
+        if (fill) fill.style.width = `${pct}%`;
+        if (pctEl) pctEl.textContent = `${pct}%`;
+      });
+
       if (reviewsList) {
         if (reviews.length === 0) {
           reviewsList.innerHTML = `<p style="color:#4a4e52;padding:12px 0;">No verified client reviews yet for this studio.</p>`;
@@ -288,7 +304,15 @@
           .join("");
       }
     } catch (err) {
-      showToast(err.message || "Could not load package details from server.");
+      const msg = err.message || "Could not load package details from server.";
+      if (titleEl) titleEl.textContent = "Unable to load package";
+      if (studioEl) studioEl.textContent = msg;
+      if (priceEl) priceEl.textContent = "—";
+      const ratingCountEl = document.getElementById("pd-rating-count");
+      if (ratingCountEl) ratingCountEl.textContent = "Unavailable";
+      const relatedEl = document.getElementById("pd-related-grid");
+      if (relatedEl) relatedEl.innerHTML = `<p style="color:#4a4e52;">${escapeHtml(msg)}</p>`;
+      showToast(msg);
     }
   }
 

@@ -109,30 +109,69 @@
     }
   }
 
+  function escapeHtml(val) {
+    return String(val ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   const saveButtons = document.querySelectorAll(".save-studio-btn");
-  const initialSaved = new Set(getSavedStudios());
+
+  function syncHomeSaveButtons(savedSet) {
+    saveButtons.forEach((btn) => {
+      const studioId = String(btn.dataset.studio || "");
+      const isSaved = savedSet.has(studioId);
+      btn.classList.toggle("is-saved", isSaved);
+      btn.setAttribute("aria-pressed", String(isSaved));
+    });
+  }
+
+  syncHomeSaveButtons(new Set(getSavedStudios().map(String)));
+
+  async function hydrateFavoritesFromBackend() {
+    if (!window.FlicksyAPI || !window.FlicksyAPI.isAuthenticated()) return;
+    try {
+      const res = await window.FlicksyAPI.get("/users/favorites");
+      const dbIds = (res.data || []).map((f) => String(f.studio_id));
+      setSavedStudios(dbIds);
+      syncHomeSaveButtons(new Set(dbIds));
+    } catch {
+      // Keep localStorage fallback
+    }
+  }
+
+  hydrateFavoritesFromBackend();
 
   saveButtons.forEach((btn) => {
-    const studioId = btn.dataset.studio;
-    if (initialSaved.has(studioId)) {
-      btn.classList.add("is-saved");
-      btn.setAttribute("aria-pressed", "true");
-    }
+    const studioId = String(btn.dataset.studio || "");
+    btn.addEventListener("click", async () => {
+      const current = new Set(getSavedStudios().map(String));
+      const willSave = !current.has(studioId);
 
-    btn.addEventListener("click", () => {
-      const current = new Set(getSavedStudios());
-      if (current.has(studioId)) {
-        current.delete(studioId);
-        btn.classList.remove("is-saved");
-        btn.setAttribute("aria-pressed", "false");
-        showToast("Removed studio from saved list.");
-      } else {
+      if (willSave) {
         current.add(studioId);
-        btn.classList.add("is-saved");
-        btn.setAttribute("aria-pressed", "true");
-        showToast("Studio saved to your favorites!");
+      } else {
+        current.delete(studioId);
       }
       setSavedStudios(Array.from(current));
+      syncHomeSaveButtons(current);
+
+      if (window.FlicksyAPI && window.FlicksyAPI.isAuthenticated() && Number(studioId) > 0) {
+        try {
+          if (willSave) {
+            await window.FlicksyAPI.post(`/users/favorites/${Number(studioId)}`);
+          } else {
+            await window.FlicksyAPI.delete(`/users/favorites/${Number(studioId)}`);
+          }
+        } catch {
+          // Keep optimistic local state if offline
+        }
+      }
+
+      showToast(willSave ? "Studio saved to your favorites!" : "Removed studio from saved list.");
     });
   });
 
@@ -256,6 +295,14 @@
       const list = Array.isArray(res.data) ? res.data : [];
       list.forEach((s) => {
         liveStudiosByName[s.studio_name] = s;
+        const card = document.querySelector(`.studio-card [data-studio="${s.studio_id}"]`)?.closest(".studio-card");
+        if (card) {
+          const ratingSpan = card.querySelector(".rating-pill span");
+          if (ratingSpan) {
+            const count = Number(s.total_reviews || 0);
+            ratingSpan.textContent = count > 0 ? `${Number(s.average_rating || 5).toFixed(1)} (${count})` : "5.0 (New)";
+          }
+        }
       });
     } catch {
       // Keep static fallback data if backend is offline
@@ -298,7 +345,7 @@
         const packagesHtml = (detail?.packages || [])
           .map(
             (p) =>
-              `<li><strong>${p.name}</strong> — ₱${Number(p.price).toLocaleString("en-PH")} (${p.duration_hours} hrs)</li>`
+              `<li><strong>${escapeHtml(p.name)}</strong> — ₱${Number(p.price).toLocaleString("en-PH")} (${Number(p.duration_hours || 0)} hrs)</li>`
           )
           .join("");
 
@@ -306,7 +353,7 @@
           eyebrow: `${locationText} · ★ ${ratingText} · Starting at ${priceText}`,
           title: liveStudio.studio_name,
           html: `
-            <p>${descriptionText}</p>
+            <p>${escapeHtml(descriptionText)}</p>
             <div>
               <strong>Available Packages:</strong>
               <ul style="margin-top: 8px; padding-left: 20px; display: grid; gap: 6px;">
@@ -325,7 +372,7 @@
         openModal({
           eyebrow: "CONNECTION ERROR",
           title: name,
-          html: `<p>${err.message || "Could not fetch studio details from server."}</p>`,
+          html: `<p>${escapeHtml(err.message || "Could not fetch studio details from server.")}</p>`,
         });
       }
     });

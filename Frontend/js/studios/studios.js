@@ -87,8 +87,19 @@
     }
   }
 
+  async function syncFavoritesFromBackend() {
+    if (!api || !api.isAuthenticated()) return;
+    try {
+      const res = await api.get("/users/favorites");
+      const dbIds = (res.data || []).map((f) => String(f.studio_id));
+      setSavedStudios(dbIds);
+    } catch {
+      // Keep localStorage fallback
+    }
+  }
+
   function bindSaveButtons() {
-    const initialSaved = new Set(getSavedStudios());
+    const initialSaved = new Set(getSavedStudios().map(String));
     document.querySelectorAll(".save-studio-btn").forEach((btn) => {
       const id = String(btn.dataset.studio || "");
       if (initialSaved.has(id)) {
@@ -96,20 +107,32 @@
         btn.setAttribute("aria-pressed", "true");
       }
 
-      btn.addEventListener("click", () => {
-        const saved = new Set(getSavedStudios());
-        if (saved.has(id)) {
-          saved.delete(id);
-          btn.classList.remove("is-saved");
-          btn.setAttribute("aria-pressed", "false");
-          showToast("Removed studio from saved list.");
-        } else {
+      btn.addEventListener("click", async () => {
+        const saved = new Set(getSavedStudios().map(String));
+        const willSave = !saved.has(id);
+        if (willSave) {
           saved.add(id);
           btn.classList.add("is-saved");
           btn.setAttribute("aria-pressed", "true");
-          showToast("Studio saved to your favorites!");
+        } else {
+          saved.delete(id);
+          btn.classList.remove("is-saved");
+          btn.setAttribute("aria-pressed", "false");
         }
         setSavedStudios(Array.from(saved));
+
+        if (api && api.isAuthenticated() && Number(id) > 0) {
+          try {
+            if (willSave) {
+              await api.post(`/users/favorites/${Number(id)}`);
+            } else {
+              await api.delete(`/users/favorites/${Number(id)}`);
+            }
+          } catch {
+            // Keep optimistic local state if offline
+          }
+        }
+        showToast(willSave ? "Studio saved to your favorites!" : "Removed studio from saved list.");
       });
     });
   }
@@ -225,7 +248,10 @@
     renderLoadingSkeletons();
 
     try {
-      const res = await api.get("/marketplace/studios?sort_by=rating");
+      const [res] = await Promise.all([
+        api.get("/marketplace/studios?sort_by=rating"),
+        syncFavoritesFromBackend(),
+      ]);
       const studios = Array.isArray(res.data) ? res.data : [];
       gridEl.setAttribute("aria-busy", "false");
 

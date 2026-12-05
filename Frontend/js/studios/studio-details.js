@@ -89,6 +89,16 @@
 
     setText("sd-studio-name", studio.studio_name);
     setText("sd-rating-text", ratingText);
+    const starsEl = document.getElementById("sd-stars");
+    if (starsEl) {
+      const filledCount = reviewCount > 0 ? Math.round(ratingVal) : 5;
+      starsEl.innerHTML = [1, 2, 3, 4, 5]
+        .map(
+          (i) =>
+            `<img src="${i <= filledCount ? "../../assets/09a90.svg" : "../../assets/c92a0.svg"}" alt="" width="22" height="22" />`
+        )
+        .join("");
+    }
     setText("sd-location-text", studio.location || "Metro Manila");
     setText("sd-need-book", studio.book_ahead || "2 weeks");
     setText("sd-need-space", studio.space_needed || "8 x 8 ft");

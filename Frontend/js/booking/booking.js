@@ -230,6 +230,7 @@
 
         renderAddonsFromBackend(res.data.compatible_addons || [], preselected);
         hydrateSummaryUI();
+        await loadStudioTemplates(res.data.studio_id);
       }
     } catch (err) {
       if (pkgNameEl) pkgNameEl.textContent = "Unable to load package";
@@ -245,6 +246,28 @@
       const emailInput = document.getElementById("bk-email");
       if (nameInput && !nameInput.value && user.full_name) nameInput.value = user.full_name;
       if (emailInput && !emailInput.value && user.email) emailInput.value = user.email;
+    }
+  }
+
+  async function loadStudioTemplates(studioId) {
+    const selectEl = document.getElementById("bk-template");
+    if (!selectEl || !api || !studioId) return;
+    try {
+      const res = await api.get(`/marketplace/templates?studio_id=${Number(studioId)}`);
+      const templates = Array.isArray(res.data) ? res.data : [];
+      selectEl.innerHTML = `<option value="">Studio default / decide later</option>`;
+      templates.forEach((tpl) => {
+        const opt = document.createElement("option");
+        opt.value = String(tpl.template_id);
+        opt.textContent = tpl.name;
+        selectEl.appendChild(opt);
+      });
+      const preTpl = params.get("template_id");
+      if (preTpl && templates.some((t) => String(t.template_id) === preTpl)) {
+        selectEl.value = preTpl;
+      }
+    } catch {
+      // Optional field; keep default option
     }
   }
 
@@ -423,13 +446,15 @@
     const phone = document.getElementById("bk-phone").value.trim();
     const email = document.getElementById("bk-email").value.trim();
     const requests = (requestsEl?.value || "").trim();
+    const rawTemplateId = document.getElementById("bk-template")?.value || "";
+    const templateId = rawTemplateId ? Number(rawTemplateId) : null;
 
     const originalBtnText = checkoutBtn.textContent;
     checkoutBtn.disabled = true;
     checkoutBtn.textContent = "Submitting Reservation...";
 
     try {
-      const bookingRes = await api.post("/bookings", {
+      const bookingPayload = {
         studio_id: Number(currentPkg.studio_id),
         package_id: Number(currentPkg.package_id),
         event_date: eventDate,
@@ -441,7 +466,11 @@
         contact_phone: phone,
         contact_email: email,
         addons: addonsPayload,
-      });
+      };
+      if (templateId && Number.isInteger(templateId)) {
+        bookingPayload.template_id = templateId;
+      }
+      const bookingRes = await api.post("/bookings", bookingPayload);
 
       const created = bookingRes.data;
       const pendingCheckout = {
