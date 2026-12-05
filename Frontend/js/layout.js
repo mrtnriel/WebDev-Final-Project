@@ -170,8 +170,8 @@
           <h3 class="footer-col-title">HOST PROTECTION</h3>
           <ul class="footer-links">
             <li><a href="#bookings" data-portal="bookings">My Active Bookings</a></li>
-            <li><span>Emergency Dispatch: (800) 555-CLIK</span></li>
-            <li><span>COI Liability Check: Insured ($2M)</span></li>
+            <li><span>Emergency Dispatch: (800) 555-FLIK</span></li>
+            <li><span>COI Liability Check: Insured (₱10M)</span></li>
           </ul>
         </div>
       </div>

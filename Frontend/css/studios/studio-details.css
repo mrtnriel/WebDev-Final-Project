@@ -1,16 +1,9 @@
 /* ==========================================================================
-   Flicksy — Studio Storefront Page Styles (Figma Node 1012:6599)
+   Flicksy — Studio Storefront Page Styles
    ========================================================================== */
 
-:root {
-  --sd-bg: #fafafa;
-  --sd-card-bg: #f6f6f6;
-  --sd-border: #9ba1a6;
-  --sd-desc: #525659;
-}
-
 body.studio-details-page {
-  background-color: var(--sd-bg);
+  background-color: var(--bg-canvas);
   color: var(--ink-dark);
   min-height: 100vh;
   display: flex;
@@ -19,18 +12,18 @@ body.studio-details-page {
 
 .sd-main {
   flex: 1;
-  padding-top: clamp(36px, 4.5vw, 90px);
-  padding-bottom: clamp(72px, 6.5vw, 120px);
+  padding-top: clamp(32px, 3.5vw, 56px);
+  padding-bottom: clamp(64px, 6vw, 96px);
 }
 
 .sd-shell {
   width: 100%;
-  max-width: 1609px;
+  max-width: var(--container-max);
   margin: 0 auto;
-  padding-inline: clamp(20px, 5vw, 64px);
+  padding-inline: var(--container-pad);
   display: flex;
   flex-direction: column;
-  gap: clamp(36px, 3.5vw, 60px);
+  gap: clamp(32px, 3vw, 48px);
 }
 
 /* ==========================================================================
@@ -39,12 +32,12 @@ body.studio-details-page {
 .sd-banner {
   position: relative;
   width: 100%;
-  aspect-ratio: 1609 / 726;
-  max-height: 680px;
-  border: 2px solid var(--maroon-tag);
-  border-radius: 20px;
+  aspect-ratio: 16 / 7;
+  max-height: 520px;
+  border: 2px solid var(--maroon-deep);
+  border-radius: var(--radius-lg);
   overflow: hidden;
-  background-color: #e6e4dc;
+  background-color: var(--bg-subtle);
 }
 
 .sd-banner-img {
@@ -58,11 +51,11 @@ body.studio-details-page {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  width: clamp(44px, 3.6vw, 66px);
-  height: clamp(44px, 3.6vw, 66px);
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
-  background-color: rgba(249, 249, 249, 0.94);
-  border: 1px solid var(--sd-border);
+  background-color: rgba(255, 255, 255, 0.94);
+  border: 1.5px solid var(--border-subtle);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -107,11 +100,12 @@ body.studio-details-page {
 }
 
 .sd-studio-name {
-  font-family: var(--font-libre);
+  font-family: var(--font-heading);
   font-weight: 800;
-  font-size: clamp(32px, 3.2vw, 60px);
+  font-size: clamp(30px, 3vw, 48px);
   line-height: 1.1;
-  color: var(--ink-dark);
+  letter-spacing: -0.02em;
+  color: var(--maroon-deep);
 }
 
 .sd-meta-row {
@@ -131,14 +125,14 @@ body.studio-details-page {
 .sd-location-text {
   font-family: var(--font-body);
   font-weight: 600;
-  font-size: clamp(17px, 1.25vw, 24px);
-  color: var(--ink-black);
+  font-size: clamp(16px, 1.15vw, 20px);
+  color: var(--ink-dark);
 }
 
 .sd-meta-dot {
-  font-size: 24px;
+  font-size: 20px;
   line-height: 1;
-  color: var(--ink-black);
+  color: var(--ink-muted);
 }
 
 .sd-tags-row {
@@ -153,12 +147,12 @@ body.studio-details-page {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 5px 20px;
+  padding: 5px 16px;
   border-radius: 16.5px;
-  background-color: rgba(92, 13, 16, 0.1);
+  background-color: rgba(92, 13, 16, 0.08);
   border: 1px solid var(--maroon-deep);
   font-family: var(--font-condensed);
-  font-size: 16px;
+  font-size: 15px;
   color: var(--maroon-deep);
   line-height: 1.2;
 }
@@ -167,29 +161,30 @@ body.studio-details-page {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  padding: 12px 28px;
-  border-radius: 15px;
-  background-color: var(--maroon-mid);
+  gap: 10px;
+  height: 48px;
+  padding: 10px 24px;
+  border-radius: var(--radius-md);
+  background-color: var(--maroon-deep);
   color: var(--bg-white);
   font-family: var(--font-body);
   font-weight: 700;
-  font-size: clamp(16px, 1.05vw, 20px);
+  font-size: 16px;
   white-space: nowrap;
   transition: background-color 160ms ease, transform 160ms var(--ease-out-expo);
 }
 
 .sd-message-btn:hover {
-  background-color: var(--maroon-deep);
+  background-color: var(--maroon-mid);
   transform: translateY(-1px);
 }
 
 /* 4-Column Needs Bar */
 .sd-needs-bar {
-  background-color: var(--sd-card-bg);
-  border: 1px solid var(--sd-border);
-  border-radius: 20px;
-  padding: clamp(20px, 1.8vw, 30px) clamp(20px, 2.2vw, 40px);
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: clamp(18px, 1.6vw, 26px) clamp(18px, 2vw, 32px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -208,21 +203,21 @@ body.studio-details-page {
 .sd-need-label {
   font-family: var(--font-body);
   font-weight: 600;
-  font-size: clamp(14px, 0.9vw, 16px);
-  color: var(--ink-dark);
+  font-size: 14px;
+  color: var(--ink-muted);
 }
 
 .sd-need-val {
-  font-family: var(--font-body);
+  font-family: var(--font-heading);
   font-weight: 800;
-  font-size: clamp(18px, 1.25vw, 24px);
+  font-size: clamp(17px, 1.2vw, 22px);
   color: var(--ink-dark);
 }
 
 .sd-need-divider {
-  width: 1.5px;
+  width: 1px;
   height: 32px;
-  background-color: var(--sd-border);
+  background-color: var(--border-subtle);
   flex-shrink: 0;
 }
 
@@ -232,7 +227,7 @@ body.studio-details-page {
 .sd-packages-section {
   display: flex;
   flex-direction: column;
-  gap: clamp(22px, 2vw, 36px);
+  gap: 24px;
 }
 
 .sd-section-head {
@@ -243,9 +238,10 @@ body.studio-details-page {
 }
 
 .sd-section-title {
-  font-family: var(--font-libre);
-  font-weight: 700;
-  font-size: clamp(28px, 2.5vw, 48px);
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: clamp(24px, 2.2vw, 36px);
+  letter-spacing: -0.015em;
   color: var(--maroon-deep);
   line-height: 1.15;
 }
@@ -253,15 +249,15 @@ body.studio-details-page {
 .sd-pkg-nav {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .sd-pkg-arrow {
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
-  border: 1.5px solid var(--sd-border);
-  background-color: var(--bg-white);
+  border: 1.5px solid var(--border-subtle);
+  background-color: var(--bg-surface);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -275,7 +271,7 @@ body.studio-details-page {
 
 .sd-packages-track {
   display: flex;
-  gap: clamp(20px, 2.2vw, 38px);
+  gap: 22px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   padding-bottom: 8px;
@@ -283,15 +279,15 @@ body.studio-details-page {
 }
 
 .sd-pkg-card {
-  flex: 0 0 clamp(300px, 26vw, 420px);
+  flex: 0 0 clamp(290px, 26vw, 370px);
   scroll-snap-align: start;
-  background-color: var(--sd-card-bg);
-  border: 1px solid var(--sd-border);
-  border-radius: 20px;
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
   padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 16px;
   transition: transform 200ms var(--ease-out-expo), border-color 200ms ease, box-shadow 200ms ease;
 }
 
@@ -303,11 +299,10 @@ body.studio-details-page {
 
 .sd-pkg-media {
   width: 100%;
-  height: 230px;
-  border: 2px solid var(--maroon-deep);
-  border-radius: 20px;
+  height: 210px;
+  border-radius: var(--radius-md);
   overflow: hidden;
-  background-color: #e6e4dc;
+  background-color: var(--bg-subtle);
 }
 
 .sd-pkg-media img {
@@ -319,32 +314,32 @@ body.studio-details-page {
 .sd-pkg-body {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 .sd-pkg-name {
-  font-family: var(--font-libre);
-  font-weight: 600;
-  font-size: clamp(19px, 1.25vw, 24px);
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: clamp(19px, 1.3vw, 22px);
   color: var(--maroon-deep);
   line-height: 1.2;
 }
 
 .sd-pkg-price {
-  font-family: var(--font-franklin-demi);
-  font-weight: 700;
-  font-size: clamp(26px, 1.9vw, 36px);
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: clamp(22px, 1.6vw, 28px);
+  font-variant-numeric: tabular-nums;
   color: var(--ink-dark);
-  line-height: 1.1;
+  line-height: 1.15;
 }
 
 .sd-pkg-desc {
   font-family: var(--font-body);
-  font-weight: 500;
-  font-size: clamp(15px, 1.05vw, 19px);
-  line-height: 1.45;
-  color: var(--sd-desc);
-  text-align: justify;
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink-muted);
 }
 
 /* ==========================================================================
@@ -353,28 +348,27 @@ body.studio-details-page {
 .sd-policies-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(24px, 2.2vw, 40px);
+  gap: 24px;
   align-items: stretch;
 }
 
 .sd-policy-col {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
 }
 
 .sd-policy-card {
   flex: 1;
-  background-color: var(--sd-card-bg);
-  border: 2px solid var(--sd-border);
-  border-radius: 20px;
-  padding: clamp(22px, 1.8vw, 30px);
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: clamp(20px, 1.8vw, 28px);
   font-family: var(--font-body);
-  font-weight: 600;
-  font-size: clamp(16px, 1.2vw, 22px);
-  line-height: 1.5;
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 1.6;
   color: var(--ink-dark);
-  text-align: justify;
 }
 
 /* ==========================================================================

@@ -3,7 +3,7 @@
    ========================================================================== */
 
 body.gallery-page {
-  background-color: #f7f7f0;
+  background-color: var(--bg-canvas);
   color: var(--ink-dark);
   min-height: 100vh;
   display: flex;
@@ -24,26 +24,27 @@ body.gallery-page {
 
 .gal-main {
   flex: 1;
+  min-height: calc(100vh - 60px);
   display: flex;
   align-items: center;
-  padding-block: clamp(48px, 6vw, 96px);
+  padding-block: clamp(64px, 8vw, 120px);
 }
 
 .gal-shell {
   width: 100%;
-  max-width: 1320px;
+  max-width: var(--container-max);
   margin: 0 auto;
-  padding-inline: clamp(20px, 5vw, 64px);
+  padding-inline: var(--container-pad);
 }
 
 .gal-hero-card {
-  background-color: var(--bg-white);
-  border: 2px solid var(--maroon-deep);
-  border-radius: 24px;
-  padding: clamp(32px, 4.5vw, 64px);
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: clamp(32px, 4.5vw, 56px);
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
-  gap: clamp(32px, 4vw, 64px);
+  gap: clamp(32px, 4vw, 56px);
   align-items: center;
   box-shadow: 0 18px 42px rgba(92, 13, 16, 0.08);
   overflow: hidden;
@@ -54,18 +55,6 @@ body.gallery-page {
   flex-direction: column;
   align-items: flex-start;
   gap: 20px;
-}
-
-.gal-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 6px 16px;
-  border-radius: 999px;
-  background-color: var(--maroon-deep);
-  color: var(--gold);
-  font-family: var(--font-condensed);
-  font-size: 16px;
-  letter-spacing: 0.08em;
 }
 
 .gal-title {
@@ -100,25 +89,27 @@ body.gallery-page {
   flex: 1;
   min-width: 0;
   height: 48px;
-  padding: 0 18px;
-  border: 1.5px solid var(--maroon-deep);
-  border-radius: 999px;
-  background-color: #fafafa;
+  padding: 0 16px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
   font-family: var(--font-body);
   font-size: 15px;
   color: var(--ink-dark);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
 .gal-email-input:focus {
   outline: none;
-  background-color: var(--bg-white);
+  border-color: var(--maroon-deep);
+  background-color: var(--bg-surface);
   box-shadow: 0 0 0 3px rgba(92, 13, 16, 0.14);
 }
 
 .gal-notify-btn {
   height: 48px;
-  padding: 0 24px;
-  border-radius: 999px;
+  padding: 0 22px;
+  border-radius: var(--radius-md);
   background-color: var(--gold);
   color: var(--maroon-deep);
   font-family: var(--font-body);
@@ -142,9 +133,9 @@ body.gallery-page {
 
 .gal-btn-primary,
 .gal-btn-secondary {
-  height: 46px;
-  padding: 0 26px;
-  border-radius: 999px;
+  height: 48px;
+  padding: 0 24px;
+  border-radius: var(--radius-md);
   font-family: var(--font-body);
   font-weight: 700;
   font-size: 16px;
@@ -156,7 +147,7 @@ body.gallery-page {
 
 .gal-btn-primary {
   background-color: var(--maroon-deep);
-  color: var(--cream);
+  color: var(--bg-white);
 }
 
 .gal-btn-primary:hover {
@@ -178,7 +169,7 @@ body.gallery-page {
 /* Decorative Photostrips */
 .gal-visual {
   position: relative;
-  min-height: 360px;
+  min-height: 310px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -186,13 +177,11 @@ body.gallery-page {
 
 .gal-strip {
   position: absolute;
-  width: clamp(130px, 12vw, 175px);
+  width: clamp(96px, 8.5vw, 132px);
   aspect-ratio: 2 / 5;
-  background-color: var(--cream);
-  padding: 8px;
-  border-radius: 8px;
-  border: 2px solid var(--maroon-deep);
-  box-shadow: 0 14px 30px rgba(45, 5, 7, 0.18);
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow: 0 12px 26px rgba(45, 5, 7, 0.16);
   transition: transform 260ms var(--ease-out-expo);
 }
 
@@ -200,30 +189,29 @@ body.gallery-page {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 4px;
 }
 
 .gal-strip--left {
-  transform: translateX(-86px) rotate(-10deg);
+  transform: translateX(-64px) rotate(-10deg);
   z-index: 1;
 }
 
 .gal-strip--center {
-  transform: translateY(-8px) rotate(1deg);
+  transform: translateY(-6px) rotate(1deg);
   z-index: 3;
 }
 
 .gal-strip--right {
-  transform: translateX(86px) rotate(10deg);
+  transform: translateX(64px) rotate(10deg);
   z-index: 2;
 }
 
 .gal-hero-card:hover .gal-strip--left {
-  transform: translateX(-96px) rotate(-12deg);
+  transform: translateX(-72px) rotate(-12deg);
 }
 
 .gal-hero-card:hover .gal-strip--right {
-  transform: translateX(96px) rotate(12deg);
+  transform: translateX(72px) rotate(12deg);
 }
 
 @media (max-width: 920px) {
@@ -237,7 +225,7 @@ body.gallery-page {
   }
 
   .gal-visual {
-    min-height: 300px;
+    min-height: 250px;
   }
 }
 
