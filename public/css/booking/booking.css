@@ -954,14 +954,16 @@ body.booking-page {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 16px;
-  border-radius: 999px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-md);
   background-color: var(--bg-surface);
-  border: 1.5px solid var(--border-strong);
+  border: 1.5px solid var(--maroon-deep);
   color: var(--maroon-deep);
-  font-family: var(--font-heading);
+  font-family: var(--font-body);
   font-weight: 700;
   font-size: 14px;
+  line-height: 1;
   text-decoration: none;
   transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 160ms var(--ease-out-expo);
 }
@@ -969,8 +971,12 @@ body.booking-page {
 .bk-back-btn:hover {
   background-color: var(--maroon-deep);
   border-color: var(--maroon-deep);
-  color: var(--cream);
-  transform: translateX(-2px);
+  color: var(--bg-white);
+  transform: translateY(-1px);
+}
+
+.bk-back-btn:active {
+  transform: scale(0.97);
 }
 
 .bk-selected-date-pill {
