@@ -58,23 +58,25 @@
   function statusMeta(status) {
     switch (String(status || "").toLowerCase()) {
       case "pending":
-        return { label: "PENDING STUDIO REVIEW", cls: "" };
+        return { label: "Pending Studio Approval", cls: "" };
       case "approved":
-        return { label: "ACCEPTED · PAYMENT DUE", cls: "" };
+        return { label: "Approved – Payment Required", cls: "" };
+      case "payment_pending":
+        return { label: "Payment Pending", cls: "" };
       case "confirmed":
-        return { label: "DESIGN IN REVIEW", cls: "" };
+        return { label: "Confirmed / Paid", cls: "cp-status-eyebrow--green" };
       case "dispatched":
-        return { label: "CREW EN ROUTE", cls: "cp-status-eyebrow--green" };
+        return { label: "Confirmed / Paid · Crew En Route", cls: "cp-status-eyebrow--green" };
       case "on_site":
-        return { label: "ON-SITE NOW", cls: "cp-status-eyebrow--green" };
+        return { label: "Confirmed / Paid · On-Site", cls: "cp-status-eyebrow--green" };
       case "completed":
-        return { label: "COMPLETED", cls: "cp-status-eyebrow--green" };
+        return { label: "Completed", cls: "cp-status-eyebrow--green" };
       case "rejected":
-        return { label: "DECLINED BY STUDIO", cls: "cp-status-eyebrow--muted" };
+        return { label: "Rejected", cls: "cp-status-eyebrow--muted" };
       case "cancelled":
-        return { label: "CANCELLED", cls: "cp-status-eyebrow--muted" };
+        return { label: "Cancelled", cls: "cp-status-eyebrow--muted" };
       default:
-        return { label: String(status || "BOOKING").toUpperCase(), cls: "" };
+        return { label: String(status || "Booking"), cls: "" };
     }
   }
 
@@ -191,14 +193,24 @@
     });
   }
 
+  function isPastBooking(b) {
+    const status = String(b.status || "").toLowerCase();
+    if (["completed", "cancelled", "rejected"].includes(status)) return true;
+    const rawDate = String(b.event_date || "").slice(0, 10);
+    if (!rawDate) return false;
+    const now = new Date();
+    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    return rawDate < todayIso;
+  }
+
   function renderBookings(bookings) {
-    const active = bookings.filter((b) => !["completed"].includes(String(b.status || "").toLowerCase()));
-    const completed = bookings.filter((b) => String(b.status || "").toLowerCase() === "completed");
+    const active = bookings.filter((b) => !isPastBooking(b));
+    const past = bookings.filter((b) => isPastBooking(b));
 
     if (active.length === 0) {
       activeListEl.innerHTML = `
         <div class="cp-empty-card">
-          <h3>No active bookings yet</h3>
+          <h3>No ongoing bookings</h3>
           <p>Browse our verified photobooth studios and packages to reserve your event date with zero upfront charge.</p>
           <a href="../packages/packages.html" class="cp-btn cp-btn--primary cp-btn--pill">Browse Packages</a>
         </div>`;
@@ -213,8 +225,17 @@
           );
           const payBtn =
             b.status === "approved"
-              ? `<a href="../booking/checkout.html?booking_id=${b.booking_id}" class="cp-btn cp-btn--outline cp-btn--pill">Pay 30%</a>`
+              ? `<a href="../booking/checkout.html?booking_id=${b.booking_id}" class="cp-btn cp-btn--outline cp-btn--pill">Pay Now (${formatPeso(Number(b.total_amount || 0) * 0.3)})</a>`
               : "";
+          const downpaymentDue = Math.round(Number(b.total_amount || 0) * 0.3 * 100) / 100;
+          const paymentStatusLine =
+            b.status === "pending"
+              ? `Payment: Pending · 30% Downpayment upon approval: ${formatPeso(downpaymentDue)}`
+              : b.status === "approved"
+                ? `30% Downpayment Required: ${formatPeso(downpaymentDue)}`
+                : ["confirmed", "dispatched", "on_site", "completed"].includes(String(b.status || "").toLowerCase())
+                  ? `30% Downpayment Paid (${formatPeso(downpaymentDue)})`
+                  : "No payment collected";
 
           return `
             <article class="cp-booking-card">
@@ -224,9 +245,10 @@
                     <p class="cp-status-eyebrow ${meta.cls}">${escapeHtml(meta.label)}</p>
                     <h2 class="cp-booking-card__title">${escapeHtml(b.package_name)}</h2>
                     <p class="cp-booking-card__meta">${escapeHtml(subLine)}</p>
+                    <p class="cp-booking-card__meta" style="margin-top:4px;font-size:12.5px;">${escapeHtml(paymentStatusLine)}</p>
                   </div>
                   <div class="cp-booking-card__date">
-                    <span>${escapeHtml(formatShortDate(b.event_date))}</span>
+                    <span>${escapeHtml(formatShortDate(b.event_date))}${b.event_time ? ` · ${escapeHtml(String(b.event_time).slice(0, 5))}` : ""}</span>
                     <span class="cp-booking-card__countdown">${escapeHtml(getDaysLeftText(b.event_date))}</span>
                   </div>
                 </div>
@@ -248,20 +270,29 @@
     }
 
     if (reviewCardsEl) {
-      if (completed.length === 0) {
-        reviewCardsEl.innerHTML = "";
+      if (past.length === 0) {
+        reviewCardsEl.innerHTML = `
+          <div class="cp-empty-card" style="padding:22px;">
+            <h3 style="font-size:17px;">No past bookings</h3>
+            <p style="font-size:14px;margin-bottom:0;">Completed, cancelled, or past-dated bookings will appear here.</p>
+          </div>`;
       } else {
-        reviewCardsEl.innerHTML = completed
+        reviewCardsEl.innerHTML = past
           .map((b) => {
+            const status = String(b.status || "").toLowerCase();
+            const isCompleted = status === "completed";
             const existing = reviewsByBookingId[Number(b.booking_id)] || null;
-            const eyebrow = existing
-              ? `REVIEWED · ${"★".repeat(Number(existing.rating || 5))}`
-              : "REVIEW NEEDED";
+            const meta = statusMeta(b.status);
+            const eyebrow = isCompleted
+              ? existing
+                ? `REVIEWED · ${"★".repeat(Number(existing.rating || 5))}`
+                : "COMPLETED · REVIEW NEEDED"
+              : meta.label;
             const btnLabel = existing ? "Edit Review" : "Leave Review";
             return `
-            <article class="cp-review-card" style="margin-bottom:20px;">
+            <article class="cp-review-card" style="margin-bottom:14px;">
               <div class="cp-review-card__top">
-                <p class="cp-status-eyebrow" style="margin:0;">${escapeHtml(eyebrow)}</p>
+                <p class="cp-status-eyebrow ${meta.cls}" style="margin:0;">${escapeHtml(eyebrow)}</p>
                 <span class="cp-review-card__date">${escapeHtml(formatShortDate(b.event_date))}</span>
               </div>
               <div>
@@ -270,7 +301,8 @@
               </div>
               <div style="display:flex;gap:10px;flex-wrap:wrap;">
                 <a href="booking-detail.html?id=${b.booking_id}" class="cp-btn cp-btn--primary">View</a>
-                <button type="button" class="cp-btn cp-btn--outline" data-review-booking="${b.booking_id}">${btnLabel}</button>
+                <a href="messages.html?studio_id=${b.studio_id}&booking_id=${b.booking_id}" class="cp-btn cp-btn--ghost">Message</a>
+                ${isCompleted ? `<button type="button" class="cp-btn cp-btn--outline" data-review-booking="${b.booking_id}">${btnLabel}</button>` : ""}
               </div>
             </article>`;
           })
@@ -279,7 +311,7 @@
         reviewCardsEl.querySelectorAll("[data-review-booking]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const bid = Number(btn.dataset.reviewBooking);
-            const target = completed.find((x) => Number(x.booking_id) === bid);
+            const target = past.find((x) => Number(x.booking_id) === bid);
             if (target) openReviewModal(target, reviewsByBookingId[bid] || null);
           });
         });

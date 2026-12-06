@@ -174,7 +174,7 @@
         setSlide(0);
       }
 
-      // Render compatible add-ons into Additional Services tab
+      // Render compatible add-ons (informational only; selectable on Booking page)
       const servicesList = document.getElementById("pd-services-list");
       if (servicesList) {
         const addons = Array.isArray(pkg.compatible_addons) ? pkg.compatible_addons : [];
@@ -184,21 +184,12 @@
           servicesList.innerHTML = addons
             .map(
               (addon) => `
-              <label class="pd-service-option">
+              <div class="pd-service-option pd-service-option--readonly">
                 <div class="pd-service-left">
-                  <input
-                    type="checkbox"
-                    class="pd-addon-checkbox"
-                    value="${addon.addon_id}"
-                    data-label="${escapeHtml(addon.name)}"
-                    data-price="${Number(addon.price)}"
-                  />
-                  <div>
-                    <p class="pd-service-name">${escapeHtml(addon.name)}</p>
-                  </div>
+                  <p class="pd-service-name">${escapeHtml(addon.name)}</p>
                 </div>
                 <span class="pd-service-price">+${formatPeso(addon.price)}</span>
-              </label>`
+              </div>`
             )
             .join("");
         }
@@ -390,43 +381,69 @@
   });
 
   /* ------------------------------------------------------------------------
-     5. Add to Cart & Book Now Actions
+     5. Add to Favorites & Book Now Actions
      ------------------------------------------------------------------------ */
-  const addToCartBtn = document.getElementById("pd-add-to-cart-btn");
+  const FAV_PKG_STORAGE_KEY = "flicksy_favorite_packages";
+  const addToFavBtn = document.getElementById("pd-add-to-fav-btn");
+  const favLabelEl = document.getElementById("pd-fav-label");
   const bookNowBtn = document.getElementById("pd-book-now-btn");
 
-  if (addToCartBtn) {
-    addToCartBtn.addEventListener("click", () => {
-      if (!currentPkg) return;
-      const addons = getSelectedAddons();
-      const addonsTotal = addons.reduce((sum, a) => sum + a.price, 0);
-      const total = Number(currentPkg.price) + addonsTotal;
+  function getFavPackages() {
+    try {
+      return JSON.parse(localStorage.getItem(FAV_PKG_STORAGE_KEY) || "[]").map(String);
+    } catch {
+      return [];
+    }
+  }
 
-      const cart = getCart();
-      cart.push({
-        uid: Date.now(),
-        id: currentPkg.package_id,
-        studioId: currentPkg.studio_id,
-        name: currentPkg.name,
-        studio: currentPkg.studio_name,
-        eventDate: "TBD",
-        addons: addons.map((a) => a.label),
-        total,
-      });
-      saveCart(cart);
-      showToast(`${currentPkg.name} added to your booking cart!`);
+  function setFavPackages(list) {
+    try {
+      localStorage.setItem(FAV_PKG_STORAGE_KEY, JSON.stringify(list));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  function updateFavPkgBtn(isSaved) {
+    if (!addToFavBtn) return;
+    addToFavBtn.classList.toggle("is-saved", isSaved);
+    addToFavBtn.setAttribute("aria-pressed", String(isSaved));
+    if (favLabelEl) {
+      favLabelEl.textContent = isSaved ? "Saved to Favorites" : "Add to Favorites";
+    }
+  }
+
+  updateFavPkgBtn(getFavPackages().includes(String(resolvedPkgId)));
+
+  if (addToFavBtn) {
+    addToFavBtn.addEventListener("click", () => {
+      if (!api || !api.isAuthenticated()) {
+        const nextUrl = encodeURIComponent(window.location.pathname + window.location.search);
+        window.location.href = `../auth/login.html?next=${nextUrl}&reason=favorite`;
+        return;
+      }
+
+      const targetId = String(currentPkg ? currentPkg.package_id : resolvedPkgId);
+      const favs = new Set(getFavPackages());
+      const willSave = !favs.has(targetId);
+      if (willSave) favs.add(targetId);
+      else favs.delete(targetId);
+      setFavPackages(Array.from(favs));
+      updateFavPkgBtn(willSave);
+      const pkgName = currentPkg?.name || "Package";
+      showToast(willSave ? `${pkgName} added to your favorites!` : `${pkgName} removed from favorites.`);
     });
   }
 
   if (bookNowBtn) {
     bookNowBtn.addEventListener("click", () => {
       const targetId = currentPkg ? currentPkg.package_id : resolvedPkgId;
-      const addons = getSelectedAddons();
-      const query = new URLSearchParams({ id: String(targetId) });
-      if (addons.length > 0) {
-        query.set("addons", addons.map((a) => a.id).join(","));
+      const bookingTarget = `../booking/booking.html?id=${encodeURIComponent(String(targetId))}`;
+      if (!api || !api.isAuthenticated()) {
+        window.location.href = `../auth/login.html?next=${encodeURIComponent(bookingTarget)}&reason=book`;
+        return;
       }
-      window.location.href = `../booking/booking.html?${query.toString()}`;
+      window.location.href = bookingTarget;
     });
   }
 

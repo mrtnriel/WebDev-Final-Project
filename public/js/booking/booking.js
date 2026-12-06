@@ -46,62 +46,55 @@
   const amountBaseEl = document.getElementById("bk-amount-base");
   const amountTravelEl = document.getElementById("bk-amount-travel");
   const amountAddonsEl = document.getElementById("bk-amount-addons");
+  const amountExtraHoursRowEl = document.getElementById("bk-amount-extra-hours-row");
+  const amountExtraHoursLabelEl = document.getElementById("bk-amount-extra-hours-label");
+  const amountExtraHoursEl = document.getElementById("bk-amount-extra-hours");
   const amountTotalEl = document.getElementById("bk-amount-total");
+  const amountDownpaymentEl = document.getElementById("bk-amount-downpayment");
+  const amountBalanceEl = document.getElementById("bk-amount-balance");
   const addonListEl = document.getElementById("bk-addon-list");
+  const EXTRA_HOUR_RATE = 1500;
+  const STANDARD_MAX_HOURS = 6;
+  const DRAFT_STORAGE_KEY = `flicksy_booking_draft_${resolvedPkgId}`;
+
+  const backBtn = document.getElementById("bk-back-btn");
+  if (backBtn) {
+    backBtn.href = `../packages/package-details.html?id=${resolvedPkgId}`;
+  }
+
+  if (!api || !api.isAuthenticated()) {
+    const nextPath = encodeURIComponent(window.location.pathname + window.location.search);
+    window.location.replace(`../auth/login.html?next=${nextPath}&reason=book`);
+    return;
+  }
 
   /* ------------------------------------------------------------------------
-     1. Dynamic Backend Add-Ons (Hour Stepper + Circle Toggles) & Live Pricing
+     1. Dynamic Backend Add-Ons (Circle Toggles Only) & Live Pricing
      ------------------------------------------------------------------------ */
-  let hourAddon = null;
-  let extraHours = 0;
   let toggleBtns = [];
 
   function renderAddonsFromBackend(addons, preselected = []) {
-    hourAddon = null;
-    extraHours = 0;
     toggleBtns = [];
 
     if (!addonListEl) return;
 
     const validAddons = (addons || []).filter(
-      (a) => a && Number.isInteger(Number(a.addon_id)) && Number(a.addon_id) > 0
+      (a) =>
+        a &&
+        Number.isInteger(Number(a.addon_id)) &&
+        Number(a.addon_id) > 0 &&
+        !(a.name || "").toLowerCase().includes("hour")
     );
     if (validAddons.length === 0) {
       addonListEl.innerHTML = `<p class="bk-addon-empty" style="font-size: 13px; color: #7a6a66; margin: 6px 0;">No optional add-ons available for this package.</p>`;
       return;
     }
 
-    const hourIdx = validAddons.findIndex((a) => (a.name || "").toLowerCase().includes("hour"));
-    if (hourIdx !== -1) {
-      hourAddon = validAddons[hourIdx];
-      if (preselected.includes("extra-hour") || preselected.includes(String(hourAddon.addon_id))) {
-        extraHours = 1;
-      }
-    }
-
-    const otherAddons = validAddons.filter((_, idx) => idx !== hourIdx);
-    const rowsHtml = [];
-
-    if (hourAddon) {
-      const unitPrice = Number(hourAddon.price || 0);
-      rowsHtml.push(`
-        <div class="bk-addon-row">
-          <span class="bk-addon-name">${escapeHtml(hourAddon.name)}</span>
-          <span class="bk-addon-price">${formatPeso(unitPrice)}</span>
-          <div class="bk-stepper" aria-label="Additional hours">
-            <button type="button" class="bk-step-btn" id="bk-hour-minus" aria-label="Decrease hours">−</button>
-            <span class="bk-step-val" id="bk-hour-val">${extraHours}</span>
-            <button type="button" class="bk-step-btn" id="bk-hour-plus" aria-label="Increase hours">+</button>
-          </div>
-        </div>
-      `);
-    }
-
-    otherAddons.forEach((addon) => {
+    const rowsHtml = validAddons.map((addon) => {
       const aid = Number(addon.addon_id);
       const price = Number(addon.price || 0);
       const isChecked = preselected.includes(String(aid));
-      rowsHtml.push(`
+      return `
         <div class="bk-addon-row">
           <span class="bk-addon-name">${escapeHtml(addon.name)}</span>
           <span class="bk-addon-price">${formatPeso(price)}</span>
@@ -115,30 +108,10 @@
             aria-label="Toggle ${escapeHtml(addon.name)} add-on"
           ></button>
         </div>
-      `);
+      `;
     });
 
     addonListEl.innerHTML = rowsHtml.join('<hr class="bk-divider" />');
-
-    const hourMinusBtn = document.getElementById("bk-hour-minus");
-    const hourPlusBtn = document.getElementById("bk-hour-plus");
-    const hourValEl = document.getElementById("bk-hour-val");
-
-    if (hourMinusBtn) {
-      hourMinusBtn.addEventListener("click", () => {
-        extraHours = Math.max(0, extraHours - 1);
-        if (hourValEl) hourValEl.textContent = String(extraHours);
-        calculateTotals();
-      });
-    }
-
-    if (hourPlusBtn) {
-      hourPlusBtn.addEventListener("click", () => {
-        extraHours = Math.min(8, extraHours + 1);
-        if (hourValEl) hourValEl.textContent = String(extraHours);
-        calculateTotals();
-      });
-    }
 
     toggleBtns = Array.from(addonListEl.querySelectorAll(".bk-circle-toggle"));
     toggleBtns.forEach((btn) => {
@@ -146,24 +119,16 @@
         const checked = btn.classList.toggle("is-checked");
         btn.setAttribute("aria-pressed", String(checked));
         calculateTotals();
+        saveBookingDraft();
       });
     });
   }
 
   function calculateTotals() {
-    const hourUnitPrice = Number(hourAddon?.price || 0);
-    let addonsTotal = hourAddon ? extraHours * hourUnitPrice : 0;
+    let addonsTotal = 0;
     const selectedAddons = [];
     const addonItems = [];
     const addonsPayload = [];
-
-    if (hourAddon && extraHours > 0) {
-      const hourLabel = `${hourAddon.name} ×${extraHours}`;
-      const hourCost = extraHours * hourUnitPrice;
-      selectedAddons.push(hourLabel);
-      addonItems.push({ label: hourLabel, price: hourCost });
-      addonsPayload.push({ addon_id: Number(hourAddon.addon_id), quantity: extraHours });
-    }
 
     toggleBtns.forEach((btn) => {
       if (btn.classList.contains("is-checked")) {
@@ -171,6 +136,7 @@
         const label = btn.dataset.addonName || "Add-on";
         const aid = Number(btn.dataset.addonId);
         if (!Number.isInteger(aid) || aid <= 0) return;
+        if (addonsPayload.some((item) => item.addon_id === aid)) return;
         addonsTotal += price;
         selectedAddons.push(label);
         addonItems.push({ label, price });
@@ -180,14 +146,136 @@
 
     const basePrice = Number(currentPkg?.price || 0);
     const travelFee = Number(currentPkg?.travel_fee || 0);
-    const grandTotal = basePrice + travelFee + addonsTotal;
+    const timeState = typeof getSelectedTimeState === "function" ? getSelectedTimeState() : { extraHours: 0, extraHoursFee: 0 };
+    const extraHoursFee = Number(timeState.extraHoursFee || 0);
+    const grandTotal = Math.round((basePrice + travelFee + addonsTotal + extraHoursFee) * 100) / 100;
+    const downpayment = Math.round(grandTotal * 0.3 * 100) / 100;
+    const remainingBalance = Math.round((grandTotal - downpayment) * 100) / 100;
 
     if (amountBaseEl) amountBaseEl.textContent = formatPeso(basePrice);
     if (amountTravelEl) amountTravelEl.textContent = formatPeso(travelFee);
     if (amountAddonsEl) amountAddonsEl.textContent = formatPeso(addonsTotal);
+    if (amountExtraHoursRowEl) {
+      amountExtraHoursRowEl.hidden = extraHoursFee <= 0;
+      if (amountExtraHoursLabelEl && timeState.extraHours > 0) {
+        amountExtraHoursLabelEl.textContent = `Additional Operating Hours (+${timeState.extraHours} hr${timeState.extraHours === 1 ? "" : "s"})`;
+      }
+      if (amountExtraHoursEl) amountExtraHoursEl.textContent = formatPeso(extraHoursFee);
+    }
     if (amountTotalEl) amountTotalEl.textContent = formatPeso(grandTotal);
+    if (amountDownpaymentEl) amountDownpaymentEl.textContent = formatPeso(downpayment);
+    if (amountBalanceEl) amountBalanceEl.textContent = formatPeso(remainingBalance);
 
-    return { addonsTotal, travelFee, grandTotal, selectedAddons, addonItems, addonsPayload };
+    updateEventSummaryDetails(selectedAddons, timeState);
+
+    return { addonsTotal, travelFee, extraHoursFee, grandTotal, downpayment, remainingBalance, selectedAddons, addonItems, addonsPayload };
+  }
+
+  function updateEventSummaryDetails(selectedAddons = [], timeState = null) {
+    const sumDateEl = document.getElementById("bk-sum-date");
+    const sumStartEl = document.getElementById("bk-sum-start");
+    const sumEndEl = document.getElementById("bk-sum-end");
+    const sumDurationEl = document.getElementById("bk-sum-duration");
+    const sumTypeEl = document.getElementById("bk-sum-type");
+    const sumVenueEl = document.getElementById("bk-sum-venue");
+    const sumAddonsEl = document.getElementById("bk-sum-addons");
+
+    const rawDate = document.getElementById("bk-event-date")?.value || "";
+    const formattedDate = rawDate
+      ? new Date(`${rawDate}T00:00:00`).toLocaleDateString("en-US", {
+          month: "long",
+          day: "numeric",
+          year: "numeric",
+        })
+      : "Not selected";
+
+    const selectedDateDisplayEl = document.getElementById("bk-selected-date-display");
+    if (selectedDateDisplayEl) {
+      selectedDateDisplayEl.textContent = rawDate ? `Selected Date: ${formattedDate}` : "No date selected yet — pick an available date below";
+    }
+
+    if (sumDateEl) sumDateEl.textContent = formattedDate;
+    const ts = timeState || (typeof getSelectedTimeState === "function" ? getSelectedTimeState() : null);
+    if (ts && ts.valid) {
+      if (sumStartEl) sumStartEl.textContent = formatTime12(ts.startMins);
+      if (sumEndEl) sumEndEl.textContent = formatTime12(ts.endMins);
+      if (sumDurationEl) {
+        sumDurationEl.textContent =
+          ts.extraHours > 0
+            ? `${ts.durationHours} hrs (6 hrs std + ${ts.extraHours} extra)`
+            : `${ts.durationHours} hr${ts.durationHours === 1 ? "" : "s"} (Standard)`;
+      }
+    } else {
+      if (sumStartEl) sumStartEl.textContent = startTimeSelect?.value ? formatTime12(parseMinutes(startTimeSelect.value)) : "—";
+      if (sumEndEl) sumEndEl.textContent = endTimeSelect?.value ? formatTime12(parseMinutes(endTimeSelect.value)) : "—";
+      if (sumDurationEl) sumDurationEl.textContent = "—";
+    }
+    if (sumTypeEl) sumTypeEl.textContent = (document.getElementById("bk-event-type")?.value || "").trim() || "—";
+    if (sumVenueEl) sumVenueEl.textContent = (document.getElementById("bk-event-venue")?.value || "").trim() || "—";
+    if (sumAddonsEl) sumAddonsEl.textContent = selectedAddons.length > 0 ? selectedAddons.join(", ") : "None";
+  }
+
+  function saveBookingDraft() {
+    try {
+      const selectedAddonIds = toggleBtns
+        .filter((b) => b.classList.contains("is-checked"))
+        .map((b) => String(b.dataset.addonId));
+      const draft = {
+        eventDate: document.getElementById("bk-event-date")?.value || "",
+        startTime: document.getElementById("bk-start-time")?.value || "",
+        endTime: document.getElementById("bk-end-time")?.value || "",
+        eventType: document.getElementById("bk-event-type")?.value || "",
+        eventVenue: document.getElementById("bk-event-venue")?.value || "",
+        fullName: document.getElementById("bk-name")?.value || "",
+        phone: document.getElementById("bk-phone")?.value || "",
+        email: document.getElementById("bk-email")?.value || "",
+        templateId: document.getElementById("bk-template")?.value || "",
+        requests: document.getElementById("bk-requests")?.value || "",
+        addonIds: selectedAddonIds,
+      };
+      sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function restoreBookingDraft() {
+    try {
+      const raw = sessionStorage.getItem(DRAFT_STORAGE_KEY);
+      if (!raw) return [];
+      const draft = JSON.parse(raw);
+      if (!draft || typeof draft !== "object") return [];
+      if (draft.eventDate && dateInput) {
+        dateInput.value = draft.eventDate;
+        const [y, m] = draft.eventDate.split("-");
+        if (y && m) {
+          calYear = Number(y);
+          calMonth = Number(m);
+        }
+      }
+      if (draft.startTime && startTimeSelect) startTimeSelect.value = draft.startTime;
+      if (draft.endTime && endTimeSelect) endTimeSelect.value = draft.endTime;
+      const typeEl = document.getElementById("bk-event-type");
+      const venueEl = document.getElementById("bk-event-venue");
+      const nameEl = document.getElementById("bk-name");
+      const phoneEl = document.getElementById("bk-phone");
+      const emailEl = document.getElementById("bk-email");
+      const tplEl = document.getElementById("bk-template");
+      if (draft.eventType && typeEl) typeEl.value = draft.eventType;
+      if (draft.eventVenue && venueEl) venueEl.value = draft.eventVenue;
+      if (draft.fullName && nameEl) nameEl.value = draft.fullName;
+      if (draft.phone && phoneEl) phoneEl.value = draft.phone;
+      if (draft.email && emailEl) emailEl.value = draft.email;
+      if (draft.requests && requestsEl) {
+        requestsEl.value = draft.requests;
+        if (charCountEl) charCountEl.textContent = `${requestsEl.value.length}/300`;
+      }
+      if (draft.templateId && tplEl) tplEl.value = draft.templateId;
+      updateTimeValidationUI();
+      return Array.isArray(draft.addonIds) ? draft.addonIds.map(String) : [];
+    } catch {
+      return [];
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -223,14 +311,19 @@
           ...res.data,
           badge: "Photobooth Package",
         };
-        const preselected = (params.get("addons") || "")
+        const draftAddons = restoreBookingDraft();
+        const urlPreselected = (params.get("addons") || "")
           .split(",")
           .map((s) => s.trim())
           .filter(Boolean);
+        const preselected = draftAddons.length > 0 ? draftAddons : urlPreselected;
 
         renderAddonsFromBackend(res.data.compatible_addons || [], preselected);
         hydrateSummaryUI();
-        await loadStudioTemplates(res.data.studio_id);
+        await Promise.all([
+          loadStudioTemplates(res.data.studio_id),
+          loadCalendarMonth(calYear, calMonth),
+        ]);
       }
     } catch (err) {
       if (pkgNameEl) pkgNameEl.textContent = "Unable to load package";
@@ -272,40 +365,272 @@
   }
 
   /* ------------------------------------------------------------------------
-     3. Live Studio Calendar Availability Check on Date Change
+     3. Interactive Studio Availability Calendar & Time Selection
      ------------------------------------------------------------------------ */
   const dateInput = document.getElementById("bk-event-date");
+  const dateErrorEl = document.getElementById("bk-date-error");
+  const calMonthEl = document.getElementById("bk-cal-month");
+  const calGridEl = document.getElementById("bk-cal-grid");
+  const calPrevBtn = document.getElementById("bk-cal-prev");
+  const calNextBtn = document.getElementById("bk-cal-next");
+  const calStatusEl = document.getElementById("bk-cal-status");
+
+  const startTimeSelect = document.getElementById("bk-start-time");
+  const endTimeSelect = document.getElementById("bk-end-time");
+  const timeSummaryEl = document.getElementById("bk-time-summary");
+  const timeErrorEl = document.getElementById("bk-time-error");
+
+  const todayDate = new Date();
+  const localIsoToday = `${todayDate.getFullYear()}-${String(todayDate.getMonth() + 1).padStart(2, "0")}-${String(todayDate.getDate()).padStart(2, "0")}`;
+  let calYear = todayDate.getFullYear();
+  let calMonth = todayDate.getMonth() + 1;
+  const blockedDatesMap = {};
   let isSelectedDateBlocked = false;
 
-  if (dateInput) {
-    const today = new Date();
-    const localIsoToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-    dateInput.min = localIsoToday;
+  function setDateError(msg) {
+    if (!dateErrorEl) return;
+    dateErrorEl.textContent = msg || "";
+    dateErrorEl.hidden = !msg;
+    if (dateInput) dateInput.classList.toggle("is-invalid", Boolean(msg));
+  }
 
+  function renderCalendarGrid(year, month) {
+    if (!calGridEl || !calMonthEl) return;
+    const monthLabel = new Date(year, month - 1, 1).toLocaleDateString("en-US", {
+      month: "long",
+      year: "numeric",
+    });
+    calMonthEl.textContent = monthLabel;
+
+    const firstWeekday = new Date(year, month - 1, 1).getDay();
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const selectedVal = dateInput?.value || "";
+    const cells = [];
+
+    for (let i = 0; i < firstWeekday; i++) {
+      cells.push(`<span class="bk-cal-day bk-cal-day--empty" aria-hidden="true"></span>`);
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const iso = `${year}-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      const isPast = iso < localIsoToday;
+      const blockedReason = blockedDatesMap[iso];
+      const isBlocked = Boolean(blockedReason);
+      const isDisabled = isPast || isBlocked;
+      const isSelected = iso === selectedVal && !isDisabled;
+
+      cells.push(`
+        <button
+          type="button"
+          class="bk-cal-day${isBlocked ? " is-blocked" : ""}${isSelected ? " is-selected" : ""}"
+          data-cal-date="${iso}"
+          ${isDisabled ? "disabled" : ""}
+          title="${isBlocked ? escapeHtml(blockedReason) : isPast ? "Past date" : "Available"}"
+          aria-label="${iso}${isBlocked ? " Unavailable" : isPast ? " Past date" : " Available"}"
+        >${d}</button>`);
+    }
+
+    calGridEl.innerHTML = cells.join("");
+    calGridEl.querySelectorAll("[data-cal-date]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const iso = btn.dataset.calDate;
+        if (!iso || btn.disabled) return;
+        if (dateInput) dateInput.value = iso;
+        isSelectedDateBlocked = false;
+        setDateError("");
+        renderCalendarGrid(calYear, calMonth);
+        calculateTotals();
+        saveBookingDraft();
+      });
+    });
+  }
+
+  async function loadCalendarMonth(year, month) {
+    renderCalendarGrid(year, month);
+    if (!api || !currentPkg?.studio_id) return;
+    if (calStatusEl) {
+      calStatusEl.textContent = "Checking studio availability...";
+      calStatusEl.hidden = false;
+    }
+    try {
+      const res = await api.get(
+        `/marketplace/studios/${currentPkg.studio_id}/calendar?year=${Number(year)}&month=${Number(month)}`
+      );
+      const dates = res.data?.dates || [];
+      dates.forEach((d) => {
+        if (d.status === "blocked") {
+          blockedDatesMap[d.date] = d.reason || "Unavailable";
+        } else {
+          delete blockedDatesMap[d.date];
+        }
+      });
+      if (calStatusEl) calStatusEl.hidden = true;
+      renderCalendarGrid(year, month);
+      if (dateInput?.value && blockedDatesMap[dateInput.value]) {
+        isSelectedDateBlocked = true;
+        setDateError(`Selected date is unavailable (${blockedDatesMap[dateInput.value]}). Please pick another date.`);
+      }
+    } catch {
+      if (calStatusEl) {
+        calStatusEl.innerHTML = `<span>Unable to load calendar availability.</span><button type="button" class="bk-cal-retry" id="bk-cal-retry" style="font-weight:700;color:#5c0d10;text-decoration:underline;background:none;border:0;cursor:pointer;">Retry</button>`;
+        calStatusEl.hidden = false;
+        document.getElementById("bk-cal-retry")?.addEventListener("click", () => loadCalendarMonth(year, month));
+      }
+    }
+  }
+
+  if (calPrevBtn) {
+    calPrevBtn.addEventListener("click", () => {
+      calMonth -= 1;
+      if (calMonth < 1) {
+        calMonth = 12;
+        calYear -= 1;
+      }
+      loadCalendarMonth(calYear, calMonth);
+    });
+  }
+
+  if (calNextBtn) {
+    calNextBtn.addEventListener("click", () => {
+      calMonth += 1;
+      if (calMonth > 12) {
+        calMonth = 1;
+        calYear += 1;
+      }
+      loadCalendarMonth(calYear, calMonth);
+    });
+  }
+
+  if (dateInput) {
+    dateInput.min = localIsoToday;
     dateInput.addEventListener("change", async () => {
       isSelectedDateBlocked = false;
+      setDateError("");
       const val = dateInput.value;
-      if (!val || !api || !currentPkg?.studio_id) return;
-
+      if (!val) return;
+      if (val < localIsoToday) {
+        isSelectedDateBlocked = true;
+        setDateError("Event date cannot be in the past.");
+        return;
+      }
       const [yearStr, monthStr] = val.split("-");
-      if (!yearStr || !monthStr) return;
-
-      try {
-        const res = await api.get(
-          `/marketplace/studios/${currentPkg.studio_id}/calendar?year=${Number(yearStr)}&month=${Number(monthStr)}`
-        );
-        const dates = res.data?.dates || [];
-        const match = dates.find((d) => d.date === val && d.status === "blocked");
-        if (match) {
-          isSelectedDateBlocked = true;
-          dateInput.classList.add("is-invalid");
-          showToast(`Selected date is unavailable (${match.reason || "Fully booked"}). Please choose another date.`);
-        }
-      } catch {
-        // Non-blocking if calendar lookup fails
+      if (yearStr && monthStr) {
+        calYear = Number(yearStr);
+        calMonth = Number(monthStr);
+        await loadCalendarMonth(calYear, calMonth);
+      }
+      if (blockedDatesMap[val]) {
+        isSelectedDateBlocked = true;
+        setDateError(`Selected date is unavailable (${blockedDatesMap[val]}). Please choose another date.`);
+      } else {
+        renderCalendarGrid(calYear, calMonth);
       }
     });
   }
+
+  function formatTime12(mins) {
+    const h24 = Math.floor(mins / 60);
+    const m = mins % 60;
+    const period = h24 >= 12 ? "PM" : "AM";
+    const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+    return `${h12}:${String(m).padStart(2, "0")} ${period}`;
+  }
+
+  function formatTime24(mins) {
+    const h24 = Math.floor(mins / 60);
+    const m = mins % 60;
+    return `${String(h24).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  }
+
+  if (startTimeSelect && endTimeSelect) {
+    for (let mins = 360; mins <= 1350; mins += 30) {
+      const opt = document.createElement("option");
+      opt.value = formatTime24(mins);
+      opt.textContent = formatTime12(mins);
+      startTimeSelect.appendChild(opt);
+    }
+    for (let mins = 420; mins <= 1410; mins += 30) {
+      const opt = document.createElement("option");
+      opt.value = formatTime24(mins);
+      opt.textContent = formatTime12(mins);
+      endTimeSelect.appendChild(opt);
+    }
+  }
+
+  function parseMinutes(val) {
+    if (!val || !val.includes(":")) return null;
+    const [h, m] = val.split(":").map(Number);
+    return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null;
+  }
+
+  function getSelectedTimeState() {
+    const startMins = parseMinutes(startTimeSelect?.value);
+    const endMins = parseMinutes(endTimeSelect?.value);
+    if (startMins === null || endMins === null) {
+      return { valid: false, reason: "missing", durationHours: 0, extraHours: 0, extraHoursFee: 0 };
+    }
+    if (endMins <= startMins) {
+      return { valid: false, reason: "order", durationHours: 0, extraHours: 0, extraHoursFee: 0 };
+    }
+    const durationHours = (endMins - startMins) / 60;
+    const extraHours = durationHours > STANDARD_MAX_HOURS ? Number((durationHours - STANDARD_MAX_HOURS).toFixed(2)) : 0;
+    const extraHoursFee = extraHours > 0 ? Math.round(extraHours * EXTRA_HOUR_RATE * 100) / 100 : 0;
+    return {
+      valid: true,
+      startMins,
+      endMins,
+      rangeLabel: `${formatTime12(startMins)} – ${formatTime12(endMins)}`,
+      durationHours,
+      extraHours,
+      extraHoursFee,
+    };
+  }
+
+  function updateTimeValidationUI() {
+    const state = getSelectedTimeState();
+    if (timeErrorEl) timeErrorEl.hidden = true;
+    startTimeSelect?.classList.remove("is-invalid");
+    endTimeSelect?.classList.remove("is-invalid");
+
+    if (!startTimeSelect?.value || !endTimeSelect?.value) {
+      if (timeSummaryEl) timeSummaryEl.hidden = true;
+      calculateTotals();
+      return;
+    }
+
+    if (!state.valid && state.reason === "order") {
+      if (timeSummaryEl) timeSummaryEl.hidden = true;
+      if (timeErrorEl) {
+        timeErrorEl.textContent = "End time must be later than start time.";
+        timeErrorEl.hidden = false;
+      }
+      endTimeSelect?.classList.add("is-invalid");
+      calculateTotals();
+      return;
+    }
+
+    if (timeSummaryEl) {
+      timeSummaryEl.hidden = false;
+      timeSummaryEl.classList.toggle("is-overtime", state.extraHours > 0);
+      const hrsText = `${state.durationHours} hr${state.durationHours === 1 ? "" : "s"}`;
+      if (state.extraHours > 0) {
+        timeSummaryEl.innerHTML = `
+          <strong>${escapeHtml(state.rangeLabel)} · Total: ${hrsText}</strong>
+          <span>Exceeds 6-hour standard limit by <strong>${state.extraHours} hr${state.extraHours === 1 ? "" : "s"}</strong> · Additional Operating Hours: <strong>+${formatPeso(state.extraHoursFee)}</strong> (${formatPeso(EXTRA_HOUR_RATE)}/hr)</span>
+        `;
+      } else {
+        timeSummaryEl.innerHTML = `
+          <strong>${escapeHtml(state.rangeLabel)} · Total: ${hrsText}</strong>
+          <span>Included in standard 6-hour event limit.</span>
+        `;
+      }
+    }
+    calculateTotals();
+  }
+
+  startTimeSelect?.addEventListener("change", updateTimeValidationUI);
+  endTimeSelect?.addEventListener("change", updateTimeValidationUI);
+  renderCalendarGrid(calYear, calMonth);
 
   /* ------------------------------------------------------------------------
      4. Additional Requests Live Character Counter
@@ -342,9 +667,11 @@
   const modalCloseBtn = document.getElementById("modal-close-btn");
   let lastFocusedEl = null;
 
-  function openModal({ eyebrow, title, html }) {
+  function openModal({ eyebrow, title, html, isConfirmation = false }) {
     if (!modalBackdrop) return;
     lastFocusedEl = document.activeElement;
+    const modalEl = modalBackdrop.querySelector(".flicksy-modal");
+    if (modalEl) modalEl.classList.toggle("flicksy-modal--confirmation", Boolean(isConfirmation));
     modalEyebrow.textContent = eyebrow;
     modalTitle.textContent = title;
     modalBody.innerHTML = html;
@@ -380,7 +707,8 @@
 
   const requiredFields = [
     "bk-event-date",
-    "bk-event-time",
+    "bk-start-time",
+    "bk-end-time",
     "bk-event-type",
     "bk-event-venue",
     "bk-name",
@@ -388,11 +716,124 @@
     "bk-email",
   ];
 
+  // Searchable Event Type Combobox
+  const EVENT_TYPE_SUGGESTIONS = [
+    "Wedding",
+    "Birthday",
+    "Debut",
+    "Corporate",
+    "Graduation",
+    "Anniversary",
+    "Baptism",
+    "Reunion",
+    "Holiday Party",
+    "Others",
+  ];
+  const eventTypeInput = document.getElementById("bk-event-type");
+  const eventTypeList = document.getElementById("bk-event-type-list");
+  const eventTypeCombobox = document.getElementById("bk-event-type-combobox");
+
+  function renderEventTypeSuggestions(filterText = "") {
+    if (!eventTypeList || !eventTypeInput) return;
+    const q = filterText.trim().toLowerCase();
+    const matches = EVENT_TYPE_SUGGESTIONS.filter((item) => !q || item.toLowerCase().includes(q));
+    if (matches.length === 0) {
+      eventTypeList.innerHTML = `<li class="bk-combobox-option" data-custom-val="${escapeHtml(filterText.trim())}">Use custom: "${escapeHtml(filterText.trim())}"</li>`;
+    } else {
+      eventTypeList.innerHTML = matches
+        .map((item) => `<li class="bk-combobox-option" role="option" data-val="${escapeHtml(item)}">${escapeHtml(item)}</li>`)
+        .join("");
+    }
+    eventTypeList.querySelectorAll(".bk-combobox-option").forEach((li) => {
+      li.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        const val = li.dataset.val || li.dataset.customVal || "";
+        if (val) eventTypeInput.value = val;
+        eventTypeList.hidden = true;
+        eventTypeInput.setAttribute("aria-expanded", "false");
+        eventTypeInput.classList.remove("is-invalid");
+        calculateTotals();
+        saveBookingDraft();
+      });
+    });
+    eventTypeList.hidden = false;
+    eventTypeInput.setAttribute("aria-expanded", "true");
+  }
+
+  if (eventTypeInput && eventTypeList) {
+    eventTypeInput.addEventListener("focus", () => renderEventTypeSuggestions(eventTypeInput.value));
+    eventTypeInput.addEventListener("input", () => {
+      renderEventTypeSuggestions(eventTypeInput.value);
+      calculateTotals();
+      saveBookingDraft();
+    });
+    eventTypeInput.addEventListener("blur", () => {
+      setTimeout(() => {
+        eventTypeList.hidden = true;
+        eventTypeInput.setAttribute("aria-expanded", "false");
+      }, 150);
+    });
+    document.addEventListener("click", (e) => {
+      if (eventTypeCombobox && !eventTypeCombobox.contains(e.target)) {
+        eventTypeList.hidden = true;
+        eventTypeInput.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
+
   requiredFields.forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
-    el.addEventListener("input", () => el.classList.remove("is-invalid"));
-    el.addEventListener("change", () => el.classList.remove("is-invalid"));
+    el.addEventListener("input", () => {
+      el.classList.remove("is-invalid");
+      calculateTotals();
+      saveBookingDraft();
+    });
+    el.addEventListener("change", () => {
+      el.classList.remove("is-invalid");
+      calculateTotals();
+      saveBookingDraft();
+    });
+  });
+  requestsEl?.addEventListener("input", saveBookingDraft);
+  document.getElementById("bk-template")?.addEventListener("change", saveBookingDraft);
+
+  function normalizePhMobile(raw) {
+    const cleaned = String(raw || "").replace(/[\s\-().]+/g, "");
+    if (/^09\d{9}$/.test(cleaned)) return cleaned;
+    if (/^\+639\d{9}$/.test(cleaned)) return `0${cleaned.slice(3)}`;
+    if (/^639\d{9}$/.test(cleaned)) return `0${cleaned.slice(2)}`;
+    return null;
+  }
+
+  const phoneInputEl = document.getElementById("bk-phone");
+  const phoneErrorEl = document.getElementById("bk-phone-error");
+
+  function validatePhoneField() {
+    if (!phoneInputEl) return null;
+    const raw = (phoneInputEl.value || "").trim();
+    const normalized = normalizePhMobile(raw);
+    if (!normalized) {
+      if (phoneErrorEl) {
+        phoneErrorEl.textContent = "Enter a valid Philippine mobile number (e.g. 09171234567 or +639171234567).";
+        phoneErrorEl.hidden = false;
+      }
+      phoneInputEl.classList.add("is-invalid");
+      return null;
+    }
+    if (phoneErrorEl) phoneErrorEl.hidden = true;
+    phoneInputEl.classList.remove("is-invalid");
+    return normalized;
+  }
+
+  phoneInputEl?.addEventListener("blur", () => {
+    if ((phoneInputEl.value || "").trim()) {
+      const norm = validatePhoneField();
+      if (norm) phoneInputEl.value = norm;
+    }
+  });
+  phoneInputEl?.addEventListener("input", () => {
+    if (phoneErrorEl) phoneErrorEl.hidden = true;
   });
 
   async function submitBookingRequest() {
@@ -410,6 +851,29 @@
     if (firstInvalid) {
       firstInvalid.focus();
       showToast("Please complete all required event and contact fields.");
+      return;
+    }
+
+    const normalizedPhone = validatePhoneField();
+    if (!normalizedPhone) {
+      phoneInputEl?.focus();
+      showToast("Please enter a valid Philippine mobile number (09XXXXXXXXX or +639XXXXXXXXX).");
+      return;
+    }
+    if (phoneInputEl) phoneInputEl.value = normalizedPhone;
+
+    const timeState = getSelectedTimeState();
+    if (!timeState.valid) {
+      updateTimeValidationUI();
+      endTimeSelect?.focus();
+      showToast("Please select a valid start and end time (end time must be later than start time).");
+      return;
+    }
+
+    if (dateInput && dateInput.value < localIsoToday) {
+      setDateError("Event date cannot be in the past.");
+      dateInput.focus();
+      showToast("Event date cannot be in the past.");
       return;
     }
 
@@ -437,15 +901,18 @@
       return;
     }
 
-    const { addonsTotal, travelFee, grandTotal, addonItems, addonsPayload } = calculateTotals();
+    const { addonsTotal, travelFee, extraHoursFee, grandTotal, downpayment, remainingBalance, addonItems, addonsPayload } = calculateTotals();
     const eventDate = document.getElementById("bk-event-date").value;
-    const eventTime = document.getElementById("bk-event-time").value;
-    const eventType = document.getElementById("bk-event-type").value;
+    const eventTime = startTimeSelect?.value || "";
+    const eventEndTime = endTimeSelect?.value || "";
+    const eventType = (document.getElementById("bk-event-type")?.value || "").trim();
     const eventVenue = document.getElementById("bk-event-venue").value.trim();
     const fullName = document.getElementById("bk-name").value.trim();
-    const phone = document.getElementById("bk-phone").value.trim();
+    const phone = normalizedPhone;
     const email = document.getElementById("bk-email").value.trim();
-    const requests = (requestsEl?.value || "").trim();
+    const scheduleNote = `Schedule: ${timeState.rangeLabel} (${timeState.durationHours} hrs${timeState.extraHours > 0 ? `, +${timeState.extraHours} extra hr(s)` : ""})`;
+    const rawRequests = (requestsEl?.value || "").trim();
+    const requests = rawRequests ? `${scheduleNote}\n${rawRequests}` : scheduleNote;
     const rawTemplateId = document.getElementById("bk-template")?.value || "";
     const templateId = rawTemplateId ? Number(rawTemplateId) : null;
 
@@ -459,6 +926,7 @@
         package_id: Number(currentPkg.package_id),
         event_date: eventDate,
         event_time: eventTime,
+        event_end_time: eventEndTime,
         event_type: eventType,
         event_location: eventVenue,
         event_details: requests,
@@ -473,6 +941,14 @@
       const bookingRes = await api.post("/bookings", bookingPayload);
 
       const created = bookingRes.data;
+      const serverTotal = Number(created.total_amount ?? grandTotal);
+      const serverDownpayment = Number(created.downpayment_due_upon_acceptance ?? Math.round(serverTotal * 0.3 * 100) / 100);
+      const formattedEventDate = new Date(`${eventDate}T00:00:00`).toLocaleDateString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      });
+
       const pendingCheckout = {
         bookingId: created.booking_id,
         bookingStatus: created.status || "pending",
@@ -484,12 +960,13 @@
         packageImage: api.resolveAssetUrl(currentPkg.image_url || "assets/e31f4.png", "../../"),
         packagePrice: Number(created.package_price_snapshot ?? currentPkg.price),
         travelFee: Number(created.travel_fee_snapshot ?? travelFee),
+        extraHoursFee,
         addonItems,
         addonsPayload,
         addonsTotal,
-        total: Number(created.total_amount ?? grandTotal),
+        total: serverTotal,
         eventDate,
-        eventTime,
+        eventTime: timeState.rangeLabel,
         eventType,
         eventVenue,
         fullName,
@@ -500,11 +977,73 @@
 
       try {
         localStorage.setItem(PENDING_CHECKOUT_KEY, JSON.stringify(pendingCheckout));
+        sessionStorage.removeItem(DRAFT_STORAGE_KEY);
       } catch {
         // Ignore storage errors
       }
 
-      window.location.href = `checkout.html?booking_id=${created.booking_id}`;
+      checkoutBtn.disabled = false;
+      checkoutBtn.textContent = originalBtnText;
+
+      openModal({
+        eyebrow: `BOOKING REFERENCE #${created.booking_id}`,
+        title: "Reservation Submitted",
+        isConfirmation: true,
+        html: `
+          <p class="bk-conf-subtitle">Your reservation request has been successfully submitted and is awaiting studio approval.</p>
+          <div class="bk-conf-grid">
+            <div class="bk-conf-item">
+              <span class="bk-conf-label">Booking Reference</span>
+              <span class="bk-conf-value">#FLK-${escapeHtml(created.booking_id)}</span>
+            </div>
+            <div class="bk-conf-item">
+              <span class="bk-conf-label">Reservation Status</span>
+              <span class="bk-conf-pill">Pending Studio Approval</span>
+            </div>
+            <div class="bk-conf-item">
+              <span class="bk-conf-label">Selected Studio</span>
+              <span class="bk-conf-value">${escapeHtml(currentPkg.studio_name)}</span>
+            </div>
+            <div class="bk-conf-item">
+              <span class="bk-conf-label">Selected Package</span>
+              <span class="bk-conf-value">${escapeHtml(currentPkg.name)}</span>
+            </div>
+            <div class="bk-conf-item">
+              <span class="bk-conf-label">Event Type</span>
+              <span class="bk-conf-value">${escapeHtml(eventType)}</span>
+            </div>
+            <div class="bk-conf-item">
+              <span class="bk-conf-label">Event Date</span>
+              <span class="bk-conf-value">${escapeHtml(formattedEventDate)}</span>
+            </div>
+            <div class="bk-conf-item">
+              <span class="bk-conf-label">Event Time</span>
+              <span class="bk-conf-value">${escapeHtml(timeState.rangeLabel)} (${timeState.durationHours} hrs)</span>
+            </div>
+            <div class="bk-conf-item">
+              <span class="bk-conf-label">Total Booking Amount</span>
+              <span class="bk-conf-value">${formatPeso(serverTotal)}</span>
+            </div>
+            <div class="bk-conf-item">
+              <span class="bk-conf-label">Required Downpayment (30%)</span>
+              <span class="bk-conf-value">${formatPeso(serverDownpayment)}</span>
+            </div>
+            <div class="bk-conf-item">
+              <span class="bk-conf-label">Current Payment Status</span>
+              <span class="bk-conf-value">Pending (₱0.00 collected)</span>
+            </div>
+          </div>
+          <div class="bk-conf-notice">
+            <strong>No payment has been collected yet.</strong> Payment is required only after the studio approves your reservation. You can track approval and pay your downpayment anytime in <strong>My Bookings</strong>.
+          </div>
+          <div class="bk-conf-actions">
+            <a href="../client/bookings.html" class="bk-conf-btn bk-conf-btn--primary">View My Bookings</a>
+            <a href="../packages/packages.html" class="bk-conf-btn bk-conf-btn--secondary">Browse More Packages</a>
+            <button type="button" class="bk-conf-btn bk-conf-btn--ghost" id="bk-conf-close-btn">Close</button>
+          </div>
+        `,
+      });
+      document.getElementById("bk-conf-close-btn")?.addEventListener("click", closeModal);
     } catch (err) {
       showToast(err.message || "Could not submit booking request.");
       checkoutBtn.disabled = false;

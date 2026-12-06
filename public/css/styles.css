@@ -243,13 +243,19 @@ button {
 .navbar-actions {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   flex-shrink: 0;
 }
 
-.nav-icon-group-btn img {
-  width: 52px;
-  height: auto;
+.nav-icon-group-btn {
+  width: 36px;
+  height: 36px;
+}
+
+.nav-icon-group-btn img,
+.nav-icon-group-btn svg {
+  width: 22px;
+  height: 22px;
 }
 
 .nav-avatar-btn img {
@@ -484,13 +490,46 @@ button {
 .hero-strip {
   position: absolute;
   pointer-events: auto;
+  transform-origin: 50% 12px;
+  animation: heroStripSwing 5.2s ease-in-out infinite alternate;
   transition: transform 280ms var(--ease-out-expo), filter 280ms ease;
+  will-change: transform;
+}
+
+.hero-strip--l1 { animation-duration: 4.8s; animation-delay: -0.4s; }
+.hero-strip--l2 { animation-duration: 5.5s; animation-delay: -1.8s; }
+.hero-strip--l3 { animation-duration: 5.0s; animation-delay: -3.1s; }
+.hero-strip--r1 { animation-duration: 5.3s; animation-delay: -1.1s; }
+.hero-strip--r2 { animation-duration: 4.7s; animation-delay: -2.6s; }
+.hero-strip--r3 { animation-duration: 5.6s; animation-delay: -0.9s; }
+
+@keyframes heroStripSwing {
+  0% {
+    transform: rotate(-1.9deg);
+  }
+  50% {
+    transform: rotate(0.4deg);
+  }
+  100% {
+    transform: rotate(2.1deg);
+  }
 }
 
 .hero-strip:hover {
+  animation-play-state: paused;
   transform: translateY(-6px) scale(1.03);
   filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.45));
   z-index: 8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-strip {
+    animation: none !important;
+    transition: none;
+  }
+  .booth-side-photo {
+    transition: none !important;
+  }
 }
 
 /* Strip Left 1 */
@@ -838,6 +877,62 @@ button {
   max-width: none;
 }
 
+.booth-left-badge {
+  position: absolute;
+  left: 4px;
+  top: 238px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.booth-left-plaque {
+  width: 96px;
+  padding: 12px 10px;
+  border-radius: 12px;
+  background: linear-gradient(160deg, var(--maroon-mid) 0%, var(--maroon-deep) 100%);
+  border: 2px solid var(--gold);
+  box-shadow: 0 10px 22px rgba(24, 4, 5, 0.35), inset 0 0 0 2px rgba(252, 255, 212, 0.14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  transform: rotate(-4deg);
+}
+
+.booth-left-plaque__eyebrow {
+  font-family: var(--font-condensed);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--cream);
+  opacity: 0.85;
+}
+
+.booth-left-plaque__title {
+  font-family: var(--font-expanded);
+  font-size: 15px;
+  line-height: 1;
+  color: var(--gold);
+  letter-spacing: 0.04em;
+}
+
+.booth-left-plaque__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 10px rgba(255, 207, 49, 0.85);
+  margin: 2px 0;
+}
+
+.booth-left-plaque__sub {
+  font-family: var(--font-body);
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--cream);
+  letter-spacing: 0.04em;
+}
+
 .booth-side-strip {
   position: absolute;
   left: 474px;
@@ -1173,19 +1268,30 @@ button {
 }
 
 .save-studio-btn {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   background-color: var(--maroon-deep);
+  color: var(--cream);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   transition: transform 180ms var(--ease-out-expo), background-color 180ms ease;
 }
 
-.save-studio-btn img {
-  width: 16px;
-  height: 16px;
+.save-studio-btn img,
+.save-studio-btn .flicksy-heart-icon {
+  width: 17px;
+  height: 17px;
+}
+
+.flicksy-heart-icon {
+  fill: none;
+  stroke: var(--cream);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: fill 160ms ease, stroke 160ms ease, transform 160ms var(--ease-out-expo);
 }
 
 .save-studio-btn:hover {
@@ -1194,11 +1300,12 @@ button {
 }
 
 .save-studio-btn.is-saved {
-  background-color: var(--gold);
+  background-color: var(--maroon-deep);
 }
 
-.save-studio-btn.is-saved img {
-  filter: brightness(0.2);
+.save-studio-btn.is-saved .flicksy-heart-icon {
+  fill: var(--gold);
+  stroke: var(--gold);
 }
 
 .studio-card-body {
@@ -1862,12 +1969,28 @@ button {
 }
 
 @media (max-width: 900px) {
+  .navbar {
+    gap: 12px;
+  }
+
   .navbar-left {
     width: auto;
+    min-width: 0;
+    gap: 10px;
   }
 
   .mobile-menu-btn {
     display: flex;
+    order: -1;
+    width: 38px;
+    height: 38px;
+    padding: 9px 6px;
+    flex-shrink: 0;
+  }
+
+  .navbar-logo img {
+    max-width: 148px;
+    height: auto;
   }
 
   .nav-links {
@@ -1878,13 +2001,29 @@ button {
     right: 0;
     background-image: var(--grad-maroon-nav);
     flex-direction: column;
-    padding: 20px 24px 28px;
-    gap: 18px;
+    padding: 18px 24px 26px;
+    gap: 16px;
     border-top: 1px solid rgba(252, 255, 212, 0.2);
+    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.28);
+    z-index: 120;
   }
 
   .nav-links.is-open {
     display: flex;
+  }
+}
+
+@media (max-width: 480px) {
+  .navbar {
+    padding: 0 14px;
+  }
+
+  .navbar-logo img {
+    max-width: 124px;
+  }
+
+  .navbar-actions {
+    gap: 8px;
   }
 }
 
@@ -2238,6 +2377,10 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+.nav-notif-badge[hidden] {
+  display: none !important;
 }
 
 .nav-notif-dropdown {

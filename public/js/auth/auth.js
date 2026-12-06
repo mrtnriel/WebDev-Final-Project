@@ -213,9 +213,30 @@
     });
   });
 
-  // Read initial mode from URL (?mode=signup)
+  // Read initial mode from URL (?mode=signup) & auth reason notice
   const initialParams = new URLSearchParams(window.location.search);
   setMode(initialParams.get("mode") === "signup" ? "signup" : "login", { updateUrl: false });
+
+  const noticeBanner = document.getElementById("auth-notice-banner");
+  function showNoticeBanner(msg, isSuccess = false) {
+    if (!noticeBanner) return;
+    noticeBanner.textContent = msg;
+    noticeBanner.classList.toggle("auth-notice-banner--success", Boolean(isSuccess));
+    noticeBanner.hidden = !msg;
+  }
+
+  const REASON_MESSAGES = {
+    book: "An account is required to book a photobooth package. Please sign in or create an account to continue.",
+    favorite: "Please sign in or create a Flicksy account to save studios and packages to your favorites.",
+    message: "Please sign in or create an account to message photobooth studios.",
+    account: "Please sign in to access your bookings, messages, and account settings.",
+  };
+  const reasonKey = initialParams.get("reason");
+  if (reasonKey && REASON_MESSAGES[reasonKey]) {
+    showNoticeBanner(REASON_MESSAGES[reasonKey], false);
+  } else if (initialParams.get("next") && !api?.isAuthenticated()) {
+    showNoticeBanner("Please sign in or create a Flicksy account to continue.", false);
+  }
 
   /* ------------------------------------------------------------------------
      Password Visibility Toggles
@@ -379,17 +400,20 @@
       const fullName = `${firstName} ${lastName}`;
       setButtonLoading(signupForm, true, "Creating account...");
       try {
-        const regData = await api.register({
+        await api.register({
           full_name: fullName,
           email,
           password,
           role: "client",
         });
-        renderSessionBanner();
-        showToast(`Account created! Welcome to Flicksy, ${firstName}.`);
         signupForm.reset();
         setMode("login");
-        redirectAfterAuth(regData?.user);
+        const loginEmailEl = document.getElementById("login-email");
+        const loginPwEl = document.getElementById("login-password");
+        if (loginEmailEl) loginEmailEl.value = email;
+        showNoticeBanner("Account created successfully! Please sign in with your email and password.", true);
+        showToast("Account created! Please log in with your credentials.");
+        loginPwEl?.focus();
       } catch (err) {
         showFormError(signupError, err.message || "Unable to create account. Please try again.");
       } finally {

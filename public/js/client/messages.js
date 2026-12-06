@@ -178,10 +178,19 @@
     `;
   }
 
+  const shellEl = document.querySelector(".cp-messages-shell");
+  const mobileBackBtn = document.getElementById("cm-mobile-back");
+  if (mobileBackBtn && shellEl) {
+    mobileBackBtn.addEventListener("click", () => {
+      shellEl.classList.remove("is-chat-open");
+    });
+  }
+
   async function selectConversation(convId) {
     activeConvId = convId;
     const conv = conversations.find((c) => Number(c.conversation_id) === Number(convId));
     if (!conv) return;
+    if (shellEl) shellEl.classList.add("is-chat-open");
 
     conv.unread_count = 0;
     renderThreads();

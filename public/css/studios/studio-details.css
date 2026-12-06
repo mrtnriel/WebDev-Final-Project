@@ -23,7 +23,46 @@ body.studio-details-page {
   padding-inline: var(--container-pad);
   display: flex;
   flex-direction: column;
-  gap: clamp(32px, 3vw, 48px);
+  gap: clamp(24px, 2.5vw, 36px);
+}
+
+.sd-back-bar {
+  display: flex;
+  align-items: center;
+}
+
+.sd-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--border-strong);
+  color: var(--maroon-deep);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 160ms var(--ease-out-expo);
+}
+
+.sd-back-btn:hover {
+  background-color: var(--maroon-deep);
+  border-color: var(--maroon-deep);
+  color: var(--cream);
+  transform: translateX(-2px);
+}
+
+.sd-fav-btn {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+
+.sd-fav-btn .flicksy-heart-icon {
+  width: 20px;
+  height: 20px;
 }
 
 /* ==========================================================================

@@ -74,7 +74,9 @@
     basePrice = Number(booking.packagePrice || 0);
     addonsTotal = addonItems.reduce((sum, item) => sum + Number(item.price || 0), 0);
     const travelFee = Number(booking.travelFee || 0);
-    grandTotal = Number(booking.total || basePrice + travelFee + addonsTotal);
+    const computedBase = Math.round((basePrice + travelFee + addonsTotal) * 100) / 100;
+    grandTotal = Number(booking.total || computedBase);
+    const extraHoursFee = Math.max(0, Math.round((grandTotal - computedBase) * 100) / 100);
     downpaymentAmount = Math.round(grandTotal * 0.3 * 100) / 100;
     remainingBalance = Math.round((grandTotal - downpaymentAmount) * 100) / 100;
 
@@ -123,6 +125,12 @@
 
     setText("co-pay-base", formatPeso(basePrice));
     setText("co-pay-addons-total", formatPeso(addonsTotal));
+    const extraHoursRowEl = document.getElementById("co-extra-hours-row");
+    const extraHoursValEl = document.getElementById("co-pay-extra-hours");
+    if (extraHoursRowEl && extraHoursValEl) {
+      extraHoursRowEl.hidden = extraHoursFee <= 0;
+      extraHoursValEl.textContent = formatPeso(extraHoursFee);
+    }
 
     const paySubaddonsEl = document.getElementById("co-pay-subaddons");
     if (paySubaddonsEl) {
@@ -154,6 +162,7 @@
   function syncCheckoutStateUI() {
     const statusBanner = document.getElementById("co-status-banner");
     const methodBlock = document.getElementById("co-method-block");
+    const planList = document.getElementById("co-plan-list");
     const btn = document.getElementById("co-place-order-btn");
     const status = booking.bookingStatus;
 
@@ -161,33 +170,38 @@
 
     if (booking.bookingId && status === "pending") {
       statusBanner.hidden = false;
-      statusBanner.innerHTML = `<strong>Zero Upfront Charge (₱0.00 Today):</strong> Reservation <strong>#${escapeHtml(booking.bookingId)}</strong> is awaiting studio acceptance. No payment details are needed yet — once the studio accepts, return here to pay the 30% downpayment (${formatPeso(downpaymentAmount)}).`;
+      statusBanner.innerHTML = `<strong>Pending Studio Approval (₱0.00 Collected):</strong> Reservation <strong>#${escapeHtml(booking.bookingId)}</strong> is awaiting studio approval. No payment is collected yet — once the studio approves, return here or to <strong>My Bookings</strong> to pay the 30% downpayment (${formatPeso(downpaymentAmount)}).`;
       if (methodBlock) methodBlock.hidden = true;
-      btn.disabled = false;
-      btn.textContent = "Confirm Reservation Request (₱0.00 Today)";
+      if (planList) planList.hidden = true;
+      btn.disabled = true;
+      btn.textContent = "Awaiting Studio Approval (Payment Locked)";
     } else if (booking.bookingId && status === "approved") {
       statusBanner.hidden = false;
-      statusBanner.innerHTML = `<strong>Studio Accepted!</strong> Complete your <strong>30% downpayment (${formatPeso(downpaymentAmount)})</strong> below to lock in your booking.`;
+      statusBanner.innerHTML = `<strong>Approved – Payment Required:</strong> Complete your <strong>30% downpayment (${formatPeso(downpaymentAmount)})</strong> below to confirm your booking.`;
       if (methodBlock) methodBlock.hidden = false;
+      if (planList) planList.hidden = false;
       btn.disabled = false;
       btn.textContent = `Pay 30% Downpayment (${formatPeso(downpaymentAmount)})`;
     } else if (booking.bookingId && ["confirmed", "dispatched", "on_site", "completed"].includes(status)) {
       statusBanner.hidden = false;
-      statusBanner.innerHTML = `<strong>Payment Confirmed:</strong> Booking <strong>#${escapeHtml(booking.bookingId)}</strong> is currently <strong>${escapeHtml(status.replace("_", " "))}</strong>.`;
+      statusBanner.innerHTML = `<strong>Confirmed / Paid:</strong> Booking <strong>#${escapeHtml(booking.bookingId)}</strong> is currently <strong>${escapeHtml(status.replace("_", " "))}</strong>.`;
       if (methodBlock) methodBlock.hidden = true;
+      if (planList) planList.hidden = true;
       btn.disabled = true;
       btn.textContent = "Downpayment Completed";
     } else if (booking.bookingId && ["cancelled", "rejected"].includes(status)) {
       statusBanner.hidden = false;
-      statusBanner.innerHTML = `<strong>Booking ${escapeHtml(status)}:</strong> This reservation is no longer payable.`;
+      statusBanner.innerHTML = `<strong>Booking ${escapeHtml(status)}:</strong> This reservation is closed and no payment will be collected.`;
       if (methodBlock) methodBlock.hidden = true;
+      if (planList) planList.hidden = true;
       btn.disabled = true;
       btn.textContent = "Booking Closed";
     } else {
       statusBanner.hidden = true;
-      if (methodBlock) methodBlock.hidden = false;
-      btn.disabled = false;
-      btn.textContent = "Place Order";
+      if (methodBlock) methodBlock.hidden = true;
+      if (planList) planList.hidden = true;
+      btn.disabled = true;
+      btn.textContent = "No Approved Booking Selected";
     }
   }
 

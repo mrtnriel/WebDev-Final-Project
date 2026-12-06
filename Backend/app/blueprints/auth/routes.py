@@ -71,14 +71,11 @@ def register():
                 """, (new_user['user_id'], studio_name))
                 studio = cur.fetchone()
 
-        # Generate JWT Token
-        token = generate_token(new_user)
         safe_user = _sanitize_user(new_user, studio)
 
         return success_response({
-            "user": safe_user,
-            "token": token
-        }, "Registration successful.", 201)
+            "user": safe_user
+        }, "Registration successful. Please log in with your credentials.", 201)
 
     except Exception as e:
         return error_response(f"Database error during registration: {str(e)}", 500)

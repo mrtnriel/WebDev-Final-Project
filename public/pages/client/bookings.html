@@ -29,17 +29,25 @@
       </section>
 
       <section class="cp-bookings-grid" aria-label="Your bookings">
-        <!-- Left Column: Active / Upcoming Bookings -->
-        <div class="cp-bookings-list" id="cp-active-bookings" aria-live="polite">
-          <div class="flicksy-loading-state" role="status">
-            <div class="flicksy-loading-spinner" aria-hidden="true"></div>
-            <p>Loading your bookings...</p>
+        <!-- Left Column: Ongoing Bookings -->
+        <div class="cp-bookings-col">
+          <div class="cp-bookings-section-head">
+            <h2 class="cp-bookings-section-title">Ongoing Bookings</h2>
+          </div>
+          <div class="cp-bookings-list" id="cp-active-bookings" aria-live="polite">
+            <div class="flicksy-loading-state" role="status">
+              <div class="flicksy-loading-spinner" aria-hidden="true"></div>
+              <p>Loading your bookings...</p>
+            </div>
           </div>
         </div>
 
-        <!-- Right Column: Review Needed + Plan New Booking -->
-        <aside class="cp-bookings-aside" aria-label="Completed events and quick actions">
-          <div id="cp-review-cards"></div>
+        <!-- Right Column: Past Bookings + Plan New Booking -->
+        <aside class="cp-bookings-aside" aria-label="Past bookings and quick actions">
+          <div class="cp-bookings-section-head">
+            <h2 class="cp-bookings-section-title">Past Bookings</h2>
+          </div>
+          <div class="cp-past-bookings-scroll" id="cp-review-cards"></div>
           <a href="../packages/packages.html" class="cp-plan-new-btn">
             + Plan A New Booth Booking
           </a>
