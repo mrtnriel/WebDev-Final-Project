@@ -1,15 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "outputDirectory": "Frontend",
+  "buildCommand": "mkdir -p public && cp -r Frontend/. public/",
   "functions": {
     "api/index.py": {
-      "excludeFiles": "{Frontend/**,Documentation/**,Database/**,Postman/**,*.md}"
+      "excludeFiles": "{Frontend/**,public/**,Documentation/**,Database/**,Postman/**,*.md}"
     }
-  },
-  "rewrites": [
-    {
-      "source": "/api/(.*)",
-      "destination": "/api/index.py"
-    }
-  ]
+  }
 }
