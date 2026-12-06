@@ -504,18 +504,8 @@ body.packages-page {
   transform: translateY(-1px);
 }
 
-.pkg-configure-btn:hover .pkg-arrow-icon {
-  transform: translateX(3px);
-}
-
 .pkg-configure-btn:active {
   transform: scale(0.97);
-}
-
-.pkg-arrow-icon {
-  width: 15px;
-  height: 15px;
-  transition: transform 180ms var(--ease-out-expo);
 }
 
 /* ==========================================================================

@@ -189,10 +189,7 @@
 
             <div class="cp-saved-pkg-card__footer">
               <a href="../packages/package-details.html?id=${pkg.package_id}" class="cp-saved-pkg-card__cta">
-                <span>Configure &amp; Book</span>
-                <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-                  <path d="M3.75 9H14.25M14.25 9L9.75 4.5M14.25 9L9.75 13.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
+                <span>View More</span>
               </a>
             </div>
           </article>`;
