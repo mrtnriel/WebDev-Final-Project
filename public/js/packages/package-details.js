@@ -106,6 +106,7 @@
   function parseInclusions(raw) {
     if (!raw) return [];
     return String(raw)
+      .replace(/\\n/g, "\n")
       .split(/\r?\n/)
       .map((line) => line.replace(/^[•\-*]\s*/, "").trim())
       .filter(Boolean);
@@ -174,27 +175,6 @@
         setSlide(0);
       }
 
-      // Render compatible add-ons (informational only; selectable on Booking page)
-      const servicesList = document.getElementById("pd-services-list");
-      if (servicesList) {
-        const addons = Array.isArray(pkg.compatible_addons) ? pkg.compatible_addons : [];
-        if (addons.length === 0) {
-          servicesList.innerHTML = `<p style="color:#4a4e52;">No optional add-ons listed for this package.</p>`;
-        } else {
-          servicesList.innerHTML = addons
-            .map(
-              (addon) => `
-              <div class="pd-service-option pd-service-option--readonly">
-                <div class="pd-service-left">
-                  <p class="pd-service-name">${escapeHtml(addon.name)}</p>
-                </div>
-                <span class="pd-service-price">+${formatPeso(addon.price)}</span>
-              </div>`
-            )
-            .join("");
-        }
-      }
-
       // Update rating score & render verified reviews from DB
       const ratingScoreEl = document.getElementById("pd-rating-score");
       const ratingCountEl = document.getElementById("pd-rating-count");
@@ -255,7 +235,7 @@
       // Render "You may also like" with sibling packages (or other marketplace packages)
       if (relatedGridEl) {
         let others = (studio?.packages || []).filter((p) => Number(p.package_id) !== Number(pkg.package_id));
-        if (others.length < 3) {
+        if (others.length < 4) {
           try {
             const allRes = await api.get("/marketplace/packages");
             const extra = (allRes.data || [])
@@ -270,12 +250,12 @@
                 price: p.price,
                 image_url: p.image_url,
               }));
-            others = [...others, ...extra].slice(0, 3);
+            others = [...others, ...extra].slice(0, 4);
           } catch {
             // Keep sibling packages
           }
         } else {
-          others = others.slice(0, 3);
+          others = others.slice(0, 4);
         }
 
         relatedGridEl.innerHTML = others

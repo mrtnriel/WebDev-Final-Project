@@ -110,29 +110,40 @@
                   <option value="under-19000">Under ₱19,000</option>
                   <option value="19000-20000">₱19,000 – ₱20,000</option>
                   <option value="above-20000">Above ₱20,000</option>
+                  <option value="custom">Custom Range</option>
                 </select>
                 <svg class="pkg-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                   <path d="M4 6l4 4 4-4" stroke="#1e1c1a" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               </div>
-            </div>
-
-            <!-- CUSTOM MAX BUDGET -->
-            <div class="pkg-field">
-              <label class="pkg-field-label" for="filter-budget">MAX BUDGET (₱)</label>
-              <div class="pkg-control-wrap">
-                <input
-                  type="number"
-                  id="filter-budget"
-                  name="budget"
-                  class="pkg-control pkg-control--input"
-                  placeholder="e.g. 20000"
-                  min="0"
-                  step="500"
-                  inputmode="numeric"
-                />
+              <div class="pkg-custom-price-wrap" id="pkg-custom-price-wrap" hidden>
+                <div class="pkg-custom-price-row">
+                  <input
+                    type="number"
+                    id="filter-price-min"
+                    name="priceMin"
+                    class="pkg-control pkg-control--input pkg-control--compact"
+                    placeholder="Min ₱"
+                    min="0"
+                    step="500"
+                    inputmode="numeric"
+                    aria-label="Minimum price"
+                  />
+                  <span class="pkg-custom-price-sep" aria-hidden="true">–</span>
+                  <input
+                    type="number"
+                    id="filter-price-max"
+                    name="priceMax"
+                    class="pkg-control pkg-control--input pkg-control--compact"
+                    placeholder="Max ₱"
+                    min="0"
+                    step="500"
+                    inputmode="numeric"
+                    aria-label="Maximum price"
+                  />
+                </div>
+                <p class="pkg-field-error" id="filter-price-error" role="alert" hidden></p>
               </div>
-              <p class="pkg-field-error" id="filter-budget-error" role="alert" hidden></p>
             </div>
 
             <!-- Actions -->
@@ -145,13 +156,6 @@
 
         <!-- Right Grid: Package Cards (Populated dynamically from /api/v1/marketplace/packages) -->
         <div class="pkg-grid-column">
-          <div class="pkg-status-bar">
-            <span class="pkg-results-count" id="pkg-results-count">Loading packages...</span>
-            <span class="pkg-loading-pill" id="pkg-loading-bar" hidden>
-              <span class="pkg-loading-dot" aria-hidden="true"></span>
-              Updating results...
-            </span>
-          </div>
           <div class="pkg-grid" id="packages-grid" aria-busy="true">
             <div class="flicksy-loading-state" role="status" aria-live="polite">
               <div class="flicksy-loading-spinner" aria-hidden="true"></div>
