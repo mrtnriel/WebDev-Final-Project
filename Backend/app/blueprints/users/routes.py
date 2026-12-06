@@ -274,3 +274,102 @@ def remove_favorite(studio_id):
         return success_response({"studio_id": studio_id, "saved": False}, "Studio removed from favorites.")
     except Exception as e:
         return error_response(f"Database error: {str(e)}", 500)
+
+
+# ------------------------------------------------------------
+# 6. Saved Packages (Package Favorites)
+# ------------------------------------------------------------
+_saved_packages_table_ready = False
+
+
+def _ensure_saved_packages_table(cur):
+    global _saved_packages_table_ready
+    if _saved_packages_table_ready:
+        return
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS saved_packages (
+            user_id    BIGINT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+            package_id BIGINT NOT NULL REFERENCES packages(package_id) ON DELETE CASCADE,
+            created_at TIMESTAMP DEFAULT NOW(),
+            PRIMARY KEY (user_id, package_id)
+        );
+    """)
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_saved_packages_user ON saved_packages(user_id);")
+    _saved_packages_table_ready = True
+
+
+@users_bp.route('/favorites/packages', methods=['GET'])
+@token_required
+def list_favorite_packages():
+    user_id = request.current_user['user_id']
+    try:
+        with get_db_cursor(commit=True) as cur:
+            _ensure_saved_packages_table(cur)
+            cur.execute("""
+                SELECT
+                    sp.package_id,
+                    p.studio_id,
+                    p.name AS package_name,
+                    p.price,
+                    p.image_url,
+                    s.studio_name,
+                    sp.created_at
+                FROM saved_packages sp
+                JOIN packages p ON sp.package_id = p.package_id
+                JOIN studios s ON p.studio_id = s.studio_id
+                WHERE sp.user_id = %s AND p.is_active = TRUE AND s.status = 'active'
+                ORDER BY sp.created_at DESC;
+            """, (user_id,))
+            rows = []
+            for r in cur.fetchall():
+                d = dict(r)
+                if d.get('price') is not None:
+                    d['price'] = float(d['price'])
+                if d.get('created_at') and hasattr(d['created_at'], 'isoformat'):
+                    d['created_at'] = d['created_at'].isoformat()
+                rows.append(d)
+        return success_response(rows, "Saved packages retrieved successfully.")
+    except Exception as e:
+        return error_response(f"Database error: {str(e)}", 500)
+
+
+@users_bp.route('/favorites/packages/<int:package_id>', methods=['POST'])
+@token_required
+def add_favorite_package(package_id):
+    user_id = request.current_user['user_id']
+    try:
+        with get_db_cursor(commit=True) as cur:
+            _ensure_saved_packages_table(cur)
+            cur.execute("""
+                SELECT p.package_id
+                FROM packages p
+                JOIN studios s ON p.studio_id = s.studio_id
+                WHERE p.package_id = %s AND p.is_active = TRUE AND s.status = 'active';
+            """, (package_id,))
+            if not cur.fetchone():
+                return error_response("Package not found or inactive.", 404)
+
+            cur.execute("""
+                INSERT INTO saved_packages (user_id, package_id)
+                VALUES (%s, %s)
+                ON CONFLICT (user_id, package_id) DO NOTHING;
+            """, (user_id, package_id))
+        return success_response({"package_id": package_id, "saved": True}, "Package saved to favorites.", 201)
+    except Exception as e:
+        return error_response(f"Database error: {str(e)}", 500)
+
+
+@users_bp.route('/favorites/packages/<int:package_id>', methods=['DELETE'])
+@token_required
+def remove_favorite_package(package_id):
+    user_id = request.current_user['user_id']
+    try:
+        with get_db_cursor(commit=True) as cur:
+            _ensure_saved_packages_table(cur)
+            cur.execute(
+                "DELETE FROM saved_packages WHERE user_id = %s AND package_id = %s;",
+                (user_id, package_id),
+            )
+        return success_response({"package_id": package_id, "saved": False}, "Package removed from favorites.")
+    except Exception as e:
+        return error_response(f"Database error: {str(e)}", 500)

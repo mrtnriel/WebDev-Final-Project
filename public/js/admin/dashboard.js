@@ -173,7 +173,12 @@
 
   async function loadKycQueue(status = activeKycStatus) {
     activeKycStatus = status;
-    if (kycListEl) kycListEl.innerHTML = `<p class="ad-empty">Loading ${escapeHtml(status)} submissions...</p>`;
+    if (kycListEl) {
+      kycListEl.setAttribute("aria-busy", "true");
+      kycListEl.innerHTML = window.FlicksySkeleton
+        ? window.FlicksySkeleton.rows(2, { label: `Loading ${status} submissions...` })
+        : `<p class="ad-empty">Loading ${escapeHtml(status)} submissions...</p>`;
+    }
 
     try {
       const res = await api.get(`/admin/verifications?status=${encodeURIComponent(status)}`);
@@ -345,7 +350,12 @@
 
   async function loadReports(status = activeReportStatus) {
     activeReportStatus = status;
-    if (reportsListEl) reportsListEl.innerHTML = `<p class="ad-empty">Loading ${escapeHtml(status)} reports...</p>`;
+    if (reportsListEl) {
+      reportsListEl.setAttribute("aria-busy", "true");
+      reportsListEl.innerHTML = window.FlicksySkeleton
+        ? window.FlicksySkeleton.rows(2, { label: `Loading ${status} reports...` })
+        : `<p class="ad-empty">Loading ${escapeHtml(status)} reports...</p>`;
+    }
 
     try {
       const res = await api.get(`/admin/moderation-reports?status=${encodeURIComponent(status)}`);

@@ -205,7 +205,9 @@
     if (attachBtn) attachBtn.disabled = false;
     if (sendBtn) sendBtn.disabled = false;
 
-    historyEl.innerHTML = `<div class="flicksy-loading-state" style="margin:auto;border:none;background:transparent;"><div class="flicksy-loading-spinner"></div><p>Loading messages...</p></div>`;
+    historyEl.innerHTML = window.FlicksySkeleton
+      ? window.FlicksySkeleton.chat("Loading messages...")
+      : `<div class="flicksy-skeleton--chat" aria-hidden="true"><div class="flicksy-skeleton flicksy-skeleton--bubble" style="width:58%;"></div><div class="flicksy-skeleton flicksy-skeleton--bubble flicksy-skeleton--bubble-out" style="width:48%;"></div></div>`;
 
     try {
       const res = await api.get(`/conversations/${convId}/messages`);

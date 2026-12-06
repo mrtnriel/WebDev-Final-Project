@@ -84,7 +84,9 @@
     openModal({
       eyebrow: "SETTLEMENT RECEIPT",
       title: `Booking #${bookingId}`,
-      html: `<div class="flicksy-loading-state" style="padding:20px;border:none;background:transparent;"><div class="flicksy-loading-spinner"></div><p>Loading receipt...</p></div>`,
+      html: window.FlicksySkeleton
+        ? window.FlicksySkeleton.rows(2, { withAction: false, label: "Loading receipt..." })
+        : `<div class="flicksy-skeleton--stack" aria-hidden="true"><div class="flicksy-skeleton--row-card"><div class="flicksy-skeleton--row-body"><div class="flicksy-skeleton flicksy-skeleton--title"></div><div class="flicksy-skeleton flicksy-skeleton--text" style="width:80%;"></div></div></div></div>`,
     });
 
     try {

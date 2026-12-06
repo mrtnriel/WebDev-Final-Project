@@ -203,10 +203,20 @@
                   <select id="bk-template" name="template" class="bk-input" hidden>
                     <option value="">Studio default / decide later</option>
                   </select>
-                  <div class="bk-template-grid" id="bk-template-grid" role="radiogroup" aria-label="Choose a photostrip template">
-                    <p class="bk-addon-empty" style="font-size: 13px; color: #7a6a66; margin: 4px 0;">
-                      Loading studio templates...
-                    </p>
+                  <div class="bk-template-grid" id="bk-template-grid" role="radiogroup" aria-label="Choose a photostrip template" aria-busy="true">
+                    <span class="flicksy-skeleton-sr" role="status">Loading studio templates...</span>
+                    <div class="flicksy-skeleton--card flicksy-skeleton--card-compact" aria-hidden="true">
+                      <div class="flicksy-skeleton flicksy-skeleton--media-sm"></div>
+                      <div class="flicksy-skeleton flicksy-skeleton--text" style="width:70%;"></div>
+                    </div>
+                    <div class="flicksy-skeleton--card flicksy-skeleton--card-compact" aria-hidden="true">
+                      <div class="flicksy-skeleton flicksy-skeleton--media-sm"></div>
+                      <div class="flicksy-skeleton flicksy-skeleton--text" style="width:65%;"></div>
+                    </div>
+                    <div class="flicksy-skeleton--card flicksy-skeleton--card-compact" aria-hidden="true">
+                      <div class="flicksy-skeleton flicksy-skeleton--media-sm"></div>
+                      <div class="flicksy-skeleton flicksy-skeleton--text" style="width:75%;"></div>
+                    </div>
                   </div>
                 </div>
 
@@ -230,10 +240,24 @@
                 <!-- Optional Add-Ons (Bottom) -->
                 <div class="bk-addons-block">
                   <h3 class="bk-subhead">Optional Add-Ons</h3>
-                  <div class="bk-addon-list" id="bk-addon-list">
-                    <p class="bk-addon-empty" style="font-size: 13px; color: #7a6a66; margin: 6px 0;">
-                      Loading available add-ons...
-                    </p>
+                  <div class="bk-addon-list" id="bk-addon-list" aria-busy="true">
+                    <span class="flicksy-skeleton-sr" role="status">Loading available add-ons...</span>
+                    <div class="flicksy-skeleton--stack">
+                      <div class="flicksy-skeleton--row-card" aria-hidden="true">
+                        <div class="flicksy-skeleton--row-body">
+                          <div class="flicksy-skeleton flicksy-skeleton--text" style="width:45%;"></div>
+                          <div class="flicksy-skeleton flicksy-skeleton--text" style="width:70%;"></div>
+                        </div>
+                        <div class="flicksy-skeleton flicksy-skeleton--pill"></div>
+                      </div>
+                      <div class="flicksy-skeleton--row-card" aria-hidden="true">
+                        <div class="flicksy-skeleton--row-body">
+                          <div class="flicksy-skeleton flicksy-skeleton--text" style="width:38%;"></div>
+                          <div class="flicksy-skeleton flicksy-skeleton--text" style="width:62%;"></div>
+                        </div>
+                        <div class="flicksy-skeleton flicksy-skeleton--pill"></div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -345,14 +369,14 @@
                     <img src="../../assets/e31f4.png" alt="PB&amp;J OG MAX photobooth" id="bk-pkg-img" />
                   </div>
                   <div class="bk-pkg-meta">
-                    <span class="bk-pkg-badge" id="bk-pkg-badge">Loading...</span>
-                    <p class="bk-pkg-name" id="bk-pkg-name">Loading package...</p>
-                    <p class="bk-pkg-studio" id="bk-pkg-studio">Loading studio...</p>
+                    <span class="bk-pkg-badge" id="bk-pkg-badge"><span class="flicksy-skeleton flicksy-skeleton--text" style="width:84px;" aria-hidden="true"></span></span>
+                    <p class="bk-pkg-name" id="bk-pkg-name"><span class="flicksy-skeleton flicksy-skeleton--title" style="width:180px;" aria-hidden="true"></span></p>
+                    <p class="bk-pkg-studio" id="bk-pkg-studio"><span class="flicksy-skeleton flicksy-skeleton--text" style="width:130px;" aria-hidden="true"></span></p>
                   </div>
                 </div>
                 <div class="bk-pkg-banner-price">
                   <span class="bk-pkg-banner-label">Base Package</span>
-                  <p class="bk-pkg-price" id="bk-pkg-price">Loading...</p>
+                  <p class="bk-pkg-price" id="bk-pkg-price"><span class="flicksy-skeleton flicksy-skeleton--text" style="width:100px;" aria-hidden="true"></span></p>
                 </div>
               </div>
 

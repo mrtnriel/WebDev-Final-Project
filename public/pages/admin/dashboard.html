@@ -160,8 +160,26 @@
             <button type="button" class="ad-pill-tab" data-kyc-status="rejected">Rejected</button>
           </div>
         </div>
-        <div class="ad-card-list" id="ad-kyc-list">
-          <p class="ad-empty">Loading KYC submissions...</p>
+        <div class="ad-card-list" id="ad-kyc-list" aria-busy="true">
+          <span class="flicksy-skeleton-sr" role="status">Loading KYC submissions...</span>
+          <div class="flicksy-skeleton--stack">
+            <div class="flicksy-skeleton--row-card" aria-hidden="true">
+              <div class="flicksy-skeleton--row-body">
+                <div class="flicksy-skeleton flicksy-skeleton--text" style="width:30%;"></div>
+                <div class="flicksy-skeleton flicksy-skeleton--title" style="width:55%;"></div>
+                <div class="flicksy-skeleton flicksy-skeleton--text" style="width:82%;"></div>
+              </div>
+              <div class="flicksy-skeleton flicksy-skeleton--pill"></div>
+            </div>
+            <div class="flicksy-skeleton--row-card" aria-hidden="true">
+              <div class="flicksy-skeleton--row-body">
+                <div class="flicksy-skeleton flicksy-skeleton--text" style="width:28%;"></div>
+                <div class="flicksy-skeleton flicksy-skeleton--title" style="width:60%;"></div>
+                <div class="flicksy-skeleton flicksy-skeleton--text" style="width:76%;"></div>
+              </div>
+              <div class="flicksy-skeleton flicksy-skeleton--pill"></div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -196,8 +214,28 @@
                 <th>Actions</th>
               </tr>
             </thead>
-            <tbody id="ad-users-tbody">
-              <tr><td colspan="5" class="ad-empty">Loading users...</td></tr>
+            <tbody id="ad-users-tbody" aria-busy="true">
+              <tr aria-hidden="true">
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+              </tr>
+              <tr aria-hidden="true">
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+              </tr>
+              <tr aria-hidden="true">
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -213,8 +251,26 @@
             <button type="button" class="ad-pill-tab" data-report-status="dismissed">Dismissed</button>
           </div>
         </div>
-        <div class="ad-card-list" id="ad-reports-list">
-          <p class="ad-empty">Loading moderation reports...</p>
+        <div class="ad-card-list" id="ad-reports-list" aria-busy="true">
+          <span class="flicksy-skeleton-sr" role="status">Loading moderation reports...</span>
+          <div class="flicksy-skeleton--stack">
+            <div class="flicksy-skeleton--row-card" aria-hidden="true">
+              <div class="flicksy-skeleton--row-body">
+                <div class="flicksy-skeleton flicksy-skeleton--text" style="width:32%;"></div>
+                <div class="flicksy-skeleton flicksy-skeleton--title" style="width:58%;"></div>
+                <div class="flicksy-skeleton flicksy-skeleton--text" style="width:80%;"></div>
+              </div>
+              <div class="flicksy-skeleton flicksy-skeleton--pill"></div>
+            </div>
+            <div class="flicksy-skeleton--row-card" aria-hidden="true">
+              <div class="flicksy-skeleton--row-body">
+                <div class="flicksy-skeleton flicksy-skeleton--text" style="width:26%;"></div>
+                <div class="flicksy-skeleton flicksy-skeleton--title" style="width:52%;"></div>
+                <div class="flicksy-skeleton flicksy-skeleton--text" style="width:74%;"></div>
+              </div>
+              <div class="flicksy-skeleton flicksy-skeleton--pill"></div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -237,8 +293,25 @@
                 <th>Actions</th>
               </tr>
             </thead>
-            <tbody id="ad-cats-tbody">
-              <tr><td colspan="4" class="ad-empty">Loading categories...</td></tr>
+            <tbody id="ad-cats-tbody" aria-busy="true">
+              <tr aria-hidden="true">
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+              </tr>
+              <tr aria-hidden="true">
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+              </tr>
+              <tr aria-hidden="true">
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+              </tr>
             </tbody>
           </table>
         </div>

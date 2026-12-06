@@ -66,9 +66,14 @@
 
   async function init() {
     if (!api) return;
+    if (gridEl && window.FlicksySkeleton) {
+      gridEl.setAttribute("aria-busy", "true");
+      gridEl.innerHTML = window.FlicksySkeleton.cards(6, { label: "Loading photostrip templates..." });
+    }
     try {
       const res = await api.get("/marketplace/templates");
       allTemplates = Array.isArray(res.data) ? res.data : [];
+      if (gridEl) gridEl.setAttribute("aria-busy", "false");
 
       if (studioFilter) {
         const seen = new Map();

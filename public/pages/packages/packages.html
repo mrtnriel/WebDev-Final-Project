@@ -157,9 +157,27 @@
         <!-- Right Grid: Package Cards (Populated dynamically from /api/v1/marketplace/packages) -->
         <div class="pkg-grid-column">
           <div class="pkg-grid" id="packages-grid" aria-busy="true">
-            <div class="flicksy-loading-state" role="status" aria-live="polite">
-              <div class="flicksy-loading-spinner" aria-hidden="true"></div>
-              <p>Loading photobooth packages...</p>
+            <span class="flicksy-skeleton-sr" role="status">Loading photobooth packages...</span>
+            <div class="flicksy-skeleton--card" aria-hidden="true">
+              <div class="flicksy-skeleton flicksy-skeleton--text" style="width:45%;"></div>
+              <div class="flicksy-skeleton flicksy-skeleton--media"></div>
+              <div class="flicksy-skeleton flicksy-skeleton--title"></div>
+              <div class="flicksy-skeleton flicksy-skeleton--text" style="width:40%;"></div>
+              <div class="flicksy-skeleton flicksy-skeleton--text" style="width:85%;"></div>
+            </div>
+            <div class="flicksy-skeleton--card" aria-hidden="true">
+              <div class="flicksy-skeleton flicksy-skeleton--text" style="width:45%;"></div>
+              <div class="flicksy-skeleton flicksy-skeleton--media"></div>
+              <div class="flicksy-skeleton flicksy-skeleton--title"></div>
+              <div class="flicksy-skeleton flicksy-skeleton--text" style="width:40%;"></div>
+              <div class="flicksy-skeleton flicksy-skeleton--text" style="width:85%;"></div>
+            </div>
+            <div class="flicksy-skeleton--card" aria-hidden="true">
+              <div class="flicksy-skeleton flicksy-skeleton--text" style="width:45%;"></div>
+              <div class="flicksy-skeleton flicksy-skeleton--media"></div>
+              <div class="flicksy-skeleton flicksy-skeleton--title"></div>
+              <div class="flicksy-skeleton flicksy-skeleton--text" style="width:40%;"></div>
+              <div class="flicksy-skeleton flicksy-skeleton--text" style="width:85%;"></div>
             </div>
           </div>
 

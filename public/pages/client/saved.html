@@ -6,7 +6,7 @@
   <link rel="icon" type="image/png" href="../../assets/favicon.png" />
   <link rel="apple-touch-icon" href="../../assets/favicon.png" />
   <title>Favorites — Flicksy Photobooth Rentals</title>
-  <meta name="description" content="Your favorite photobooth studios for your next celebration on Flicksy." />
+  <meta name="description" content="Your favorite photobooth packages and studios for your next celebration on Flicksy." />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -28,10 +28,57 @@
         <p class="cp-subtitle" id="cs-subtitle">Your shortlist for the next big celebration</p>
       </section>
 
-      <section id="cs-grid" class="cp-saved-grid" aria-live="polite">
-        <div class="flicksy-loading-state" style="grid-column:1/-1;" role="status">
-          <div class="flicksy-loading-spinner" aria-hidden="true"></div>
-          <p>Loading your favorites...</p>
+      <section class="cp-bookings-tabs-section" aria-label="Your favorites">
+        <div class="cp-bookings-tabs cp-favorites-tabs" id="cs-tabs" role="tablist" aria-label="Favorites category tabs">
+          <button
+            type="button"
+            class="cp-bookings-tab is-active"
+            role="tab"
+            id="tab-packages"
+            data-tab="packages"
+            aria-selected="true"
+            aria-controls="cs-grid"
+          >
+            <span class="cp-bookings-tab__label">Packages</span>
+            <span class="cp-bookings-tab__count" data-tab-count="packages" hidden>0</span>
+          </button>
+          <button
+            type="button"
+            class="cp-bookings-tab"
+            role="tab"
+            id="tab-studios"
+            data-tab="studios"
+            aria-selected="false"
+            aria-controls="cs-grid"
+          >
+            <span class="cp-bookings-tab__label">Studios</span>
+            <span class="cp-bookings-tab__count" data-tab-count="studios" hidden>0</span>
+          </button>
+        </div>
+
+        <div id="cs-grid" class="cp-saved-grid" role="tabpanel" aria-labelledby="tab-packages" aria-live="polite" aria-busy="true">
+          <span class="flicksy-skeleton-sr" role="status">Loading your favorites...</span>
+          <div class="flicksy-skeleton--card" aria-hidden="true">
+            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:45%;"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--media"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--title"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:40%;"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:85%;"></div>
+          </div>
+          <div class="flicksy-skeleton--card" aria-hidden="true">
+            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:45%;"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--media"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--title"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:40%;"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:85%;"></div>
+          </div>
+          <div class="flicksy-skeleton--card" aria-hidden="true">
+            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:45%;"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--media"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--title"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:40%;"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:85%;"></div>
+          </div>
         </div>
       </section>
     </div>

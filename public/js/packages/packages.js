@@ -149,9 +149,11 @@
   function renderLoadingSkeletons() {
     if (!gridEl) return;
     gridEl.setAttribute("aria-busy", "true");
-    gridEl.innerHTML = Array.from({ length: 6 })
-      .map(
-        () => `
+    gridEl.innerHTML = window.FlicksySkeleton
+      ? window.FlicksySkeleton.cards(6, { label: "Loading photobooth packages..." })
+      : Array.from({ length: 6 })
+          .map(
+            () => `
         <div class="flicksy-skeleton--card" aria-hidden="true">
           <div class="flicksy-skeleton flicksy-skeleton--text" style="width:45%;"></div>
           <div class="flicksy-skeleton flicksy-skeleton--media"></div>
@@ -159,8 +161,8 @@
           <div class="flicksy-skeleton flicksy-skeleton--text" style="width:40%;"></div>
           <div class="flicksy-skeleton flicksy-skeleton--text" style="width:85%;"></div>
         </div>`
-      )
-      .join("");
+          )
+          .join("");
   }
 
   function renderErrorState(message) {

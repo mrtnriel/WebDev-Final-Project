@@ -2030,13 +2030,34 @@ button {
 
 .flicksy-skeleton--text {
   height: 1em;
-  min-width: 110px;
+  min-width: 90px;
   vertical-align: middle;
 }
 
 .flicksy-skeleton--title {
   height: 1.35em;
   width: 68%;
+}
+
+.flicksy-skeleton--pill {
+  height: 28px;
+  width: 88px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.flicksy-skeleton--circle {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.flicksy-skeleton--thumb {
+  width: 72px;
+  height: 72px;
+  border-radius: 12px;
+  flex-shrink: 0;
 }
 
 .flicksy-skeleton--card {
@@ -2048,12 +2069,109 @@ button {
   background: #f8f2ea;
   border: 1px solid #e6d9c8;
   min-height: 360px;
+  box-sizing: border-box;
+}
+
+.flicksy-skeleton--card-compact {
+  min-height: 220px;
+  padding: 14px;
+  gap: 10px;
+  border-radius: 14px;
+}
+
+.flicksy-skeleton--card-slide {
+  flex: 0 0 300px;
+  min-width: 280px;
+  min-height: 330px;
 }
 
 .flicksy-skeleton--media {
   width: 100%;
   height: 210px;
   border-radius: 12px;
+}
+
+.flicksy-skeleton--media-sm {
+  width: 100%;
+  height: 120px;
+  border-radius: 10px;
+}
+
+.flicksy-skeleton--stack {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.flicksy-skeleton--row-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: #f8f2ea;
+  border: 1px solid #e6d9c8;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.flicksy-skeleton--row-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.flicksy-skeleton--thread {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #f8f2ea;
+  border: 1px solid #e6d9c8;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.flicksy-skeleton--chat {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 14px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.flicksy-skeleton--bubble {
+  height: 44px;
+  border-radius: 16px;
+}
+
+.flicksy-skeleton--bubble-out {
+  align-self: flex-end;
+}
+
+.flicksy-skeleton--table-cell {
+  display: block;
+  height: 14px;
+  width: 78%;
+  min-width: 48px;
+}
+
+.flicksy-skeleton-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .flicksy-loading-state,

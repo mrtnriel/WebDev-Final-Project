@@ -345,7 +345,9 @@
       openAccountQuickModal(
         "MY BOOKINGS",
         "Your Photobooth Reservations",
-        `<div class="flicksy-loading-state" style="padding:24px;border:none;background:transparent;"><div class="flicksy-loading-spinner"></div><p>Loading your bookings...</p></div>`
+        window.FlicksySkeleton
+          ? window.FlicksySkeleton.rows(3, { label: "Loading your bookings..." })
+          : `<div class="flicksy-skeleton--stack" aria-hidden="true"><div class="flicksy-skeleton--row-card"><div class="flicksy-skeleton--row-body"><div class="flicksy-skeleton flicksy-skeleton--title"></div><div class="flicksy-skeleton flicksy-skeleton--text" style="width:80%;"></div></div></div></div>`
       );
       try {
         const res = await api.get("/bookings");
@@ -385,7 +387,9 @@
       openAccountQuickModal(
         "MESSAGES",
         "Studio Conversations",
-        `<div class="flicksy-loading-state" style="padding:24px;border:none;background:transparent;"><div class="flicksy-loading-spinner"></div><p>Loading messages...</p></div>`
+        window.FlicksySkeleton
+          ? window.FlicksySkeleton.threads(3, "Loading messages...")
+          : `<div class="flicksy-skeleton--stack" aria-hidden="true"><div class="flicksy-skeleton--thread"><div class="flicksy-skeleton flicksy-skeleton--circle"></div><div class="flicksy-skeleton--row-body"><div class="flicksy-skeleton flicksy-skeleton--text" style="width:55%;"></div><div class="flicksy-skeleton flicksy-skeleton--text" style="width:85%;"></div></div></div></div>`
       );
       try {
         const res = await api.get("/conversations");
@@ -418,7 +422,9 @@
       openAccountQuickModal(
         "PAYMENTS",
         "Payment History",
-        `<div class="flicksy-loading-state" style="padding:24px;border:none;background:transparent;"><div class="flicksy-loading-spinner"></div><p>Loading payments...</p></div>`
+        window.FlicksySkeleton
+          ? window.FlicksySkeleton.rows(3, { label: "Loading payments..." })
+          : `<div class="flicksy-skeleton--stack" aria-hidden="true"><div class="flicksy-skeleton--row-card"><div class="flicksy-skeleton--row-body"><div class="flicksy-skeleton flicksy-skeleton--title"></div><div class="flicksy-skeleton flicksy-skeleton--text" style="width:80%;"></div></div></div></div>`
       );
       try {
         const res = await api.get("/payments/history");

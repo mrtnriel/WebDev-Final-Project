@@ -109,9 +109,27 @@
       <!-- Studios Card Grid (Populated dynamically from /api/v1/marketplace/studios) -->
       <section class="st-grid-section" aria-label="Photo booth studios directory">
         <div class="st-studios-grid" id="st-studios-grid" aria-busy="true">
-          <div class="flicksy-loading-state" role="status" aria-live="polite">
-            <div class="flicksy-loading-spinner" aria-hidden="true"></div>
-            <p>Loading vetted photo booth studios...</p>
+          <span class="flicksy-skeleton-sr" role="status">Loading vetted photo booth studios...</span>
+          <div class="flicksy-skeleton--card" aria-hidden="true">
+            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:45%;"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--media"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--title"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:40%;"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:85%;"></div>
+          </div>
+          <div class="flicksy-skeleton--card" aria-hidden="true">
+            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:45%;"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--media"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--title"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:40%;"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:85%;"></div>
+          </div>
+          <div class="flicksy-skeleton--card" aria-hidden="true">
+            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:45%;"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--media"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--title"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:40%;"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:85%;"></div>
           </div>
         </div>
 

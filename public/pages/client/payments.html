@@ -51,7 +51,7 @@
       <section class="cp-card" aria-label="Payment history">
         <div class="cp-history-card__head">
           <h2 class="cp-history-card__title">Payment history</h2>
-          <p class="cp-history-card__count" id="pay-history-count">Loading payments...</p>
+          <p class="cp-history-card__count" id="pay-history-count"><span class="flicksy-skeleton flicksy-skeleton--text" style="width:110px;" aria-hidden="true"></span></p>
         </div>
 
         <div class="cp-table-wrap">
@@ -64,9 +64,24 @@
                 <th>RECEIPT</th>
               </tr>
             </thead>
-            <tbody id="pay-history-body">
-              <tr>
-                <td colspan="4" style="color:#6b6b6b;">Loading payment history...</td>
+            <tbody id="pay-history-body" aria-busy="true">
+              <tr aria-hidden="true">
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell" style="width:78%;"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell" style="width:62%;"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell" style="width:52%;"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell" style="width:64%;"></span></td>
+              </tr>
+              <tr aria-hidden="true">
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell" style="width:72%;"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell" style="width:58%;"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell" style="width:48%;"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell" style="width:60%;"></span></td>
+              </tr>
+              <tr aria-hidden="true">
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell" style="width:82%;"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell" style="width:65%;"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell" style="width:54%;"></span></td>
+                <td><span class="flicksy-skeleton flicksy-skeleton--table-cell" style="width:62%;"></span></td>
               </tr>
             </tbody>
           </table>

@@ -88,14 +88,22 @@
     if (e.key === "Escape" && modalBackdrop && !modalBackdrop.hidden) closeModal();
   });
 
-  function setLoading(el, label) {
+  function setLoading(el, label, variant = "rows") {
     if (!el) return;
     el.setAttribute("aria-busy", "true");
-    el.innerHTML = `
-      <div class="flicksy-loading-state" role="status">
-        <div class="flicksy-loading-spinner" aria-hidden="true"></div>
-        <p>${escapeHtml(label)}</p>
-      </div>`;
+    const sk = window.FlicksySkeleton;
+    if (!sk) return;
+    if (variant === "cards" || el.id === "vd-templates-grid") {
+      el.innerHTML = sk.cards(3, { compact: true, label });
+    } else if (variant === "threads" || el.id === "vd-chat-threads") {
+      el.innerHTML = sk.threads(3, label);
+    } else if (variant === "chat" || el.id === "vd-chat-messages") {
+      el.innerHTML = sk.chat(label);
+    } else {
+      const withThumb = el.id === "vd-packages-list";
+      const count = el.id === "vd-addons-list" ? 2 : 3;
+      el.innerHTML = sk.rows(count, { withThumb, label });
+    }
   }
 
   function setError(el, message, retryFn) {
