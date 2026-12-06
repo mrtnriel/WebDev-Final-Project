@@ -137,10 +137,7 @@
 
         <div class="pkg-card-footer">
           <a href="package-details.html?id=${pkg.package_id}" class="pkg-configure-btn" data-package-id="${pkg.package_id}">
-            <span>Configure &amp; Book</span>
-            <svg class="pkg-arrow-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-              <path d="M3.75 9H14.25M14.25 9L9.75 4.5M14.25 9L9.75 13.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
+            <span>View More</span>
           </a>
         </div>
       </article>`;
@@ -471,7 +468,7 @@
       openModal({
         eyebrow: "BOOKING CART",
         title: "Your Cart is Empty",
-        html: `<p>Select any package and click <strong>Configure &amp; Book</strong> to customize your booth and submit a booking request.</p>`,
+        html: `<p>Select any package and click <strong>View More</strong> to customize your booth and submit a booking request.</p>`,
       });
       return;
     }
