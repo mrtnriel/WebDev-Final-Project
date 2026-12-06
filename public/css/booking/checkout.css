@@ -23,6 +23,39 @@ body.checkout-page {
   padding-inline: var(--container-pad);
 }
 
+.co-back-bar {
+  display: flex;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.co-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--border-strong);
+  color: var(--maroon-deep);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 160ms var(--ease-out-expo);
+}
+
+.co-back-btn:hover {
+  background-color: var(--maroon-deep);
+  border-color: var(--maroon-deep);
+  color: var(--cream);
+  transform: translateX(-2px);
+}
+
+.co-amount-row[hidden] {
+  display: none !important;
+}
+
 /* ==========================================================================
    TWO-COLUMN LAYOUT
    ========================================================================== */

@@ -32,6 +32,86 @@
   const params = new URLSearchParams(window.location.search);
   const rawId = params.get("id") || "1";
   const resolvedStudioId = SLUG_TO_ID[rawId.toLowerCase()] || Number(rawId) || 1;
+  const SAVED_STORAGE_KEY = "flicksy_saved_studios";
+
+  const backBtn = document.getElementById("sd-back-btn");
+  if (backBtn) {
+    try {
+      const savedReturnUrl = sessionStorage.getItem("flicksy_studios_return_url");
+      if (savedReturnUrl && savedReturnUrl.includes("studios.html")) {
+        backBtn.href = savedReturnUrl;
+      } else if (document.referrer && document.referrer.includes("studios.html")) {
+        backBtn.href = document.referrer;
+      }
+    } catch {
+      // Fallback to default studios.html
+    }
+  }
+
+  function getSavedStudios() {
+    try {
+      return JSON.parse(localStorage.getItem(SAVED_STORAGE_KEY) || "[]").map(String);
+    } catch {
+      return [];
+    }
+  }
+
+  function setSavedStudios(list) {
+    try {
+      localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify(list));
+    } catch {
+      // Ignore
+    }
+  }
+
+  const favBtn = document.getElementById("sd-fav-btn");
+  function updateFavBtnState(isSaved) {
+    if (!favBtn) return;
+    favBtn.classList.toggle("is-saved", isSaved);
+    favBtn.setAttribute("aria-pressed", String(isSaved));
+    favBtn.setAttribute("aria-label", isSaved ? "Remove studio from favorites" : "Save studio to favorites");
+  }
+
+  async function initStudioFavorite() {
+    const idStr = String(resolvedStudioId);
+    updateFavBtnState(getSavedStudios().includes(idStr));
+    if (api && api.isAuthenticated()) {
+      try {
+        const res = await api.get("/users/favorites");
+        const dbIds = (res.data || []).map((f) => String(f.studio_id));
+        setSavedStudios(dbIds);
+        updateFavBtnState(dbIds.includes(idStr));
+      } catch {
+        // Keep local state
+      }
+    }
+    if (favBtn) {
+      favBtn.addEventListener("click", async () => {
+        if (!api || !api.isAuthenticated()) {
+          const nextUrl = encodeURIComponent(window.location.pathname + window.location.search);
+          window.location.href = `../auth/login.html?next=${nextUrl}&reason=favorite`;
+          return;
+        }
+
+        const saved = new Set(getSavedStudios());
+        const willSave = !saved.has(idStr);
+        if (willSave) saved.add(idStr);
+        else saved.delete(idStr);
+        setSavedStudios(Array.from(saved));
+        updateFavBtnState(willSave);
+        if (api && api.isAuthenticated() && resolvedStudioId > 0) {
+          try {
+            if (willSave) await api.post(`/users/favorites/${resolvedStudioId}`);
+            else await api.delete(`/users/favorites/${resolvedStudioId}`);
+          } catch {
+            // Keep optimistic state
+          }
+        }
+        showToast(willSave ? "Studio saved to your favorites!" : "Removed studio from saved list.");
+      });
+    }
+  }
+  initStudioFavorite();
 
   let currentStudio = null;
   let bannerImages = [];

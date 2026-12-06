@@ -1,3 +1,4 @@
+import re
 from flask import request
 from werkzeug.security import generate_password_hash, check_password_hash
 from app.blueprints.users import users_bp
@@ -79,8 +80,19 @@ def update_profile():
         params.append(clean_name)
 
     if phone is not None:
+        clean_phone = phone.strip()
+        if clean_phone:
+            stripped = re.sub(r'[\s\-().]+', '', clean_phone)
+            if re.match(r'^09\d{9}$', stripped):
+                clean_phone = stripped
+            elif re.match(r'^\+639\d{9}$', stripped):
+                clean_phone = '0' + stripped[3:]
+            elif re.match(r'^639\d{9}$', stripped):
+                clean_phone = '0' + stripped[2:]
+            else:
+                return error_response("Please provide a valid Philippine mobile number (e.g. 09XXXXXXXXX or +639XXXXXXXXX).", 400)
         updates.append("phone = %s")
-        params.append(phone.strip() if phone else None)
+        params.append(clean_phone if clean_phone else None)
 
     if profile_pic_url is not None:
         updates.append("profile_pic_url = %s")

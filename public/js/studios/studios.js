@@ -108,6 +108,12 @@
       }
 
       btn.addEventListener("click", async () => {
+        if (!api || !api.isAuthenticated()) {
+          const nextUrl = encodeURIComponent(window.location.pathname + window.location.search);
+          window.location.href = `../auth/login.html?next=${nextUrl}&reason=favorite`;
+          return;
+        }
+
         const saved = new Set(getSavedStudios().map(String));
         const willSave = !saved.has(id);
         if (willSave) {
@@ -133,6 +139,16 @@
           }
         }
         showToast(willSave ? "Studio saved to your favorites!" : "Removed studio from saved list.");
+      });
+    });
+
+    document.querySelectorAll("[data-studio-detail-link]").forEach((link) => {
+      link.addEventListener("click", () => {
+        try {
+          sessionStorage.setItem("flicksy_studios_return_url", window.location.href);
+        } catch {
+          // Ignore storage errors
+        }
       });
     });
   }
@@ -196,7 +212,9 @@
             aria-label="Save ${escapeHtml(studio.studio_name)}"
             aria-pressed="false"
           >
-            <img src="../../assets/bb8cd.svg" alt="" width="21" height="21" />
+            <svg class="flicksy-heart-icon" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+            </svg>
           </button>
         </div>
 
@@ -210,7 +228,7 @@
               <span>${escapeHtml(studio.location || "Metro Manila")}</span>
             </p>
           </div>
-          <a href="studio-details.html?id=${studio.studio_id}" class="studio-cta-btn">View Full Studio</a>
+          <a href="studio-details.html?id=${studio.studio_id}" class="studio-cta-btn" data-studio-detail-link>View Full Studio</a>
         </div>
       </article>`;
   }

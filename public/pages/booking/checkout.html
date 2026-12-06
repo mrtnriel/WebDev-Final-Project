@@ -28,6 +28,15 @@
 
   <main class="co-main">
     <div class="co-shell">
+      <div class="co-back-bar">
+        <a href="../client/bookings.html" class="co-back-btn" id="co-back-btn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M19 12H5M5 12l6-6M5 12l6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span id="co-back-label">Back to My Bookings</span>
+        </a>
+      </div>
+
       <div class="co-layout">
         <!-- Left Card: Booking Summary -->
         <section class="co-card co-summary-card" aria-labelledby="co-summary-heading">
@@ -140,6 +149,10 @@
                 <span id="co-pay-addons-total">—</span>
               </div>
               <div class="co-pay-subaddons" id="co-pay-subaddons" hidden></div>
+              <div class="co-amount-row" id="co-extra-hours-row" hidden>
+                <span>Additional Operating Hours</span>
+                <span id="co-pay-extra-hours">₱0.00</span>
+              </div>
             </div>
 
             <hr class="co-divider" />

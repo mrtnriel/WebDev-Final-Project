@@ -682,13 +682,37 @@ body.client-page {
 /* ==========================================================================
    03 · MESSAGES (messages.html)
    ========================================================================== */
+.cp-bookings-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1.5px solid var(--border-subtle);
+}
+
+.cp-bookings-section-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 20px;
+  color: var(--maroon-deep);
+}
+
+.cp-past-bookings-scroll {
+  max-height: 540px;
+  overflow-y: auto;
+  padding-right: 4px;
+  margin-bottom: 18px;
+}
+
 .cp-messages-shell {
   background-color: var(--bg-surface);
   border: 1.5px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   display: grid;
   grid-template-columns: 310px minmax(0, 1fr) 330px;
-  min-height: 700px;
+  height: clamp(540px, calc(100vh - 230px), 740px);
   overflow: hidden;
 }
 
@@ -697,8 +721,11 @@ body.client-page {
   padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
   background-color: var(--bg-surface);
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
 }
 
 .cp-inbox-head {
@@ -779,8 +806,9 @@ body.client-page {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  max-height: 540px;
 }
 
 .cp-thread-item {
@@ -903,14 +931,36 @@ body.client-page {
   color: var(--ink-muted);
 }
 
+.cp-chat-back-btn {
+  display: none;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-canvas);
+  color: var(--maroon-deep);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.cp-chat-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
 .cp-chat-history {
   flex: 1;
+  min-height: 0;
   padding: 20px 22px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-height: 520px;
 }
 
 .cp-chat-timestamp {
@@ -1544,18 +1594,57 @@ body.client-page {
 .cp-password-current-row {
   grid-column: 1 / -1;
   display: flex;
-  align-items: flex-end;
-  gap: 16px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
 }
 
 .cp-password-current-row .cp-field {
-  flex: 1;
+  width: 100%;
+  max-width: 420px;
+}
+
+.cp-pw-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.cp-pw-wrap .cp-input {
+  padding-right: 46px;
+}
+
+.cp-pw-toggle {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+
+.cp-pw-toggle:hover {
+  color: var(--maroon-deep);
+  background-color: rgba(92, 13, 16, 0.08);
+}
+
+.cp-eye-icon[hidden] {
+  display: none !important;
 }
 
 .cp-forgot-link {
-  padding-bottom: 13px;
+  padding: 2px 0;
   color: var(--maroon-deep);
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   background: transparent;
   border: 0;
@@ -1731,15 +1820,29 @@ body.client-page {
 
   .cp-messages-shell {
     grid-template-columns: 1fr;
+    height: clamp(500px, calc(100vh - 200px), 680px);
   }
 
   .cp-inbox-col {
     border-right: 0;
-    border-bottom: 1px solid var(--border-subtle);
   }
 
   .cp-chat-col {
+    display: none;
     border-right: 0;
+  }
+
+  .cp-messages-shell.is-chat-open .cp-inbox-col {
+    display: none;
+  }
+
+  .cp-messages-shell.is-chat-open .cp-chat-col {
+    display: flex;
+  }
+
+  .cp-chat-back-btn {
+    display: inline-flex;
+    align-items: center;
   }
 
   .cp-password-current-row {

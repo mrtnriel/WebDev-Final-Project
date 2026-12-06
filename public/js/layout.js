@@ -61,10 +61,6 @@
     headerEl.innerHTML = `
     <nav class="navbar" aria-label="Primary Navigation">
       <div class="navbar-left">
-        <a href="${homeHref}" class="navbar-logo" aria-label="Flicksy Home">
-          <img src="${base}assets/8c15c.svg" alt="Flicksy Photobooth Rentals" width="185" height="53" />
-        </a>
-
         <button
           type="button"
           class="mobile-menu-btn"
@@ -77,6 +73,10 @@
           <span></span>
         </button>
 
+        <a href="${homeHref}" class="navbar-logo" aria-label="Flicksy Home">
+          <img src="${base}assets/8c15c.svg" alt="Flicksy Photobooth Rentals" width="185" height="53" />
+        </a>
+
         <ul class="nav-links" id="primary-nav-links">
           ${navLinksHtml}
         </ul>
@@ -87,10 +87,12 @@
           type="button"
           class="nav-icon-group-btn"
           id="nav-search-bag-btn"
-          aria-label="Search packages and view booking cart"
-          title="Search &amp; Booking Cart"
+          aria-label="View booking cart"
+          title="Booking Cart"
         >
-          <img src="${base}assets/58890.svg" alt="" width="66" height="20" />
+          <svg width="22" height="22" viewBox="45 0 23 22" fill="none" aria-hidden="true">
+            <path d="M51.6216 6H51.269C50.0945 6 49.5075 6 49.0311 6.21901C48.6113 6.41206 48.2536 6.72298 47.9987 7.11572C47.7097 7.56127 47.6125 8.15482 47.4194 9.34228L46.2811 16.3423L46.2806 16.3449C46.0203 17.9457 45.8901 18.7465 46.1163 19.3706C46.3148 19.9185 46.6951 20.3777 47.1898 20.6686C47.7536 21 48.5455 21 50.1304 21H62.8692C64.4542 21 65.2474 21 65.8111 20.6686C66.3058 20.3777 66.6852 19.9185 66.8838 19.3706C67.1099 18.7467 66.9797 17.9463 66.7196 16.3467L66.7186 16.3423L65.5803 9.34228C65.3872 8.15483 65.2905 7.56127 65.0014 7.11572C64.7466 6.72298 64.3886 6.41206 63.9688 6.21901C63.4924 6 62.9058 6 61.7312 6H61.3784M51.6216 6H61.3784M51.6216 6C51.6216 3.23858 53.8057 1 56.5 1C59.1942 1 61.3784 3.23858 61.3784 6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#FCFFD4" />
+          </svg>
           <span class="nav-cart-badge" id="nav-cart-count" hidden>0</span>
         </button>
         <div class="nav-notif-wrap" id="nav-notif-wrap" hidden>
@@ -140,16 +142,32 @@
     const menuBtn = headerEl.querySelector(".mobile-menu-btn");
     const navLinks = headerEl.querySelector("#primary-nav-links");
     if (menuBtn && navLinks) {
-      menuBtn.addEventListener("click", () => {
+      const closeMobileMenu = () => {
+        navLinks.classList.remove("is-open");
+        menuBtn.setAttribute("aria-expanded", "false");
+      };
+
+      menuBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
         const isOpen = navLinks.classList.toggle("is-open");
         menuBtn.setAttribute("aria-expanded", String(isOpen));
       });
 
       navLinks.querySelectorAll("a").forEach((link) => {
-        link.addEventListener("click", () => {
-          navLinks.classList.remove("is-open");
-          menuBtn.setAttribute("aria-expanded", "false");
-        });
+        link.addEventListener("click", closeMobileMenu);
+      });
+
+      document.addEventListener("click", (e) => {
+        if (navLinks.classList.contains("is-open") && !headerEl.contains(e.target)) {
+          closeMobileMenu();
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && navLinks.classList.contains("is-open")) {
+          closeMobileMenu();
+          menuBtn.focus();
+        }
       });
     }
   }
@@ -577,7 +595,7 @@
 
     const unreadCount = cachedNotifications.filter((n) => !n.is_read).length;
     if (badge) {
-      badge.textContent = unreadCount > 9 ? "9+" : String(unreadCount);
+      badge.textContent = unreadCount > 0 ? (unreadCount > 9 ? "9+" : String(unreadCount)) : "";
       badge.hidden = unreadCount === 0;
     }
 
@@ -620,6 +638,10 @@
       btn.addEventListener("click", async () => {
         const nid = Number(btn.dataset.notifId);
         const href = btn.dataset.notifHref;
+        cachedNotifications = cachedNotifications.map((n) =>
+          Number(n.notification_id) === nid ? { ...n, is_read: true } : n
+        );
+        renderNotifDropdown();
         try {
           await window.FlicksyAPI.patch(`/notifications/${nid}/read`);
         } catch {
@@ -633,11 +655,16 @@
 
   async function refreshNotifications() {
     const wrap = document.getElementById("nav-notif-wrap");
+    const badge = document.getElementById("nav-notif-badge");
     const api = window.FlicksyAPI;
     const isAuthed = Boolean(api && api.isAuthenticated() && api.getUser());
     if (wrap) wrap.hidden = !isAuthed;
     if (!isAuthed) {
       cachedNotifications = [];
+      if (badge) {
+        badge.textContent = "";
+        badge.hidden = true;
+      }
       return;
     }
     try {

@@ -100,13 +100,28 @@
     personalForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const full_name = (fullNameInput?.value || "").trim();
-      const phone = (phoneInput?.value || "").trim();
+      let phone = (phoneInput?.value || "").trim();
       const city = (cityInput?.value || "").trim();
 
       if (!full_name) {
         showToast("Full name is required.");
         fullNameInput?.focus();
         return;
+      }
+
+      if (phone) {
+        const cleanedPhone = phone.replace(/[\s\-().]+/g, "");
+        if (/^09\d{9}$/.test(cleanedPhone)) {
+          phone = cleanedPhone;
+        } else if (/^\+639\d{9}$/.test(cleanedPhone)) {
+          phone = `0${cleanedPhone.slice(3)}`;
+        } else if (/^639\d{9}$/.test(cleanedPhone)) {
+          phone = `0${cleanedPhone.slice(2)}`;
+        } else {
+          showToast("Enter a valid Philippine mobile number (e.g. 09171234567 or +639171234567).");
+          phoneInput?.focus();
+          return;
+        }
       }
 
       personalSaveBtn.disabled = true;
@@ -144,6 +159,24 @@
     });
   }
 
+  document.querySelectorAll("[data-toggle-password]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetId = btn.dataset.togglePassword;
+      const input = document.getElementById(targetId);
+      if (!input) return;
+
+      const isCurrentlyHidden = input.type === "password";
+      input.type = isCurrentlyHidden ? "text" : "password";
+      btn.setAttribute("aria-pressed", String(isCurrentlyHidden));
+      btn.setAttribute("aria-label", isCurrentlyHidden ? "Hide password" : "Show password");
+
+      const showIcon = btn.querySelector(".cp-eye-icon--show");
+      const hideIcon = btn.querySelector(".cp-eye-icon--hide");
+      if (showIcon) showIcon.hidden = isCurrentlyHidden;
+      if (hideIcon) hideIcon.hidden = !isCurrentlyHidden;
+    });
+  });
+
   if (pwForm) {
     pwForm.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -177,40 +210,6 @@
       } finally {
         pwSaveBtn.disabled = false;
         pwSaveBtn.textContent = "Update Password";
-      }
-    });
-  }
-
-  const deactivateForm = document.getElementById("set-deactivate-form");
-  const deactivatePwInput = document.getElementById("set-deactivate-pw");
-  const deactivateBtn = document.getElementById("set-deactivate-btn");
-
-  if (deactivateForm) {
-    deactivateForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const password = deactivatePwInput?.value || "";
-      if (!password) {
-        showToast("Please enter your password to confirm deactivation.");
-        deactivatePwInput?.focus();
-        return;
-      }
-      if (!window.confirm("Are you sure you want to deactivate your Flicksy account? You will be signed out immediately.")) {
-        return;
-      }
-
-      deactivateBtn.disabled = true;
-      deactivateBtn.textContent = "Deactivating...";
-      try {
-        await api.delete("/users/account", { password });
-        api.clearSession();
-        showToast("Account deactivated. Redirecting...");
-        setTimeout(() => {
-          window.location.replace("../../index.html");
-        }, 900);
-      } catch (err) {
-        showToast(err.message || "Could not deactivate account.");
-        deactivateBtn.disabled = false;
-        deactivateBtn.textContent = "Deactivate My Account";
       }
     });
   }

@@ -1,3 +1,4 @@
+import re
 from decimal import Decimal
 from datetime import datetime, date
 from flask import request
@@ -5,6 +6,17 @@ from app.blueprints.bookings import bookings_bp
 from app.db import get_db_cursor
 from app.utils.auth import token_required, require_role
 from app.utils.responses import success_response, error_response
+
+def _normalize_ph_mobile(raw_phone):
+    """Validate and normalize Philippine mobile numbers to 09XXXXXXXXX."""
+    cleaned = re.sub(r'[\s\-().]+', '', (raw_phone or '').strip())
+    if re.match(r'^09\d{9}$', cleaned):
+        return cleaned
+    if re.match(r'^\+639\d{9}$', cleaned):
+        return '0' + cleaned[3:]
+    if re.match(r'^639\d{9}$', cleaned):
+        return '0' + cleaned[2:]
+    return None
 
 def _format_row(row):
     if not row:
@@ -38,11 +50,17 @@ def create_booking():
     template_id = data.get('template_id')
     event_date_str = data.get('event_date', '').strip()
     event_time_str = data.get('event_time', '').strip()
+    event_end_time_str = (data.get('event_end_time') or '').strip()
     event_type = data.get('event_type', '').strip() or None
     event_location = data.get('event_location', '').strip()
     event_details = data.get('event_details', '').strip()
     contact_name = (data.get('contact_name') or user.get('full_name') or '').strip() or None
-    contact_phone = (data.get('contact_phone') or '').strip() or None
+    raw_contact_phone = (data.get('contact_phone') or '').strip()
+    contact_phone = None
+    if raw_contact_phone:
+        contact_phone = _normalize_ph_mobile(raw_contact_phone)
+        if not contact_phone:
+            return error_response("Please provide a valid Philippine mobile number (e.g. 09XXXXXXXXX or +639XXXXXXXXX).", 400)
     contact_email = (data.get('contact_email') or user.get('email') or '').strip() or None
     selected_addons = data.get('addons', [])  # list of { "addon_id": 1, "quantity": 1 }
 
@@ -54,17 +72,40 @@ def create_booking():
     except ValueError:
         return error_response("Invalid event_date format. Use YYYY-MM-DD.", 400)
 
+    if event_date < date.today():
+        return error_response("Event date cannot be in the past.", 400)
+
     # Normalize 12-hour time strings like "6:00 PM" into 24-hour HH:MM for PostgreSQL TIME
     parsed_time = None
+    start_dt = None
     for fmt in ('%H:%M', '%H:%M:%S', '%I:%M %p'):
         try:
-            parsed_time = datetime.strptime(event_time_str, fmt).strftime('%H:%M')
+            start_dt = datetime.strptime(event_time_str, fmt)
+            parsed_time = start_dt.strftime('%H:%M')
             break
         except ValueError:
             continue
-    if not parsed_time:
+    if not parsed_time or not start_dt:
         return error_response("Invalid event_time format. Use HH:MM or HH:MM AM/PM.", 400)
     event_time_str = parsed_time
+
+    extra_hours_fee = Decimal('0.00')
+    if event_end_time_str:
+        end_dt = None
+        for fmt in ('%H:%M', '%H:%M:%S', '%I:%M %p'):
+            try:
+                end_dt = datetime.strptime(event_end_time_str, fmt)
+                break
+            except ValueError:
+                continue
+        if not end_dt:
+            return error_response("Invalid event_end_time format. Use HH:MM or HH:MM AM/PM.", 400)
+        if end_dt <= start_dt:
+            return error_response("Event end time must be later than start time.", 400)
+        duration_hours = (end_dt - start_dt).total_seconds() / 3600.0
+        if duration_hours > 6.0:
+            extra_hours = Decimal(str(round(duration_hours - 6.0, 2)))
+            extra_hours_fee = (extra_hours * Decimal('1500.00')).quantize(Decimal('0.01'))
 
     if not isinstance(selected_addons, list):
         return error_response("addons must be a list.", 400)
@@ -126,7 +167,7 @@ def create_booking():
 
             package_price_snapshot = Decimal(str(pkg['price']))
             travel_fee_snapshot = Decimal(str(studio['travel_fee'] or 0.00))
-            total_amount = package_price_snapshot + travel_fee_snapshot
+            total_amount = package_price_snapshot + travel_fee_snapshot + extra_hours_fee
 
             # 5. Insert primary booking record
             cur.execute("""

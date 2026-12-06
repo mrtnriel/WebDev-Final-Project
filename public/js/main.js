@@ -148,6 +148,12 @@
   saveButtons.forEach((btn) => {
     const studioId = String(btn.dataset.studio || "");
     btn.addEventListener("click", async () => {
+      if (!window.FlicksyAPI || !window.FlicksyAPI.isAuthenticated()) {
+        const nextUrl = encodeURIComponent(window.location.pathname + window.location.search);
+        window.location.href = `pages/auth/login.html?next=${nextUrl}&reason=favorite`;
+        return;
+      }
+
       const current = new Set(getSavedStudios().map(String));
       const willSave = !current.has(studioId);
 

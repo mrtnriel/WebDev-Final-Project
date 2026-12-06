@@ -50,15 +50,16 @@
               <label class="pkg-field-label" for="filter-search">SEARCH</label>
               <div class="pkg-control-wrap">
                 <input
-                  type="text"
+                  type="search"
                   id="filter-search"
                   name="search"
                   class="pkg-control pkg-control--input"
-                  placeholder="Glamour, 360, ..."
+                  placeholder="Glamour, 360, studio..."
                   autocomplete="off"
                 />
-                <svg class="pkg-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                  <path d="M6 3.5L10.5 8L6 12.5" stroke="#1e1c1a" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+                <svg class="pkg-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" stroke="#5c0d10" stroke-width="2" />
+                  <path d="M20 20l-3.5-3.5" stroke="#5c0d10" stroke-width="2" stroke-linecap="round" />
                 </svg>
               </div>
             </div>
@@ -68,7 +69,7 @@
               <label class="pkg-field-label" for="filter-occasion">OCCASION</label>
               <div class="pkg-control-wrap">
                 <select id="filter-occasion" name="occasion" class="pkg-control pkg-control--select">
-                  <option value="">All Occasion</option>
+                  <option value="">All Occasions</option>
                   <option value="Birthday">Birthday</option>
                   <option value="Wedding">Wedding</option>
                   <option value="Debut">Debut</option>
@@ -77,7 +78,7 @@
                   <option value="Others">Others</option>
                 </select>
                 <svg class="pkg-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                  <path d="M6 3.5L10.5 8L6 12.5" stroke="#1e1c1a" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M4 6l4 4 4-4" stroke="#1e1c1a" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               </div>
             </div>
@@ -95,37 +96,62 @@
                   <option value="Manila">Manila</option>
                 </select>
                 <svg class="pkg-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                  <path d="M6 3.5L10.5 8L6 12.5" stroke="#1e1c1a" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M4 6l4 4 4-4" stroke="#1e1c1a" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               </div>
             </div>
 
-            <!-- PRICES RANGE -->
+            <!-- PRICE RANGE -->
             <div class="pkg-field">
-              <label class="pkg-field-label" for="filter-price">PRICES RANGE</label>
+              <label class="pkg-field-label" for="filter-price">PRICE RANGE</label>
               <div class="pkg-control-wrap">
                 <select id="filter-price" name="price" class="pkg-control pkg-control--select">
-                  <option value="">Any Prices</option>
+                  <option value="">Any Price</option>
                   <option value="under-19000">Under ₱19,000</option>
                   <option value="19000-20000">₱19,000 – ₱20,000</option>
                   <option value="above-20000">Above ₱20,000</option>
                 </select>
                 <svg class="pkg-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                  <path d="M6 3.5L10.5 8L6 12.5" stroke="#1e1c1a" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M4 6l4 4 4-4" stroke="#1e1c1a" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               </div>
+            </div>
+
+            <!-- CUSTOM MAX BUDGET -->
+            <div class="pkg-field">
+              <label class="pkg-field-label" for="filter-budget">MAX BUDGET (₱)</label>
+              <div class="pkg-control-wrap">
+                <input
+                  type="number"
+                  id="filter-budget"
+                  name="budget"
+                  class="pkg-control pkg-control--input"
+                  placeholder="e.g. 20000"
+                  min="0"
+                  step="500"
+                  inputmode="numeric"
+                />
+              </div>
+              <p class="pkg-field-error" id="filter-budget-error" role="alert" hidden></p>
             </div>
 
             <!-- Actions -->
             <div class="pkg-filter-actions">
               <button type="button" class="pkg-btn-reset" id="filter-reset-btn">Reset</button>
-              <button type="submit" class="pkg-btn-save" id="filter-save-btn">Save</button>
+              <button type="submit" class="pkg-btn-save" id="filter-save-btn">Apply</button>
             </div>
           </form>
         </aside>
 
         <!-- Right Grid: Package Cards (Populated dynamically from /api/v1/marketplace/packages) -->
         <div class="pkg-grid-column">
+          <div class="pkg-status-bar">
+            <span class="pkg-results-count" id="pkg-results-count">Loading packages...</span>
+            <span class="pkg-loading-pill" id="pkg-loading-bar" hidden>
+              <span class="pkg-loading-dot" aria-hidden="true"></span>
+              Updating results...
+            </span>
+          </div>
           <div class="pkg-grid" id="packages-grid" aria-busy="true">
             <div class="flicksy-loading-state" role="status" aria-live="polite">
               <div class="flicksy-loading-spinner" aria-hidden="true"></div>

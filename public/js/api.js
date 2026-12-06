@@ -10,7 +10,7 @@
     window.location.hostname === "127.0.0.1" ||
     window.location.protocol === "file:";
   const DEFAULT_BASE_URL = isLocalHost
-    ? "http://localhost:5000/api/v1"
+    ? "http://127.0.0.1:5000/api/v1"
     : "/api/v1";
   const TOKEN_KEY = "flicksy_token";
   const USER_KEY = "flicksy_user";
@@ -158,7 +158,6 @@
     const payload = { full_name, email, password, role };
     if (studio_name) payload.studio_name = studio_name;
     const res = await request("/auth/register", "POST", payload);
-    setSession(res.data.token, res.data.user);
     return res.data;
   }
 
