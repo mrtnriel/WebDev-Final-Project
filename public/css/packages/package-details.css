@@ -283,14 +283,16 @@ body.package-details-page {
 }
 
 .pd-fav-badge {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background-color: var(--maroon-deep);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+.pd-btn-fav .flicksy-heart-icon {
+  width: 20px;
+  height: 20px;
+  stroke: var(--maroon-deep);
 }
 
 .pd-btn-fav.is-saved {
@@ -298,8 +300,8 @@ body.package-details-page {
 }
 
 .pd-btn-fav.is-saved .flicksy-heart-icon {
-  fill: var(--gold);
-  stroke: var(--gold);
+  fill: var(--maroon-deep);
+  stroke: var(--maroon-deep);
 }
 
 .pd-btn-book {
@@ -320,25 +322,17 @@ body.package-details-page {
 }
 
 /* ==========================================================================
-   TWO-COLUMN SECTION: ADDITIONAL SERVICES & YOU MAY ALSO LIKE
+   FULL-WIDTH SECTION: YOU MAY ALSO LIKE
    ========================================================================== */
-.pd-mid-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(20px, 2.2vw, 32px);
-  align-items: stretch;
-  margin-bottom: clamp(24px, 2.5vw, 36px);
-}
-
-.pd-addons-card,
 .pd-related-section {
+  width: 100%;
   background-color: var(--bg-surface);
   border: 1.5px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: clamp(20px, 2vw, 26px);
+  padding: clamp(22px, 2vw, 30px) clamp(22px, 2.4vw, 34px);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
 }
 
 .pd-addons-header {
@@ -367,16 +361,16 @@ body.package-details-page {
 }
 
 /* ==========================================================================
-   LOWER SECTION: RATINGS + RELATED (LEFT) & REVIEWS / SERVICES (RIGHT)
+   LOWER SECTION: RATINGS (TOP, FULL-WIDTH) & VERIFIED REVIEWS (BELOW)
    ========================================================================== */
 .pd-lower-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
-  gap: clamp(24px, 2.5vw, 40px);
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(20px, 2.2vw, 32px);
 }
 
 .pd-left-lower {
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 28px;
@@ -384,21 +378,26 @@ body.package-details-page {
 
 /* Ratings Card */
 .pd-ratings-card {
+  width: 100%;
   background-color: var(--bg-surface);
   border: 1.5px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: clamp(20px, 1.6vw, 26px);
+  padding: clamp(22px, 2vw, 30px) clamp(22px, 2.5vw, 36px);
   display: grid;
-  grid-template-columns: minmax(140px, 190px) minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+  gap: clamp(24px, 3vw, 44px);
   align-items: center;
 }
 
 .pd-ratings-summary {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  text-align: center;
   gap: 6px;
   color: var(--ink-dark);
+  padding-right: clamp(20px, 2.5vw, 36px);
+  border-right: 1px solid var(--border-subtle);
 }
 
 .pd-ratings-heading {
@@ -428,9 +427,10 @@ body.package-details-page {
 }
 
 .pd-ratings-bars {
+  width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .pd-bar-row {
@@ -475,8 +475,8 @@ body.package-details-page {
 /* You May Also Like */
 .pd-related-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(14px, 1.6vw, 22px);
 }
 
 .pd-related-card {
@@ -508,7 +508,7 @@ body.package-details-page {
 }
 
 .pd-related-meta {
-  padding: 10px 10px 12px;
+  padding: 12px 14px 14px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -518,7 +518,7 @@ body.package-details-page {
 .pd-related-name {
   font-family: var(--font-heading);
   font-weight: 700;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.25;
 }
 
@@ -533,6 +533,7 @@ body.package-details-page {
 
 /* Reviews / Additional Services Card */
 .pd-reviews-card {
+  width: 100%;
   background-color: var(--bg-surface);
   border: 1.5px solid var(--border-subtle);
   border-radius: var(--radius-lg);
@@ -623,33 +624,45 @@ body.package-details-page {
 
 /* Additional Services Panel */
 .pd-services-intro {
-  font-size: 15px;
+  font-size: 13.5px;
   color: var(--ink-muted);
-  margin-bottom: 16px;
+  margin: 10px 0 6px;
   line-height: 1.45;
+}
+
+.pd-related-section .pd-services-intro {
+  font-size: 15px;
+  margin: 0;
 }
 
 .pd-services-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+}
+
+.pd-related-grid > .flicksy-loading-state {
+  grid-column: 1 / -1;
 }
 
 .pd-service-option {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 14px 16px;
-  border: 1.5px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background-color: var(--bg-canvas);
+  gap: 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-subtle);
+  background-color: transparent;
   cursor: pointer;
   transition: border-color 160ms ease, background-color 160ms ease;
 }
 
+.pd-service-option:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+
 .pd-service-option:hover {
-  border-color: var(--maroon-deep);
+  border-color: var(--border-subtle);
 }
 
 .pd-service-left {
@@ -667,13 +680,13 @@ body.package-details-page {
 }
 
 .pd-service-name {
-  font-weight: 700;
-  font-size: 16px;
+  font-weight: 600;
+  font-size: 14.5px;
   color: var(--ink-dark);
 }
 
 .pd-service-desc {
-  font-size: 14px;
+  font-size: 13.5px;
   color: var(--ink-muted);
   margin-top: 2px;
 }
@@ -681,7 +694,7 @@ body.package-details-page {
 .pd-service-price {
   font-family: var(--font-heading);
   font-weight: 700;
-  font-size: 17px;
+  font-size: 15px;
   font-variant-numeric: tabular-nums;
   color: var(--maroon-deep);
   white-space: nowrap;
@@ -776,8 +789,7 @@ body.package-details-page {
    RESPONSIVE BREAKPOINTS
    ========================================================================== */
 @media (max-width: 1080px) {
-  .pd-hero-grid,
-  .pd-lower-grid {
+  .pd-hero-grid {
     grid-template-columns: 1fr;
   }
 
@@ -791,8 +803,8 @@ body.package-details-page {
 }
 
 @media (max-width: 900px) {
-  .pd-mid-grid {
-    grid-template-columns: 1fr;
+  .pd-related-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -803,6 +815,14 @@ body.package-details-page {
 
   .pd-ratings-card {
     grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .pd-ratings-summary {
+    padding-right: 0;
+    padding-bottom: 16px;
+    border-right: none;
+    border-bottom: 1px solid var(--border-subtle);
   }
 
   .pd-related-grid {

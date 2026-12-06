@@ -12,8 +12,8 @@ body.booking-page {
 
 .bk-main {
   flex: 1;
-  padding-top: clamp(32px, 3vw, 48px);
-  padding-bottom: clamp(56px, 5vw, 84px);
+  padding-top: clamp(18px, 2vw, 28px);
+  padding-bottom: clamp(28px, 3vw, 48px);
 }
 
 .bk-shell {
@@ -24,27 +24,345 @@ body.booking-page {
 }
 
 /* ==========================================================================
-   TWO-COLUMN LAYOUT
+   SINGLE-COLUMN MULTI-STEP WIZARD LAYOUT
    ========================================================================== */
-.bk-layout {
+.bk-wizard-shell {
+  width: 100%;
+  max-width: var(--container-max);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 1.5vw, 22px);
+}
+
+.bk-back-bar {
+  max-width: var(--container-max);
+  margin: 0 auto 14px;
+}
+
+.bk-wizard-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(10px, 1.2vw, 18px);
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: clamp(12px, 1.2vw, 16px) clamp(18px, 2vw, 28px);
+}
+
+.bk-wizard-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: transparent;
+  border: none;
+  padding: 4px 6px;
+  border-radius: var(--radius-md);
+  color: var(--ink-muted);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 160ms ease, background-color 160ms ease;
+}
+
+.bk-wizard-step:hover {
+  color: var(--maroon-deep);
+}
+
+.bk-wizard-step__num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-strong);
+  background-color: var(--bg-canvas);
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.bk-wizard-step.is-active {
+  color: var(--maroon-deep);
+}
+
+.bk-wizard-step.is-active .bk-wizard-step__num {
+  background-color: var(--maroon-deep);
+  border-color: var(--maroon-deep);
+  color: var(--cream);
+}
+
+.bk-wizard-step.is-done {
+  color: #1f7a4c;
+}
+
+.bk-wizard-step.is-done .bk-wizard-step__num {
+  background-color: #1f7a4c;
+  border-color: #1f7a4c;
+  color: #ffffff;
+}
+
+.bk-wizard-connector {
+  flex: 1;
+  height: 2px;
+  background-color: var(--border-subtle);
+  min-width: 14px;
+  transition: background-color 180ms ease;
+}
+
+.bk-wizard-connector.is-done {
+  background-color: #1f7a4c;
+}
+
+.bk-step-panel[hidden] {
+  display: none !important;
+}
+
+.bk-step-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Compact Zero-Scroll 2-Column Grids for Step 1 & Step 4 */
+.bk-step1-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(340px, 1fr);
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: clamp(24px, 3vw, 44px);
   align-items: start;
+}
+
+.bk-step1-fields {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 1.5vw, 20px);
+}
+
+/* Step 4: Package Banner + Equal-Height Summary Panels */
+.bk-pkg-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.bk-pkg-banner .bk-pkg-thumb {
+  width: 72px;
+  height: 72px;
+}
+
+.bk-pkg-banner-price {
+  text-align: right;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bk-pkg-banner-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.bk-step4-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(18px, 2vw, 26px);
+  align-items: stretch;
+}
+
+.bk-step4-panel {
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: clamp(18px, 2vw, 24px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+/* Visual Photostrip Template Picker (Step 2) */
+.bk-template-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin-top: 2px;
+}
+
+.bk-template-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 8px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-subtle);
+  background-color: var(--bg-canvas);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 160ms ease, background-color 160ms ease, transform 160ms var(--ease-out-expo), box-shadow 160ms ease;
+}
+
+.bk-template-card:hover {
+  border-color: var(--maroon-deep);
+  transform: translateY(-2px);
+}
+
+.bk-template-card.is-selected {
+  border-color: var(--maroon-deep);
+  background-color: var(--bg-surface);
+  box-shadow: 0 0 0 2px rgba(92, 13, 16, 0.16);
+}
+
+.bk-template-thumb {
+  width: 100%;
+  height: 112px;
+  border-radius: calc(var(--radius-md) - 4px);
+  overflow: hidden;
+  background-color: var(--bg-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.bk-template-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.bk-template-thumb--default {
+  flex-direction: column;
+  gap: 6px;
+  color: var(--maroon-deep);
+  border: 1.5px dashed var(--border-strong);
+  background-color: var(--bg-surface);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.bk-template-name {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 13.5px;
+  line-height: 1.25;
+  color: var(--ink-dark);
+  padding: 0 2px;
+}
+
+.bk-template-check {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background-color: var(--maroon-deep);
+  color: var(--bg-white);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.bk-template-card.is-selected .bk-template-check {
+  display: inline-flex;
+}
+
+.bk-step-eyebrow {
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--rust);
+  margin: 0;
+}
+
+.bk-wizard-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.bk-wizard-nav--end {
+  justify-content: flex-end;
+}
+
+.bk-nav-btn {
+  height: 48px;
+  padding: 0 22px;
+  border-radius: var(--radius-md);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms var(--ease-out-expo);
+}
+
+.bk-nav-btn--back {
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--border-strong);
+  color: var(--maroon-deep);
+}
+
+.bk-nav-btn--back:hover {
+  background-color: var(--bg-subtle);
+  border-color: var(--maroon-deep);
+}
+
+.bk-nav-btn--next {
+  background-color: var(--maroon-deep);
+  border: 2px solid var(--maroon-deep);
+  color: var(--bg-white);
+}
+
+.bk-nav-btn--next:hover {
+  background-color: var(--maroon-mid);
+  border-color: var(--maroon-mid);
+  transform: translateY(-1px);
+}
+
+.bk-nav-btn:active {
+  transform: scale(0.98);
 }
 
 .bk-card {
   background-color: var(--bg-surface);
   border: 1.5px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: clamp(22px, 2vw, 30px);
+  padding: clamp(24px, 2.6vw, 36px);
 }
 
 .bk-card-header {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-bottom: 18px;
+  margin-bottom: 4px;
 }
 
 .bk-title {
@@ -480,8 +798,8 @@ body.booking-page {
 
 /* Interactive Studio Availability Calendar */
 .bk-calendar-card {
-  margin-top: 12px;
-  padding: 14px;
+  margin-top: 8px;
+  padding: 12px;
   border-radius: var(--radius-md);
   border: 1.5px solid var(--border-subtle);
   background-color: var(--bg-surface);
@@ -539,7 +857,7 @@ body.booking-page {
 }
 
 .bk-cal-day {
-  height: 34px;
+  height: clamp(32px, 2.6vw, 40px);
   border-radius: 8px;
   border: 1px solid transparent;
   background-color: var(--bg-canvas);
@@ -721,15 +1039,26 @@ body.booking-page {
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 0;
 }
 
 .bk-summary-dl-row {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 12px;
-  font-size: 13.5px;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 14px;
+}
+
+.bk-summary-dl-row[hidden] {
+  display: none !important;
+}
+
+.bk-summary-dl-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
 }
 
 .bk-summary-dl-row dt {
@@ -895,8 +1224,9 @@ body.booking-page {
 
 /* Checkout Button */
 .bk-checkout-btn {
-  width: 100%;
+  min-width: 240px;
   height: 48px;
+  padding: 0 24px;
   border-radius: var(--radius-md);
   background-color: var(--maroon-deep);
   color: var(--bg-white);
@@ -951,8 +1281,9 @@ body.booking-page {
 /* ==========================================================================
    RESPONSIVE BREAKPOINTS
    ========================================================================== */
-@media (max-width: 1060px) {
-  .bk-layout {
+@media (max-width: 820px) {
+  .bk-step1-grid,
+  .bk-step4-grid {
     grid-template-columns: 1fr;
   }
 }
@@ -961,5 +1292,26 @@ body.booking-page {
   .bk-row--two,
   .bk-row--contact {
     grid-template-columns: 1fr;
+  }
+
+  .bk-wizard-stepper {
+    padding: 12px;
+    gap: 4px;
+  }
+
+  .bk-wizard-step {
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    padding: 4px 2px;
+  }
+
+  .bk-wizard-nav {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .bk-checkout-btn {
+    width: 100%;
   }
 }

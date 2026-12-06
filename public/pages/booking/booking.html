@@ -37,342 +37,434 @@
         </a>
       </div>
 
-      <div class="bk-layout">
-        <!-- Left Card: Booking Details Form -->
-        <section class="bk-card bk-form-card" aria-labelledby="bk-heading">
-          <div class="bk-card-header">
-            <h1 class="bk-title" id="bk-heading">Booking Details</h1>
-            <p class="bk-subtitle">Provide your event and contact information</p>
-          </div>
+      <div class="bk-wizard-shell">
+        <!-- Multi-Step Progress Stepper -->
+        <nav class="bk-wizard-stepper" id="bk-wizard-stepper" aria-label="Booking progress">
+          <button type="button" class="bk-wizard-step is-active" data-step-btn="1" aria-current="step">
+            <span class="bk-wizard-step__num">1</span>
+            <span class="bk-wizard-step__label">Event Details</span>
+          </button>
+          <span class="bk-wizard-connector" aria-hidden="true"></span>
+          <button type="button" class="bk-wizard-step" data-step-btn="2">
+            <span class="bk-wizard-step__num">2</span>
+            <span class="bk-wizard-step__label">Customize</span>
+          </button>
+          <span class="bk-wizard-connector" aria-hidden="true"></span>
+          <button type="button" class="bk-wizard-step" data-step-btn="3">
+            <span class="bk-wizard-step__num">3</span>
+            <span class="bk-wizard-step__label">Contact</span>
+          </button>
+          <span class="bk-wizard-connector" aria-hidden="true"></span>
+          <button type="button" class="bk-wizard-step" data-step-btn="4">
+            <span class="bk-wizard-step__num">4</span>
+            <span class="bk-wizard-step__label">Summary</span>
+          </button>
+        </nav>
 
+        <!-- Single-Column Step Wizard Card -->
+        <section class="bk-card bk-wizard-card" aria-labelledby="bk-heading">
           <form class="bk-form" id="bk-form" novalidate>
-            <!-- Section 1: Event Details -->
-            <div class="bk-section">
-              <div class="bk-section-banner">Event Details</div>
-
-              <div class="bk-row">
-                <div class="bk-field">
-                  <label class="bk-label" for="bk-calendar-widget">Event Date (Select from Calendar)</label>
-                  <input type="hidden" id="bk-event-date" name="eventDate" required />
-                  <p class="bk-selected-date-pill" id="bk-selected-date-display">No date selected yet</p>
-                  <p class="bk-field-error" id="bk-date-error" role="alert" hidden></p>
-
-                  <!-- Interactive Studio Availability Calendar -->
-                  <div class="bk-calendar-card" id="bk-calendar-widget" aria-label="Studio availability calendar">
-                    <div class="bk-cal-head">
-                      <button type="button" class="bk-cal-nav" id="bk-cal-prev" aria-label="Previous month">‹</button>
-                      <span class="bk-cal-month" id="bk-cal-month">Loading...</span>
-                      <button type="button" class="bk-cal-nav" id="bk-cal-next" aria-label="Next month">›</button>
-                    </div>
-                    <div class="bk-cal-weekdays" aria-hidden="true">
-                      <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
-                    </div>
-                    <div class="bk-cal-grid" id="bk-cal-grid" role="grid" aria-label="Select an available date"></div>
-                    <div class="bk-cal-status" id="bk-cal-status" aria-live="polite" hidden></div>
-                    <div class="bk-cal-legend">
-                      <span><i class="bk-cal-dot bk-cal-dot--avail"></i>Available</span>
-                      <span><i class="bk-cal-dot bk-cal-dot--blocked"></i>Unavailable</span>
-                      <span><i class="bk-cal-dot bk-cal-dot--selected"></i>Selected</span>
-                    </div>
-                  </div>
-                </div>
+            <!-- STEP 1: Event Details -->
+            <div class="bk-step-panel" data-step-panel="1">
+              <div class="bk-card-header">
+                <p class="bk-step-eyebrow">Step 1 of 4</p>
+                <h1 class="bk-title" id="bk-heading">Event Details</h1>
+                <p class="bk-subtitle">Choose your event date, schedule, and venue</p>
               </div>
 
-              <div class="bk-row bk-row--two">
-                <div class="bk-field">
-                  <label class="bk-label" for="bk-start-time">Start Time</label>
-                  <div class="bk-input-wrap">
-                    <select id="bk-start-time" name="startTime" class="bk-input bk-select" required>
-                      <option value="">Select Start Time</option>
-                    </select>
-                    <svg class="bk-field-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                      <circle cx="12" cy="12" r="9" stroke="#591212" stroke-width="1.8" />
-                      <path d="M12 7v5l3 2" stroke="#591212" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
+              <div class="bk-step1-grid">
+                <!-- Left: Calendar -->
+                <div class="bk-step1-cal">
+                  <div class="bk-field">
+                    <label class="bk-label" for="bk-calendar-widget">Event Date</label>
+                    <input type="hidden" id="bk-event-date" name="eventDate" required />
+                    <p class="bk-selected-date-pill" id="bk-selected-date-display">No date selected yet</p>
+                    <p class="bk-field-error" id="bk-date-error" role="alert" hidden></p>
+
+                    <!-- Interactive Studio Availability Calendar -->
+                    <div class="bk-calendar-card" id="bk-calendar-widget" aria-label="Studio availability calendar">
+                      <div class="bk-cal-head">
+                        <button type="button" class="bk-cal-nav" id="bk-cal-prev" aria-label="Previous month">‹</button>
+                        <span class="bk-cal-month" id="bk-cal-month">Loading...</span>
+                        <button type="button" class="bk-cal-nav" id="bk-cal-next" aria-label="Next month">›</button>
+                      </div>
+                      <div class="bk-cal-weekdays" aria-hidden="true">
+                        <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+                      </div>
+                      <div class="bk-cal-grid" id="bk-cal-grid" role="grid" aria-label="Select an available date"></div>
+                      <div class="bk-cal-status" id="bk-cal-status" aria-live="polite" hidden></div>
+                      <div class="bk-cal-legend">
+                        <span><i class="bk-cal-dot bk-cal-dot--avail"></i>Available</span>
+                        <span><i class="bk-cal-dot bk-cal-dot--blocked"></i>Unavailable</span>
+                        <span><i class="bk-cal-dot bk-cal-dot--selected"></i>Selected</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                <div class="bk-field">
-                  <label class="bk-label" for="bk-end-time">End Time</label>
-                  <div class="bk-input-wrap">
-                    <select id="bk-end-time" name="endTime" class="bk-input bk-select" required>
-                      <option value="">Select End Time</option>
-                    </select>
-                    <svg class="bk-field-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                      <circle cx="12" cy="12" r="9" stroke="#591212" stroke-width="1.8" />
-                      <path d="M12 7v5l3 2" stroke="#591212" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
+                <!-- Right: Type, Venue & Schedule -->
+                <div class="bk-step1-fields">
+                  <div class="bk-field">
+                    <label class="bk-label" for="bk-event-type">Event Type</label>
+                    <div class="bk-combobox" id="bk-event-type-combobox">
+                      <div class="bk-input-wrap">
+                        <input
+                          type="text"
+                          id="bk-event-type"
+                          name="eventType"
+                          class="bk-input"
+                          placeholder="Search or enter event type (e.g. Wedding, Debut)..."
+                          autocomplete="off"
+                          role="combobox"
+                          aria-autocomplete="list"
+                          aria-expanded="false"
+                          aria-controls="bk-event-type-list"
+                          required
+                        />
+                        <svg class="bk-field-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                          <path d="M6 9l6 6 6-6" stroke="#591212" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                      </div>
+                      <ul class="bk-combobox-list" id="bk-event-type-list" role="listbox" hidden></ul>
+                    </div>
+                    <p class="bk-field-error" id="bk-event-type-error" role="alert" hidden></p>
                   </div>
-                </div>
-              </div>
 
-              <div class="bk-time-summary" id="bk-time-summary" aria-live="polite" hidden></div>
-              <p class="bk-field-error" id="bk-time-error" role="alert" hidden></p>
-
-              <div class="bk-row">
-                <div class="bk-field">
-                  <label class="bk-label" for="bk-event-type">Event Type</label>
-                  <div class="bk-combobox" id="bk-event-type-combobox">
+                  <div class="bk-field">
+                    <label class="bk-label" for="bk-event-venue">Event Location / Venue</label>
                     <div class="bk-input-wrap">
                       <input
                         type="text"
-                        id="bk-event-type"
-                        name="eventType"
+                        id="bk-event-venue"
+                        name="eventVenue"
                         class="bk-input"
-                        placeholder="Search or enter custom event type (e.g. Wedding, 18th Debut)..."
-                        autocomplete="off"
-                        role="combobox"
-                        aria-autocomplete="list"
-                        aria-expanded="false"
-                        aria-controls="bk-event-type-list"
+                        placeholder="Enter event venue / city"
                         required
                       />
                       <svg class="bk-field-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <path d="M6 9l6 6 6-6" stroke="#591212" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                        <path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z" stroke="#591212" stroke-width="1.8" />
+                        <circle cx="12" cy="9.5" r="2.5" stroke="#591212" stroke-width="1.8" />
                       </svg>
                     </div>
-                    <ul class="bk-combobox-list" id="bk-event-type-list" role="listbox" hidden></ul>
                   </div>
-                  <p class="bk-field-error" id="bk-event-type-error" role="alert" hidden></p>
+
+                  <div class="bk-row--two">
+                    <div class="bk-field">
+                      <label class="bk-label" for="bk-start-time">Start Time</label>
+                      <div class="bk-input-wrap">
+                        <select id="bk-start-time" name="startTime" class="bk-input bk-select" required>
+                          <option value="">Select Start</option>
+                        </select>
+                        <svg class="bk-field-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                          <circle cx="12" cy="12" r="9" stroke="#591212" stroke-width="1.8" />
+                          <path d="M12 7v5l3 2" stroke="#591212" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                      </div>
+                    </div>
+
+                    <div class="bk-field">
+                      <label class="bk-label" for="bk-end-time">End Time</label>
+                      <div class="bk-input-wrap">
+                        <select id="bk-end-time" name="endTime" class="bk-input bk-select" required>
+                          <option value="">Select End</option>
+                        </select>
+                        <svg class="bk-field-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                          <circle cx="12" cy="12" r="9" stroke="#591212" stroke-width="1.8" />
+                          <path d="M12 7v5l3 2" stroke="#591212" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="bk-time-summary" id="bk-time-summary" aria-live="polite" hidden></div>
+                  <p class="bk-field-error" id="bk-time-error" role="alert" hidden></p>
                 </div>
               </div>
 
-              <div class="bk-row">
-                <div class="bk-field">
-                  <label class="bk-label" for="bk-event-venue">Event Location / Venue</label>
-                  <div class="bk-input-wrap">
-                    <input
-                      type="text"
-                      id="bk-event-venue"
-                      name="eventVenue"
-                      class="bk-input"
-                      placeholder="Enter event venue / city"
-                      required
-                    />
-                    <svg class="bk-field-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                      <path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z" stroke="#591212" stroke-width="1.8" />
-                      <circle cx="12" cy="9.5" r="2.5" stroke="#591212" stroke-width="1.8" />
-                    </svg>
-                  </div>
-                </div>
+              <div class="bk-wizard-nav bk-wizard-nav--end">
+                <button type="button" class="bk-nav-btn bk-nav-btn--next" data-next-step="2">
+                  Next: Customize Add-Ons →
+                </button>
               </div>
             </div>
 
-            <!-- Section 2: Contact Details -->
-            <div class="bk-section">
-              <div class="bk-section-banner">Contact Details</div>
-
-              <div class="bk-row bk-row--contact">
-                <div class="bk-field">
-                  <label class="bk-label" for="bk-name">Name</label>
-                  <div class="bk-input-wrap">
-                    <input
-                      type="text"
-                      id="bk-name"
-                      name="fullName"
-                      class="bk-input"
-                      placeholder="Enter your full name"
-                      autocomplete="name"
-                      required
-                    />
-                    <svg class="bk-field-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                      <circle cx="12" cy="8" r="4" stroke="#591212" stroke-width="1.8" />
-                      <path d="M5 20c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5" stroke="#591212" stroke-width="1.8" stroke-linecap="round" />
-                    </svg>
-                  </div>
-                </div>
-
-                <div class="bk-field">
-                  <label class="bk-label" for="bk-phone">Contact Number</label>
-                  <div class="bk-input-wrap">
-                    <input
-                      type="tel"
-                      id="bk-phone"
-                      name="phone"
-                      class="bk-input"
-                      placeholder="09XXXXXXXXX or +639XXXXXXXXX"
-                      autocomplete="tel"
-                      inputmode="tel"
-                      required
-                    />
-                    <svg class="bk-field-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                      <path d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.36 2.3.55 3.6.55a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.6 21 3 13.4 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.3.2 2.5.55 3.6a1 1 0 0 1-.25 1l-2.2 2.2z" stroke="#591212" stroke-width="1.8" stroke-linejoin="round" />
-                    </svg>
-                  </div>
-                  <p class="bk-field-error" id="bk-phone-error" role="alert" hidden></p>
-                </div>
+            <!-- STEP 2: Customize & Add-Ons -->
+            <div class="bk-step-panel" data-step-panel="2" hidden>
+              <div class="bk-card-header">
+                <p class="bk-step-eyebrow">Step 2 of 4</p>
+                <h2 class="bk-title">Customize Your Booth</h2>
+                <p class="bk-subtitle">Pick a photostrip template, share any notes, and optionally add studio extras</p>
               </div>
 
-              <div class="bk-row">
-                <div class="bk-field">
-                  <label class="bk-label" for="bk-email">Email Address</label>
-                  <div class="bk-input-wrap">
-                    <input
-                      type="email"
-                      id="bk-email"
-                      name="email"
-                      class="bk-input"
-                      placeholder="Enter your email address"
-                      autocomplete="email"
-                      required
-                    />
-                    <svg class="bk-field-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                      <rect x="3" y="5" width="18" height="14" rx="2" stroke="#591212" stroke-width="1.8" />
-                      <path d="M4 7l8 6 8-6" stroke="#591212" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                  </div>
-                </div>
-              </div>
-
-              <div class="bk-row">
+              <div class="bk-section">
+                <!-- Photostrip Template Visual Picker -->
                 <div class="bk-field">
                   <label class="bk-label" for="bk-template">Photostrip Template (Optional)</label>
-                  <div class="bk-input-wrap">
-                    <select id="bk-template" name="template" class="bk-input">
-                      <option value="">Studio default / decide later</option>
-                    </select>
+                  <select id="bk-template" name="template" class="bk-input" hidden>
+                    <option value="">Studio default / decide later</option>
+                  </select>
+                  <div class="bk-template-grid" id="bk-template-grid" role="radiogroup" aria-label="Choose a photostrip template">
+                    <p class="bk-addon-empty" style="font-size: 13px; color: #7a6a66; margin: 4px 0;">
+                      Loading studio templates...
+                    </p>
                   </div>
                 </div>
-              </div>
 
-              <div class="bk-row">
+                <!-- Additional Requests -->
                 <div class="bk-field">
-                  <label class="bk-label" for="bk-requests">Additional Requests</label>
+                  <label class="bk-label" for="bk-requests">Additional Requests (Optional)</label>
                   <div class="bk-textarea-wrap">
                     <textarea
                       id="bk-requests"
                       name="requests"
                       class="bk-textarea"
                       maxlength="300"
-                      placeholder="Add your personal request."
+                      placeholder="Share theme colors, special instructions, or venue setup notes."
                     ></textarea>
                     <span class="bk-char-count" id="bk-char-count">0/300</span>
                   </div>
                 </div>
+
+                <hr class="bk-divider" />
+
+                <!-- Optional Add-Ons (Bottom) -->
+                <div class="bk-addons-block">
+                  <h3 class="bk-subhead">Optional Add-Ons</h3>
+                  <div class="bk-addon-list" id="bk-addon-list">
+                    <p class="bk-addon-empty" style="font-size: 13px; color: #7a6a66; margin: 6px 0;">
+                      Loading available add-ons...
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bk-wizard-nav">
+                <button type="button" class="bk-nav-btn bk-nav-btn--back" data-prev-step="1">
+                  ← Back
+                </button>
+                <button type="button" class="bk-nav-btn bk-nav-btn--next" data-next-step="3">
+                  Next: Contact Details →
+                </button>
+              </div>
+            </div>
+
+            <!-- STEP 3: Contact Details -->
+            <div class="bk-step-panel" data-step-panel="3" hidden>
+              <div class="bk-card-header">
+                <p class="bk-step-eyebrow">Step 3 of 4</p>
+                <h2 class="bk-title">Contact Details</h2>
+                <p class="bk-subtitle">Where should the studio send booking updates and confirmation?</p>
+              </div>
+
+              <div class="bk-section">
+                <div class="bk-row bk-row--contact">
+                  <div class="bk-field">
+                    <label class="bk-label" for="bk-name">Full Name</label>
+                    <div class="bk-input-wrap">
+                      <input
+                        type="text"
+                        id="bk-name"
+                        name="fullName"
+                        class="bk-input"
+                        placeholder="Enter your full name"
+                        autocomplete="name"
+                        required
+                      />
+                      <svg class="bk-field-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="12" cy="8" r="4" stroke="#591212" stroke-width="1.8" />
+                        <path d="M5 20c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5" stroke="#591212" stroke-width="1.8" stroke-linecap="round" />
+                      </svg>
+                    </div>
+                  </div>
+
+                  <div class="bk-field">
+                    <label class="bk-label" for="bk-phone">Contact Number</label>
+                    <div class="bk-input-wrap">
+                      <input
+                        type="tel"
+                        id="bk-phone"
+                        name="phone"
+                        class="bk-input"
+                        placeholder="09XXXXXXXXX or +639XXXXXXXXX"
+                        autocomplete="tel"
+                        inputmode="tel"
+                        required
+                      />
+                      <svg class="bk-field-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.36 2.3.55 3.6.55a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.6 21 3 13.4 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.3.2 2.5.55 3.6a1 1 0 0 1-.25 1l-2.2 2.2z" stroke="#591212" stroke-width="1.8" stroke-linejoin="round" />
+                      </svg>
+                    </div>
+                    <p class="bk-field-error" id="bk-phone-error" role="alert" hidden></p>
+                  </div>
+                </div>
+
+                <div class="bk-row">
+                  <div class="bk-field">
+                    <label class="bk-label" for="bk-email">Email Address</label>
+                    <div class="bk-input-wrap">
+                      <input
+                        type="email"
+                        id="bk-email"
+                        name="email"
+                        class="bk-input"
+                        placeholder="Enter your email address"
+                        autocomplete="email"
+                        required
+                      />
+                      <svg class="bk-field-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <rect x="3" y="5" width="18" height="14" rx="2" stroke="#591212" stroke-width="1.8" />
+                        <path d="M4 7l8 6 8-6" stroke="#591212" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bk-wizard-nav">
+                <button type="button" class="bk-nav-btn bk-nav-btn--back" data-prev-step="2">
+                  ← Back
+                </button>
+                <button type="button" class="bk-nav-btn bk-nav-btn--next" data-next-step="4">
+                  Review Booking Summary →
+                </button>
+              </div>
+            </div>
+
+            <!-- STEP 4: Booking Summary (Final Step) -->
+            <div class="bk-step-panel" data-step-panel="4" hidden>
+              <div class="bk-card-header">
+                <p class="bk-step-eyebrow">Step 4 of 4</p>
+                <h2 class="bk-title" id="bk-summary-heading">Booking Summary</h2>
+                <p class="bk-subtitle">Review your package, event details, and estimated total before submitting</p>
+              </div>
+
+              <!-- Selected Package Banner -->
+              <div class="bk-pkg-banner">
+                <div class="bk-pkg-preview">
+                  <div class="bk-pkg-thumb">
+                    <img src="../../assets/e31f4.png" alt="PB&amp;J OG MAX photobooth" id="bk-pkg-img" />
+                  </div>
+                  <div class="bk-pkg-meta">
+                    <span class="bk-pkg-badge" id="bk-pkg-badge">Loading...</span>
+                    <p class="bk-pkg-name" id="bk-pkg-name">Loading package...</p>
+                    <p class="bk-pkg-studio" id="bk-pkg-studio">Loading studio...</p>
+                  </div>
+                </div>
+                <div class="bk-pkg-banner-price">
+                  <span class="bk-pkg-banner-label">Base Package</span>
+                  <p class="bk-pkg-price" id="bk-pkg-price">Loading...</p>
+                </div>
+              </div>
+
+              <div class="bk-step4-grid">
+                <!-- Left Card: Event & Contact Details -->
+                <div class="bk-step4-panel">
+                  <div class="bk-summary-details-block">
+                    <h3 class="bk-subhead">Event &amp; Contact Details</h3>
+                    <dl class="bk-summary-dl">
+                      <div class="bk-summary-dl-row">
+                        <dt>Event Date</dt>
+                        <dd id="bk-sum-date">Not selected</dd>
+                      </div>
+                      <div class="bk-summary-dl-row">
+                        <dt>Schedule</dt>
+                        <dd id="bk-sum-schedule">—</dd>
+                      </div>
+                      <div class="bk-summary-dl-row" hidden>
+                        <dt>Start Time</dt>
+                        <dd id="bk-sum-start">—</dd>
+                      </div>
+                      <div class="bk-summary-dl-row" hidden>
+                        <dt>End Time</dt>
+                        <dd id="bk-sum-end">—</dd>
+                      </div>
+                      <div class="bk-summary-dl-row" hidden>
+                        <dt>Total Duration</dt>
+                        <dd id="bk-sum-duration">—</dd>
+                      </div>
+                      <div class="bk-summary-dl-row">
+                        <dt>Event Type</dt>
+                        <dd id="bk-sum-type">—</dd>
+                      </div>
+                      <div class="bk-summary-dl-row">
+                        <dt>Location / Venue</dt>
+                        <dd id="bk-sum-venue">—</dd>
+                      </div>
+                      <div class="bk-summary-dl-row">
+                        <dt>Selected Add-ons</dt>
+                        <dd id="bk-sum-addons">None</dd>
+                      </div>
+                      <div class="bk-summary-dl-row">
+                        <dt>Host Name</dt>
+                        <dd id="bk-sum-contact-name">—</dd>
+                      </div>
+                      <div class="bk-summary-dl-row">
+                        <dt>Contact Number</dt>
+                        <dd id="bk-sum-phone">—</dd>
+                      </div>
+                      <div class="bk-summary-dl-row">
+                        <dt>Email Address</dt>
+                        <dd id="bk-sum-email">—</dd>
+                      </div>
+                    </dl>
+                  </div>
+                </div>
+
+                <!-- Right Card: Amount Breakdown -->
+                <div class="bk-step4-panel bk-step4-panel--amount">
+                  <div class="bk-amount-block">
+                    <h3 class="bk-subhead">Amount Breakdown</h3>
+
+                    <div class="bk-amount-row">
+                      <span>Package Price</span>
+                      <span id="bk-amount-base">₱0.00</span>
+                    </div>
+                    <div class="bk-amount-row" id="bk-amount-travel-row">
+                      <span>Travel Fee</span>
+                      <span id="bk-amount-travel">₱0.00</span>
+                    </div>
+                    <div class="bk-amount-row">
+                      <span>Add-ons</span>
+                      <span id="bk-amount-addons">₱0.00</span>
+                    </div>
+                    <div class="bk-amount-row" id="bk-amount-extra-hours-row" hidden>
+                      <span id="bk-amount-extra-hours-label">Additional Operating Hours</span>
+                      <span id="bk-amount-extra-hours">₱0.00</span>
+                    </div>
+                    <hr class="bk-divider" />
+                    <div class="bk-amount-row bk-amount-row--sub">
+                      <span>Required Downpayment (30% upon approval)</span>
+                      <span id="bk-amount-downpayment">₱0.00</span>
+                    </div>
+                    <div class="bk-amount-row bk-amount-row--sub">
+                      <span>Remaining Balance (70%)</span>
+                      <span id="bk-amount-balance">₱0.00</span>
+                    </div>
+                    <div class="bk-total-bar">
+                      <span>Total Amount</span>
+                      <span id="bk-amount-total">₱0.00</span>
+                    </div>
+                  </div>
+                  <p class="bk-no-charge-note">
+                    <strong>₱0.00 due today.</strong> Payment is only required after the studio approves your reservation request.
+                  </p>
+                </div>
+              </div>
+
+              <div class="bk-wizard-nav">
+                <button type="button" class="bk-nav-btn bk-nav-btn--back" data-prev-step="3">
+                  ← Back
+                </button>
+                <button type="button" class="bk-checkout-btn" id="bk-checkout-btn">
+                  Submit Reservation Request
+                </button>
               </div>
             </div>
           </form>
         </section>
-
-        <!-- Right Card: Booking Summary -->
-        <aside class="bk-card bk-summary-card" aria-labelledby="bk-summary-heading">
-          <div class="bk-summary-top">
-            <h2 class="bk-title" id="bk-summary-heading">Booking Summary</h2>
-            <hr class="bk-divider bk-divider--strong" />
-
-            <!-- Selected Package Preview -->
-            <div class="bk-pkg-preview">
-              <div class="bk-pkg-thumb">
-                <img src="../../assets/e31f4.png" alt="PB&amp;J OG MAX photobooth" id="bk-pkg-img" />
-              </div>
-              <div class="bk-pkg-meta">
-                <span class="bk-pkg-badge" id="bk-pkg-badge">Loading...</span>
-                <p class="bk-pkg-name" id="bk-pkg-name">Loading package...</p>
-                <p class="bk-pkg-studio" id="bk-pkg-studio">Loading studio...</p>
-                <p class="bk-pkg-price" id="bk-pkg-price">Loading...</p>
-              </div>
-            </div>
-
-            <hr class="bk-divider bk-divider--strong" />
-
-            <!-- Add ons -->
-            <div class="bk-addons-block">
-              <h3 class="bk-subhead">Add ons</h3>
-
-              <div class="bk-addon-list" id="bk-addon-list">
-                <p class="bk-addon-empty" style="font-size: 13px; color: #7a6a66; margin: 6px 0;">
-                  Loading available add-ons...
-                </p>
-              </div>
-            </div>
-
-            <hr class="bk-divider bk-divider--strong" />
-
-            <!-- Event Details Summary -->
-            <div class="bk-summary-details-block">
-              <h3 class="bk-subhead">Event Details Summary</h3>
-              <dl class="bk-summary-dl">
-                <div class="bk-summary-dl-row">
-                  <dt>Event Date</dt>
-                  <dd id="bk-sum-date">Not selected</dd>
-                </div>
-                <div class="bk-summary-dl-row">
-                  <dt>Start Time</dt>
-                  <dd id="bk-sum-start">—</dd>
-                </div>
-                <div class="bk-summary-dl-row">
-                  <dt>End Time</dt>
-                  <dd id="bk-sum-end">—</dd>
-                </div>
-                <div class="bk-summary-dl-row">
-                  <dt>Total Duration</dt>
-                  <dd id="bk-sum-duration">—</dd>
-                </div>
-                <div class="bk-summary-dl-row">
-                  <dt>Event Type</dt>
-                  <dd id="bk-sum-type">—</dd>
-                </div>
-                <div class="bk-summary-dl-row">
-                  <dt>Location / Venue</dt>
-                  <dd id="bk-sum-venue">—</dd>
-                </div>
-                <div class="bk-summary-dl-row">
-                  <dt>Selected Add-ons</dt>
-                  <dd id="bk-sum-addons">None</dd>
-                </div>
-              </dl>
-            </div>
-
-            <hr class="bk-divider bk-divider--strong" />
-
-            <!-- Amount Breakdown -->
-            <div class="bk-amount-block">
-              <h3 class="bk-subhead">Amount</h3>
-
-              <div class="bk-amount-row">
-                <span>Package Price</span>
-                <span id="bk-amount-base">₱0.00</span>
-              </div>
-              <div class="bk-amount-row" id="bk-amount-travel-row">
-                <span>Travel Fee</span>
-                <span id="bk-amount-travel">₱0.00</span>
-              </div>
-              <div class="bk-amount-row">
-                <span>Add ons</span>
-                <span id="bk-amount-addons">₱0.00</span>
-              </div>
-              <div class="bk-amount-row" id="bk-amount-extra-hours-row" hidden>
-                <span id="bk-amount-extra-hours-label">Additional Operating Hours</span>
-                <span id="bk-amount-extra-hours">₱0.00</span>
-              </div>
-              <div class="bk-total-bar">
-                <span>Total Amount</span>
-                <span id="bk-amount-total">₱0.00</span>
-              </div>
-              <div class="bk-amount-row bk-amount-row--sub">
-                <span>Required Downpayment (30% upon approval)</span>
-                <span id="bk-amount-downpayment">₱0.00</span>
-              </div>
-              <div class="bk-amount-row bk-amount-row--sub">
-                <span>Remaining Balance (70%)</span>
-                <span id="bk-amount-balance">₱0.00</span>
-              </div>
-              <p class="bk-no-charge-note">
-                <strong>₱0.00 due today.</strong> Payment is only required after the studio approves your reservation request.
-              </p>
-            </div>
-          </div>
-
-          <button type="button" class="bk-checkout-btn" id="bk-checkout-btn">
-            Submit Reservation Request
-          </button>
-        </aside>
       </div>
     </div>
   </main>
-
-  <!-- Shared Flicksy Footer (rendered by js/layout.js) -->
-  <footer class="site-footer" data-shared-footer data-base-path="../../" data-active-nav="packages"></footer>
 
   <!-- Interactive Confirmation / Cart / Account Modal -->
   <div class="flicksy-modal-backdrop" id="flicksy-modal" hidden aria-hidden="true">

@@ -72,8 +72,10 @@
   const occasionSelect = document.getElementById("filter-occasion");
   const locationSelect = document.getElementById("filter-location");
   const priceSelect = document.getElementById("filter-price");
-  const budgetInput = document.getElementById("filter-budget");
-  const budgetErrorEl = document.getElementById("filter-budget-error");
+  const customPriceWrap = document.getElementById("pkg-custom-price-wrap");
+  const priceMinInput = document.getElementById("filter-price-min");
+  const priceMaxInput = document.getElementById("filter-price-max");
+  const priceErrorEl = document.getElementById("filter-price-error");
   const resultsCountEl = document.getElementById("pkg-results-count");
   const loadingBarEl = document.getElementById("pkg-loading-bar");
   const resetBtn = document.getElementById("filter-reset-btn");
@@ -216,36 +218,60 @@
   /* ------------------------------------------------------------------------
      4. Package Filtering (Search, Occasion, Location, Price Range)
      ------------------------------------------------------------------------ */
-  function matchesPriceRange(price, rangeKey) {
+  function syncCustomPriceVisibility() {
+    const isCustom = priceSelect?.value === "custom";
+    if (customPriceWrap) customPriceWrap.hidden = !isCustom;
+    if (!isCustom && priceErrorEl) priceErrorEl.hidden = true;
+  }
+
+  function parseCustomPriceRange() {
+    if (priceSelect?.value !== "custom") {
+      if (priceErrorEl) priceErrorEl.hidden = true;
+      return { valid: true, min: null, max: null };
+    }
+
+    const rawMin = (priceMinInput?.value || "").trim();
+    const rawMax = (priceMaxInput?.value || "").trim();
+    const min = rawMin ? Number(rawMin) : null;
+    const max = rawMax ? Number(rawMax) : null;
+
+    if ((min !== null && (!Number.isFinite(min) || min < 0)) || (max !== null && (!Number.isFinite(max) || max < 0))) {
+      if (priceErrorEl) {
+        priceErrorEl.textContent = "Please enter valid non-negative prices.";
+        priceErrorEl.hidden = false;
+      }
+      return { valid: false, min: null, max: null };
+    }
+
+    if (min !== null && max !== null && min > max) {
+      if (priceErrorEl) {
+        priceErrorEl.textContent = "Min price cannot exceed max price.";
+        priceErrorEl.hidden = false;
+      }
+      return { valid: false, min: null, max: null };
+    }
+
+    if (priceErrorEl) priceErrorEl.hidden = true;
+    return { valid: true, min, max };
+  }
+
+  function matchesPriceRange(price, rangeKey, customRange) {
     if (!rangeKey) return true;
     if (rangeKey === "under-19000") return price < 19000;
     if (rangeKey === "19000-20000") return price >= 19000 && price <= 20000;
     if (rangeKey === "above-20000") return price > 20000;
+    if (rangeKey === "custom") {
+      const aboveMin = customRange.min === null || price >= customRange.min;
+      const belowMax = customRange.max === null || price <= customRange.max;
+      return aboveMin && belowMax;
+    }
     return true;
   }
 
-  function parseBudgetInput() {
-    const raw = (budgetInput?.value || "").trim();
-    if (!raw) {
-      if (budgetErrorEl) budgetErrorEl.hidden = true;
-      return { valid: true, value: null };
-    }
-    const num = Number(raw);
-    if (!Number.isFinite(num) || num < 0) {
-      if (budgetErrorEl) {
-        budgetErrorEl.textContent = "Please enter a valid non-negative budget amount.";
-        budgetErrorEl.hidden = false;
-      }
-      return { valid: false, value: null };
-    }
-    if (budgetErrorEl) budgetErrorEl.hidden = true;
-    return { valid: true, value: num };
-  }
-
   function applyFilters({ announce = false } = {}) {
-    const budgetCheck = parseBudgetInput();
-    if (!budgetCheck.valid) {
-      if (announce) showToast("Please enter a valid budget amount.");
+    const customRange = parseCustomPriceRange();
+    if (!customRange.valid) {
+      if (announce) showToast("Please enter a valid custom price range.");
       return;
     }
 
@@ -255,7 +281,6 @@
     const occasion = occasionSelect?.value || "";
     const location = (locationSelect?.value || "").toLowerCase();
     const priceRange = priceSelect?.value || "";
-    const maxBudget = budgetCheck.value;
 
     let visibleCount = 0;
 
@@ -271,10 +296,9 @@
         !query || name.includes(query) || studio.includes(query) || keywords.includes(query);
       const matchesOccasion = !occasion || occasion === "Others" || occasions.includes(occasion);
       const matchesLocation = !location || locationsBlob.includes(location.replace(" city", ""));
-      const matchesPrice = matchesPriceRange(price, priceRange);
-      const matchesBudget = maxBudget === null || price <= maxBudget;
+      const matchesPrice = matchesPriceRange(price, priceRange, customRange);
 
-      const isVisible = matchesSearch && matchesOccasion && matchesLocation && matchesPrice && matchesBudget;
+      const isVisible = matchesSearch && matchesOccasion && matchesLocation && matchesPrice;
       card.style.display = isVisible ? "" : "none";
       if (isVisible) visibleCount += 1;
     });
@@ -301,8 +325,10 @@
     if (occasionSelect) occasionSelect.value = "";
     if (locationSelect) locationSelect.value = "";
     if (priceSelect) priceSelect.value = "";
-    if (budgetInput) budgetInput.value = "";
-    if (budgetErrorEl) budgetErrorEl.hidden = true;
+    if (priceMinInput) priceMinInput.value = "";
+    if (priceMaxInput) priceMaxInput.value = "";
+    if (priceErrorEl) priceErrorEl.hidden = true;
+    syncCustomPriceVisibility();
     try {
       localStorage.removeItem(FILTER_STORAGE_KEY);
     } catch {
@@ -314,7 +340,7 @@
   if (filterForm) {
     filterForm.addEventListener("submit", (e) => {
       e.preventDefault();
-      if (!parseBudgetInput().valid) return;
+      if (!parseCustomPriceRange().valid) return;
       try {
         localStorage.setItem(
           FILTER_STORAGE_KEY,
@@ -323,7 +349,8 @@
             occasion: occasionSelect?.value || "",
             location: locationSelect?.value || "",
             price: priceSelect?.value || "",
-            budget: budgetInput?.value || "",
+            priceMin: priceMinInput?.value || "",
+            priceMax: priceMaxInput?.value || "",
           })
         );
       } catch {
@@ -333,7 +360,7 @@
     });
   }
 
-  [searchInput, budgetInput].forEach((el) => {
+  [searchInput, priceMinInput, priceMaxInput].forEach((el) => {
     if (!el) return;
     el.addEventListener("input", () => {
       clearTimeout(filterDebounceTimer);
@@ -341,10 +368,17 @@
     });
   });
 
-  [occasionSelect, locationSelect, priceSelect].forEach((el) => {
+  [occasionSelect, locationSelect].forEach((el) => {
     if (!el) return;
     el.addEventListener("change", () => applyFilters());
   });
+
+  if (priceSelect) {
+    priceSelect.addEventListener("change", () => {
+      syncCustomPriceVisibility();
+      applyFilters();
+    });
+  }
 
   if (resetBtn) resetBtn.addEventListener("click", resetFilters);
   if (emptyResetBtn) emptyResetBtn.addEventListener("click", resetFilters);
@@ -355,12 +389,19 @@
     const urlSearch = params.get("search");
     const urlLocation = params.get("location");
     const urlBudget = params.get("budget");
+    const urlPriceMin = params.get("priceMin");
+    const urlPriceMax = params.get("priceMax");
 
-    if (urlOccasion || urlSearch || urlLocation || urlBudget) {
+    if (urlOccasion || urlSearch || urlLocation || urlBudget || urlPriceMin || urlPriceMax) {
       if (urlOccasion && occasionSelect) occasionSelect.value = urlOccasion;
       if (urlSearch && searchInput) searchInput.value = urlSearch;
       if (urlLocation && locationSelect) locationSelect.value = urlLocation;
-      if (urlBudget && budgetInput) budgetInput.value = urlBudget;
+      if (urlBudget || urlPriceMin || urlPriceMax) {
+        if (priceSelect) priceSelect.value = "custom";
+        if (urlPriceMin && priceMinInput) priceMinInput.value = urlPriceMin;
+        if ((urlPriceMax || urlBudget) && priceMaxInput) priceMaxInput.value = urlPriceMax || urlBudget;
+      }
+      syncCustomPriceVisibility();
       applyFilters();
       return;
     }
@@ -372,11 +413,13 @@
         if (occasionSelect && saved.occasion) occasionSelect.value = saved.occasion;
         if (locationSelect && saved.location) locationSelect.value = saved.location;
         if (priceSelect && saved.price) priceSelect.value = saved.price;
-        if (budgetInput && saved.budget) budgetInput.value = saved.budget;
+        if (priceMinInput && saved.priceMin) priceMinInput.value = saved.priceMin;
+        if (priceMaxInput && saved.priceMax) priceMaxInput.value = saved.priceMax;
       }
     } catch {
       // Ignore
     }
+    syncCustomPriceVisibility();
     applyFilters();
   }
 

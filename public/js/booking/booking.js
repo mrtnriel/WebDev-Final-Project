@@ -196,23 +196,40 @@
 
     if (sumDateEl) sumDateEl.textContent = formattedDate;
     const ts = timeState || (typeof getSelectedTimeState === "function" ? getSelectedTimeState() : null);
+    const sumScheduleEl = document.getElementById("bk-sum-schedule");
     if (ts && ts.valid) {
-      if (sumStartEl) sumStartEl.textContent = formatTime12(ts.startMins);
-      if (sumEndEl) sumEndEl.textContent = formatTime12(ts.endMins);
+      const startLabel = formatTime12(ts.startMins);
+      const endLabel = formatTime12(ts.endMins);
+      if (sumStartEl) sumStartEl.textContent = startLabel;
+      if (sumEndEl) sumEndEl.textContent = endLabel;
       if (sumDurationEl) {
         sumDurationEl.textContent =
           ts.extraHours > 0
             ? `${ts.durationHours} hrs (6 hrs std + ${ts.extraHours} extra)`
             : `${ts.durationHours} hr${ts.durationHours === 1 ? "" : "s"} (Standard)`;
       }
+      if (sumScheduleEl) {
+        const extraTag = ts.extraHours > 0 ? `, +${ts.extraHours} hr extra` : "";
+        sumScheduleEl.textContent = `${startLabel} – ${endLabel} (${ts.durationHours} hrs${extraTag})`;
+      }
     } else {
       if (sumStartEl) sumStartEl.textContent = startTimeSelect?.value ? formatTime12(parseMinutes(startTimeSelect.value)) : "—";
       if (sumEndEl) sumEndEl.textContent = endTimeSelect?.value ? formatTime12(parseMinutes(endTimeSelect.value)) : "—";
       if (sumDurationEl) sumDurationEl.textContent = "—";
+      if (sumScheduleEl) sumScheduleEl.textContent = "—";
     }
     if (sumTypeEl) sumTypeEl.textContent = (document.getElementById("bk-event-type")?.value || "").trim() || "—";
     if (sumVenueEl) sumVenueEl.textContent = (document.getElementById("bk-event-venue")?.value || "").trim() || "—";
     if (sumAddonsEl) sumAddonsEl.textContent = selectedAddons.length > 0 ? selectedAddons.join(", ") : "None";
+    const sumContactNameEl = document.getElementById("bk-sum-contact-name");
+    const sumPhoneEl = document.getElementById("bk-sum-phone");
+    const sumEmailEl = document.getElementById("bk-sum-email");
+    const cName = (document.getElementById("bk-name")?.value || "").trim();
+    const cPhone = (document.getElementById("bk-phone")?.value || "").trim();
+    const cEmail = (document.getElementById("bk-email")?.value || "").trim();
+    if (sumContactNameEl) sumContactNameEl.textContent = cName || "—";
+    if (sumPhoneEl) sumPhoneEl.textContent = cPhone || "—";
+    if (sumEmailEl) sumEmailEl.textContent = cEmail || "—";
   }
 
   function saveBookingDraft() {
@@ -344,6 +361,7 @@
 
   async function loadStudioTemplates(studioId) {
     const selectEl = document.getElementById("bk-template");
+    const gridEl = document.getElementById("bk-template-grid");
     if (!selectEl || !api || !studioId) return;
     try {
       const res = await api.get(`/marketplace/templates?studio_id=${Number(studioId)}`);
@@ -355,12 +373,81 @@
         opt.textContent = tpl.name;
         selectEl.appendChild(opt);
       });
+
       const preTpl = params.get("template_id");
-      if (preTpl && templates.some((t) => String(t.template_id) === preTpl)) {
-        selectEl.value = preTpl;
+      let savedDraftTpl = "";
+      try {
+        const rawDraft = sessionStorage.getItem(DRAFT_STORAGE_KEY);
+        if (rawDraft) savedDraftTpl = String(JSON.parse(rawDraft)?.templateId || "");
+      } catch {
+        // Ignore storage errors
+      }
+      const initialVal =
+        preTpl && templates.some((t) => String(t.template_id) === preTpl)
+          ? preTpl
+          : savedDraftTpl && templates.some((t) => String(t.template_id) === savedDraftTpl)
+            ? savedDraftTpl
+            : "";
+      selectEl.value = initialVal;
+
+      if (gridEl) {
+        const defaultCard = `
+          <button type="button" class="bk-template-card${initialVal === "" ? " is-selected" : ""}" data-tpl-id="" role="radio" aria-checked="${initialVal === ""}">
+            <span class="bk-template-check" aria-hidden="true">✓</span>
+            <div class="bk-template-thumb bk-template-thumb--default">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="4" y="3" width="16" height="18" rx="2" stroke="currentColor" stroke-width="1.8" />
+                <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+              <span>Decide Later</span>
+            </div>
+            <span class="bk-template-name">Studio Default</span>
+          </button>`;
+
+        const tplCards = templates
+          .map((tpl) => {
+            const tid = String(tpl.template_id);
+            const selected = initialVal === tid;
+            const imgSrc = api.resolveAssetUrl(tpl.preview_url || "assets/e31f4.png", "../../");
+            return `
+              <button type="button" class="bk-template-card${selected ? " is-selected" : ""}" data-tpl-id="${escapeHtml(tid)}" role="radio" aria-checked="${selected}">
+                <span class="bk-template-check" aria-hidden="true">✓</span>
+                <div class="bk-template-thumb">
+                  <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(tpl.name)} photostrip template" loading="lazy" />
+                </div>
+                <span class="bk-template-name">${escapeHtml(tpl.name)}</span>
+              </button>`;
+          })
+          .join("");
+
+        gridEl.innerHTML = defaultCard + tplCards;
+
+        const cards = Array.from(gridEl.querySelectorAll(".bk-template-card"));
+        cards.forEach((card) => {
+          card.addEventListener("click", () => {
+            const chosen = card.dataset.tplId || "";
+            selectEl.value = chosen;
+            cards.forEach((c) => {
+              const isSel = (c.dataset.tplId || "") === chosen;
+              c.classList.toggle("is-selected", isSel);
+              c.setAttribute("aria-checked", String(isSel));
+            });
+            saveBookingDraft();
+          });
+        });
       }
     } catch {
       // Optional field; keep default option
+      if (gridEl) {
+        gridEl.innerHTML = `
+          <button type="button" class="bk-template-card is-selected" data-tpl-id="" role="radio" aria-checked="true">
+            <span class="bk-template-check" aria-hidden="true">✓</span>
+            <div class="bk-template-thumb bk-template-thumb--default">
+              <span>Decide Later</span>
+            </div>
+            <span class="bk-template-name">Studio Default</span>
+          </button>`;
+      }
     }
   }
 
@@ -1051,11 +1138,148 @@
     }
   }
 
+  /* ------------------------------------------------------------------------
+     6b. Multi-Step Booking Wizard Controller
+     ------------------------------------------------------------------------ */
+  let currentStep = 1;
+  const stepPanels = Array.from(document.querySelectorAll("[data-step-panel]"));
+  const stepBtns = Array.from(document.querySelectorAll("[data-step-btn]"));
+  const stepConnectors = Array.from(document.querySelectorAll(".bk-wizard-connector"));
+  const STEP_CHECK_SVG =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  function validateStep(stepNum) {
+    if (stepNum === 1) {
+      if (!dateInput || !dateInput.value) {
+        setDateError("Please pick an available event date from the calendar.");
+        showToast("Please select an event date.");
+        return false;
+      }
+      if (dateInput.value < localIsoToday) {
+        setDateError("Event date cannot be in the past.");
+        showToast("Event date cannot be in the past.");
+        return false;
+      }
+      if (isSelectedDateBlocked) {
+        showToast("That date is blocked on the studio calendar. Please pick another date.");
+        return false;
+      }
+      const timeState = getSelectedTimeState();
+      if (!timeState.valid) {
+        updateTimeValidationUI();
+        endTimeSelect?.focus();
+        showToast("Please select a valid start and end time.");
+        return false;
+      }
+      const step1Fields = ["bk-event-type", "bk-event-venue"];
+      for (const id of step1Fields) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const invalid = !(el.value || "").trim();
+        el.classList.toggle("is-invalid", invalid);
+        if (invalid) {
+          el.focus();
+          showToast("Please enter your event type and venue.");
+          return false;
+        }
+      }
+      return true;
+    }
+
+    if (stepNum === 2) {
+      return true;
+    }
+
+    if (stepNum === 3) {
+      const nameEl = document.getElementById("bk-name");
+      if (nameEl && !(nameEl.value || "").trim()) {
+        nameEl.classList.add("is-invalid");
+        nameEl.focus();
+        showToast("Please enter your full name.");
+        return false;
+      }
+      const normalizedPhone = validatePhoneField();
+      if (!normalizedPhone) {
+        phoneInputEl?.focus();
+        showToast("Please enter a valid Philippine mobile number (09XXXXXXXXX or +639XXXXXXXXX).");
+        return false;
+      }
+      if (phoneInputEl) phoneInputEl.value = normalizedPhone;
+      const emailEl = document.getElementById("bk-email");
+      const emailVal = (emailEl?.value || "").trim();
+      if (emailEl && (!emailVal || !emailVal.includes("@"))) {
+        emailEl.classList.add("is-invalid");
+        emailEl.focus();
+        showToast("Please enter a valid email address.");
+        return false;
+      }
+      return true;
+    }
+
+    return true;
+  }
+
+  function goToStep(targetStep) {
+    const clamped = Math.max(1, Math.min(4, Number(targetStep) || 1));
+    if (clamped > currentStep) {
+      for (let s = currentStep; s < clamped; s++) {
+        if (!validateStep(s)) return false;
+      }
+    }
+    currentStep = clamped;
+    stepPanels.forEach((panel) => {
+      panel.hidden = Number(panel.dataset.stepPanel) !== currentStep;
+    });
+    stepBtns.forEach((btn) => {
+      const n = Number(btn.dataset.stepBtn);
+      const isDone = n < currentStep;
+      const numEl = btn.querySelector(".bk-wizard-step__num");
+      btn.classList.toggle("is-active", n === currentStep);
+      btn.classList.toggle("is-done", isDone);
+      if (numEl) {
+        if (isDone) {
+          numEl.innerHTML = STEP_CHECK_SVG;
+        } else {
+          numEl.textContent = String(n);
+        }
+      }
+      if (n === currentStep) {
+        btn.setAttribute("aria-current", "step");
+      } else {
+        btn.removeAttribute("aria-current");
+      }
+    });
+    stepConnectors.forEach((conn, idx) => {
+      conn.classList.toggle("is-done", idx < currentStep - 1);
+    });
+    if (currentStep === 4) {
+      calculateTotals();
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return true;
+  }
+
+  document.querySelectorAll("[data-next-step]").forEach((btn) => {
+    btn.addEventListener("click", () => goToStep(Number(btn.dataset.nextStep)));
+  });
+
+  document.querySelectorAll("[data-prev-step]").forEach((btn) => {
+    btn.addEventListener("click", () => goToStep(Number(btn.dataset.prevStep)));
+  });
+
+  stepBtns.forEach((btn) => {
+    btn.addEventListener("click", () => goToStep(Number(btn.dataset.stepBtn)));
+  });
+
   if (checkoutBtn && formEl) {
     checkoutBtn.addEventListener("click", submitBookingRequest);
     formEl.addEventListener("submit", (e) => {
       e.preventDefault();
-      submitBookingRequest();
+      if (currentStep < 4) {
+        goToStep(currentStep + 1);
+      } else {
+        submitBookingRequest();
+      }
     });
   }
 
