@@ -94,24 +94,30 @@
             </div>
           </div>
 
-          <div class="sd-header-actions" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <button
-              type="button"
-              class="save-studio-btn sd-fav-btn"
-              id="sd-fav-btn"
-              aria-label="Save studio to favorites"
-              aria-pressed="false"
-            >
-              <svg class="flicksy-heart-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+          <div class="sd-header-actions">
+            <div class="sd-primary-actions">
+              <button
+                type="button"
+                class="sd-fav-btn"
+                id="sd-fav-btn"
+                aria-label="Save studio to favorites"
+                aria-pressed="false"
+                title="Save studio to favorites"
+              >
+                <svg class="flicksy-heart-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                </svg>
+              </button>
+              <button type="button" class="sd-message-btn" id="sd-message-btn">
+                <img src="../../assets/66156.svg" alt="" width="20" height="20" />
+                <span>Message Studio</span>
+              </button>
+            </div>
+            <button type="button" class="sd-report-btn" id="sd-report-btn" title="Report an issue with this studio">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 21V4m0 0h12.5l-2 4.5 2 4.5H4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
-            </button>
-            <button type="button" class="sd-message-btn" id="sd-message-btn">
-              <img src="../../assets/66156.svg" alt="" width="20" height="20" />
-              <span>Message Studio</span>
-            </button>
-            <button type="button" class="sd-report-btn" id="sd-report-btn" title="Report an issue with this studio" style="height:46px;padding:0 16px;border-radius:999px;border:1px solid rgba(92,13,16,0.28);background:transparent;color:#5c0d10;font:600 14px/1 inherit;cursor:pointer;">
-              Report
+              <span>Report studio</span>
             </button>
           </div>
         </div>
@@ -185,19 +191,17 @@
       </section>
 
       <!-- Add-ons & Booking Policy -->
-      <section class="sd-policies-grid" aria-label="Add-ons and booking policy">
+      <section class="sd-policies-card" aria-label="Add-ons and booking policy">
         <div class="sd-policy-col">
-          <h2 class="sd-section-title">Add-ons</h2>
-          <div class="sd-policy-card">
-            <p id="sd-addons-text"></p>
-          </div>
+          <h2 class="sd-policy-title">Add-ons</h2>
+          <p class="sd-policy-text" id="sd-addons-text"></p>
         </div>
 
+        <div class="sd-policy-divider" aria-hidden="true"></div>
+
         <div class="sd-policy-col">
-          <h2 class="sd-section-title">Booking Policy</h2>
-          <div class="sd-policy-card">
-            <p id="sd-policy-text"></p>
-          </div>
+          <h2 class="sd-policy-title">Booking Policy</h2>
+          <p class="sd-policy-text" id="sd-policy-text"></p>
         </div>
       </section>
     </div>
