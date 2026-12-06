@@ -89,6 +89,7 @@
           id="nav-search-bag-btn"
           aria-label="View booking cart"
           title="Booking Cart"
+          hidden
         >
           <svg width="22" height="22" viewBox="45 0 23 22" fill="none" aria-hidden="true">
             <path d="M51.6216 6H51.269C50.0945 6 49.5075 6 49.0311 6.21901C48.6113 6.41206 48.2536 6.72298 47.9987 7.11572C47.7097 7.56127 47.6125 8.15482 47.4194 9.34228L46.2811 16.3423L46.2806 16.3449C46.0203 17.9457 45.8901 18.7465 46.1163 19.3706C46.3148 19.9185 46.6951 20.3777 47.1898 20.6686C47.7536 21 48.5455 21 50.1304 21H62.8692C64.4542 21 65.2474 21 65.8111 20.6686C66.3058 20.3777 66.6852 19.9185 66.8838 19.3706C67.1099 18.7467 66.9797 17.9463 66.7196 16.3467L66.7186 16.3423L65.5803 9.34228C65.3872 8.15483 65.2905 7.56127 65.0014 7.11572C64.7466 6.72298 64.3886 6.41206 63.9688 6.21901C63.4924 6 62.9058 6 61.7312 6H61.3784M51.6216 6H61.3784M51.6216 6C51.6216 3.23858 53.8057 1 56.5 1C59.1942 1 61.3784 3.23858 61.3784 6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#FCFFD4" />
@@ -541,6 +542,7 @@
 
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
+      closeNotifDropdown();
       const willOpen = menu.hidden;
       if (willOpen) renderAccountDropdown();
       menu.hidden = !willOpen;
@@ -586,6 +588,35 @@
     return `${base}pages/client/bookings.html`;
   }
 
+  function formatRelativeTime(isoString) {
+    if (!isoString) return "";
+    const ts = new Date(isoString).getTime();
+    if (Number.isNaN(ts)) return "";
+    const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    if (diffSec < 60) return "Just now";
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `${diffMin}m ago`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr}h ago`;
+    const diffDay = Math.floor(diffHr / 24);
+    if (diffDay < 7) return `${diffDay}d ago`;
+    return new Date(ts).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  }
+
+  function getNotifIconSvg(type) {
+    const t = String(type || "").toLowerCase();
+    if (t === "message") {
+      return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`;
+    }
+    if (t === "payment") {
+      return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>`;
+    }
+    if (t === "booking") {
+      return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
+    }
+    return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`;
+  }
+
   function renderNotifDropdown() {
     const menu = document.getElementById("nav-notif-dropdown");
     const badge = document.getElementById("nav-notif-badge");
@@ -604,18 +635,30 @@
         ? `<p class="nav-notif-empty">You’re all caught up!</p>`
         : cachedNotifications
             .slice(0, 12)
-            .map(
-              (n) => `
+            .map((n) => {
+              const typeLabel = String(n.type || "update").toLowerCase();
+              const timeText = formatRelativeTime(n.created_at);
+              return `
               <button type="button" class="nav-notif-item${n.is_read ? "" : " is-unread"}" data-notif-id="${n.notification_id}" data-notif-href="${escapeHtml(resolveNotifHref(n, base))}">
-                <span class="nav-notif-msg">${escapeHtml(n.message)}</span>
-                <span class="nav-notif-meta">${escapeHtml(n.type || "update")}</span>
-              </button>`
-            )
+                <span class="nav-notif-item-icon">${getNotifIconSvg(typeLabel)}</span>
+                <span class="nav-notif-item-body">
+                  <span class="nav-notif-msg">${escapeHtml(n.message)}</span>
+                  <span class="nav-notif-meta-row">
+                    <span class="nav-notif-meta">${escapeHtml(typeLabel)}</span>
+                    ${timeText ? `<span class="nav-notif-time">${escapeHtml(timeText)}</span>` : ""}
+                  </span>
+                </span>
+                ${n.is_read ? "" : `<span class="nav-notif-dot" aria-label="Unread"></span>`}
+              </button>`;
+            })
             .join("");
 
     menu.innerHTML = `
       <div class="nav-notif-head">
-        <strong>Notifications</strong>
+        <span class="nav-notif-title">
+          <strong>Notifications</strong>
+          ${unreadCount > 0 ? `<span class="nav-notif-count">${unreadCount}</span>` : ""}
+        </span>
         ${unreadCount > 0 ? `<button type="button" class="nav-notif-mark-all" id="nav-notif-mark-all">Mark all read</button>` : ""}
       </div>
       <div class="nav-notif-list">${itemsHtml}</div>
@@ -717,6 +760,9 @@
     const user = api ? api.getUser() : null;
     const isAuthed = Boolean(api && api.isAuthenticated() && user);
 
+    const bagBtn = document.getElementById("nav-search-bag-btn");
+    if (bagBtn) bagBtn.hidden = !isAuthed;
+
     accountBtn.classList.toggle("is-authenticated", isAuthed);
     if (isAuthed) {
       const displayName = user.full_name || user.email || "Account";
@@ -738,6 +784,22 @@
   bindAccountDropdownEvents();
   bindNotifDropdownEvents();
   updateAccountIndicator();
+
+  const bagBtnEl = document.getElementById("nav-search-bag-btn");
+  if (bagBtnEl) {
+    bagBtnEl.addEventListener("click", () => {
+      closeAccountDropdown();
+      closeNotifDropdown();
+    });
+  }
+
+  const mobileMenuBtnEl = document.getElementById("mobile-menu-btn");
+  if (mobileMenuBtnEl) {
+    mobileMenuBtnEl.addEventListener("click", () => {
+      closeAccountDropdown();
+      closeNotifDropdown();
+    });
+  }
 
   // Silently verify existing JWT session on load
   if (window.FlicksyAPI && window.FlicksyAPI.isAuthenticated()) {

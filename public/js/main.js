@@ -15,8 +15,11 @@
     const viewportHeight = window.innerHeight || 800;
     const headerHeight = document.querySelector(".site-header")?.offsetHeight || 56;
     const widthScale = Math.min(1, viewportWidth / 1920);
-    const heroHeightScale = Math.max(0.42, (viewportHeight - headerHeight) / 1114);
-    const heroScale = Math.min(widthScale, heroHeightScale);
+    const heroHeaderHeight = document.querySelector(".hero-header")?.offsetHeight || 240;
+    const heroScale =
+      viewportWidth <= 900
+        ? widthScale
+        : Math.min(widthScale, Math.max(0.45, (viewportHeight - headerHeight - heroHeaderHeight) / 809));
 
     document.documentElement.style.setProperty("--stage-scale", Math.min(0.78, widthScale).toFixed(4));
     document.documentElement.style.setProperty("--hero-scale", heroScale.toFixed(4));
@@ -301,12 +304,31 @@
       const list = Array.isArray(res.data) ? res.data : [];
       list.forEach((s) => {
         liveStudiosByName[s.studio_name] = s;
-        const card = document.querySelector(`.studio-card [data-studio="${s.studio_id}"]`)?.closest(".studio-card");
+        const card =
+          document.querySelector(`.studio-card [data-studio="${s.studio_id}"]`)?.closest(".studio-card") ||
+          Array.from(document.querySelectorAll(".studio-card")).find(
+            (el) => el.querySelector(".studio-name")?.textContent.trim() === s.studio_name
+          );
         if (card) {
           const ratingSpan = card.querySelector(".rating-pill span");
           if (ratingSpan) {
             const count = Number(s.total_reviews || 0);
             ratingSpan.textContent = count > 0 ? `${Number(s.average_rating || 5).toFixed(1)} (${count})` : "5.0 (New)";
+          }
+
+          const rawCover = s.cover_photo_url || s.logo_url;
+          const coverImg = card.querySelector(".studio-card-bg img");
+          if (coverImg && rawCover) {
+            const resolvedUrl = window.FlicksyAPI.resolveAssetUrl(rawCover, "");
+            if (resolvedUrl) {
+              coverImg.src = resolvedUrl;
+              coverImg.alt = s.studio_name || coverImg.alt;
+            }
+          }
+
+          const ctaLink = card.querySelector(".studio-cta-btn");
+          if (ctaLink && s.studio_id) {
+            ctaLink.setAttribute("href", `pages/studios/studio-details.html?id=${encodeURIComponent(s.studio_id)}`);
           }
         }
       });
@@ -317,69 +339,12 @@
 
   hydrateLandingStudios();
 
-  document.querySelectorAll(".studio-cta-btn").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const name = btn.dataset.studioName;
-
-      openModal({
-        eyebrow: "LOADING STUDIO",
-        title: name,
-        html: `
-          <div class="flicksy-loading-state" role="status" aria-live="polite" style="padding:24px;border:none;background:transparent;">
-            <div class="flicksy-loading-spinner" aria-hidden="true"></div>
-            <p>Loading studio details and packages...</p>
-          </div>
-        `,
-      });
-
+  document.querySelectorAll(".studio-cta-btn").forEach((link) => {
+    link.addEventListener("click", () => {
       try {
-        if (!liveStudiosByName[name] && window.FlicksyAPI) {
-          await hydrateLandingStudios();
-        }
-        const liveStudio = liveStudiosByName[name];
-        if (!liveStudio) {
-          throw new Error("Unable to load studio details. Make sure the backend server is running.");
-        }
-
-        const detailRes = await window.FlicksyAPI.get(`/marketplace/studios/${liveStudio.studio_id}`);
-        const detail = detailRes.data;
-
-        const ratingText = `${Number(liveStudio.average_rating || 5).toFixed(1)} (${liveStudio.total_reviews || 0})`;
-        const locationText = liveStudio.location || "Metro Manila";
-        const priceText = `₱${Number(liveStudio.starting_price || 0).toLocaleString("en-PH")}`;
-        const descriptionText = detail?.description || liveStudio.description || "";
-        const packagesHtml = (detail?.packages || [])
-          .map(
-            (p) =>
-              `<li><strong>${escapeHtml(p.name)}</strong> — ₱${Number(p.price).toLocaleString("en-PH")} (${Number(p.duration_hours || 0)} hrs)</li>`
-          )
-          .join("");
-
-        openModal({
-          eyebrow: `${locationText} · ★ ${ratingText} · Starting at ${priceText}`,
-          title: liveStudio.studio_name,
-          html: `
-            <p>${escapeHtml(descriptionText)}</p>
-            <div>
-              <strong>Available Packages:</strong>
-              <ul style="margin-top: 8px; padding-left: 20px; display: grid; gap: 6px;">
-                ${packagesHtml || "<li>View studio page for package details.</li>"}
-              </ul>
-            </div>
-            <p style="font-size: 14px; color: #5c0d10;">
-              Zero upfront charge to request a date hold. Pay the 30% downpayment only after the studio accepts.
-            </p>
-            <a href="pages/studios/studio-details.html?id=${liveStudio.studio_id}" class="modal-action-btn" style="text-align:center;">
-              View Full Studio &amp; Packages
-            </a>
-          `,
-        });
-      } catch (err) {
-        openModal({
-          eyebrow: "CONNECTION ERROR",
-          title: name,
-          html: `<p>${escapeHtml(err.message || "Could not fetch studio details from server.")}</p>`,
-        });
+        sessionStorage.setItem("flicksy_studios_return_url", window.location.href);
+      } catch {
+        // Ignore storage errors
       }
     });
   });
