@@ -178,7 +178,7 @@
 
     document.title = isSignup
       ? "Sign Up — Flicksy Photobooth Rentals"
-      : "Login — Flicksy Photobooth Rentals";
+      : "Log In — Flicksy Photobooth Rentals";
 
     clearErrors();
 
@@ -328,7 +328,7 @@
         return;
       }
 
-      setButtonLoading(loginForm, true, "Signing in...");
+      setButtonLoading(loginForm, true, "Logging in...");
       try {
         const data = await api.login(email, password);
         const displayName = data.user?.full_name || email;
