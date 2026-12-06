@@ -333,9 +333,7 @@
     if (action === "signout") {
       if (api) await api.logout();
       updateAccountIndicator();
-      if (window.location.pathname.includes("/pages/client/")) {
-        window.location.href = `${base}pages/auth/login.html`;
-      }
+      window.location.href = `${base}pages/auth/login.html`;
       return;
     }
 

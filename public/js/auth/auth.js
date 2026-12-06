@@ -134,7 +134,7 @@
       return;
     }
     setTimeout(() => {
-      window.location.href = "../client/bookings.html";
+      window.location.href = "../../index.html";
     }, 450);
   }
 
