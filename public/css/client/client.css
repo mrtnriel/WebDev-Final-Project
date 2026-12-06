@@ -549,26 +549,43 @@ body.client-page {
   justify-content: center;
   background-color: var(--bg-subtle);
   border: 1.5px solid var(--border-subtle);
+  color: var(--ink-muted);
   position: relative;
   z-index: 2;
   margin-bottom: 12px;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
 }
 
 .cp-step.is-done .cp-step__circle {
   background-color: var(--sage);
   border-color: var(--sage);
+  color: var(--bg-white);
 }
 
 .cp-step.is-current .cp-step__circle {
   background-color: var(--gold);
   border-color: var(--gold);
+  color: var(--maroon-deep);
   box-shadow: 0 0 0 6px #fff9e6;
 }
 
-.cp-step__icon {
-  width: 26px;
-  height: 26px;
-  object-fit: contain;
+.cp-step__icon,
+.cp-step__check {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
+.cp-step__check {
+  display: none;
+}
+
+.cp-step.is-done .cp-step__icon {
+  display: none;
+}
+
+.cp-step.is-done .cp-step__check {
+  display: block;
 }
 
 .cp-step__label {

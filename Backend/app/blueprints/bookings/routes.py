@@ -313,7 +313,9 @@ def get_booking_detail(booking_id):
                     s.vendor_id,
                     s.location AS studio_location,
                     s.logo_url AS studio_logo,
+                    s.cover_photo_url AS studio_cover_photo,
                     p.name AS package_name,
+                    p.image_url AS package_image,
                     p.duration_hours,
                     pt.name AS template_name,
                     pt.preview_url AS template_preview

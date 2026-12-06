@@ -121,6 +121,17 @@
               </div>
             </div>
           </div>
+
+          <!-- Booking Reference & Policy Note -->
+          <div class="co-summary-footer" id="co-summary-footer">
+            <div class="co-summary-footer-row">
+              <span class="co-summary-ref-label">Booking Reference</span>
+              <span class="co-summary-ref-val" id="co-summary-ref">—</span>
+            </div>
+            <p class="co-summary-policy">
+              Your 30% downpayment secures your event date with the studio. The remaining 70% balance is settled directly on-site on your event day.
+            </p>
+          </div>
         </section>
 
         <!-- Right Card: Payment -->
@@ -175,29 +186,25 @@
             </div>
 
             <!-- Status Notice Banner (hydrated by checkout.js based on booking status) -->
-            <div
-              id="co-status-banner"
-              hidden
-              style="margin: 14px 0; padding: 12px 14px; border-radius: 10px; background: #fff6f3; border: 1px solid #e7c6be; color: #5c0d10; font-size: 13px; line-height: 1.45;"
-            ></div>
+            <div id="co-status-banner" class="co-status-banner" hidden></div>
 
             <!-- Payment Method -->
-            <div class="co-method-block" id="co-method-block">
+            <div class="co-method-block" id="co-method-block" role="radiogroup" aria-label="Payment method">
               <h3 class="co-subhead">Payment Method</h3>
 
-              <!-- Credit / Debit Card Dropdown (Figma Node 879:2657) -->
+              <!-- Credit / Debit Card Option -->
               <div class="co-card-accordion" id="co-card-accordion">
                 <button
                   type="button"
-                  class="co-method-row co-method-row--accordion"
+                  class="co-method-row co-method-row--selectable"
                   id="co-card-toggle"
-                  aria-expanded="false"
+                  role="radio"
+                  aria-checked="false"
                   aria-controls="co-card-panel"
+                  aria-label="Pay with Credit / Debit Card"
                 >
                   <span>Credit / Debit Card</span>
-                  <svg class="co-chevron" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                    <path d="M5 7.5L10 12.5L15 7.5" stroke="#1e1c1a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                  </svg>
+                  <span class="co-radio-circle" id="co-card-radio" aria-hidden="true"></span>
                 </button>
 
                 <div class="co-card-panel" id="co-card-panel" hidden>
@@ -246,23 +253,23 @@
                 </div>
               </div>
 
-              <!-- Gcash Option -->
-              <div class="co-method-row">
-                <span>Gcash</span>
-                <button
-                  type="button"
-                  class="co-radio-circle"
-                  id="co-gcash-radio"
-                  role="radio"
-                  aria-checked="false"
-                  aria-label="Pay with GCash"
-                ></button>
-              </div>
+              <!-- GCash Option -->
+              <button
+                type="button"
+                class="co-method-row co-method-row--selectable"
+                id="co-gcash-row"
+                role="radio"
+                aria-checked="false"
+                aria-label="Pay with GCash"
+              >
+                <span>GCash</span>
+                <span class="co-radio-circle" id="co-gcash-radio" aria-hidden="true"></span>
+              </button>
             </div>
 
             <!-- Payment Plan Selection -->
             <div class="co-plan-list" id="co-plan-list" role="radiogroup" aria-label="Payment plan">
-              <div class="co-plan-card" id="co-plan-full-card" data-plan="full" aria-disabled="true" style="opacity: 0.58; cursor: not-allowed;">
+              <div class="co-plan-card co-plan-card--disabled" id="co-plan-full-card" data-plan="full" aria-disabled="true">
                 <div class="co-plan-left">
                   <button
                     type="button"
@@ -275,7 +282,7 @@
                     aria-label="Full Payment (settled directly with studio)"
                   ></button>
                   <div class="co-plan-copy">
-                    <p class="co-plan-title">Full Payment <span style="font-size: 11px; font-weight: 500; opacity: 0.85;">(On-Site)</span></p>
+                    <p class="co-plan-title">Full Payment <span class="co-plan-tag">(On-Site)</span></p>
                     <p class="co-plan-sub">Remaining 70% is settled directly with the studio on event day</p>
                   </div>
                 </div>

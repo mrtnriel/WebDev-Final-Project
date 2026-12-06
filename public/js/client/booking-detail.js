@@ -103,8 +103,8 @@
     let subs = ["Done", "Awaiting acceptance", "Upcoming", eventDayLabel];
 
     if (status === "pending") {
-      states = ["current", "upcoming", "upcoming", "upcoming"];
-      subs = ["Awaiting studio", "Pending", "Upcoming", eventDayLabel];
+      states = ["done", "current", "upcoming", "upcoming"];
+      subs = ["Done", "Pending", "Upcoming", eventDayLabel];
     } else if (status === "approved") {
       states = ["done", "current", "upcoming", "upcoming"];
       subs = ["Done", "Pay 30% downpayment", "Upcoming", eventDayLabel];

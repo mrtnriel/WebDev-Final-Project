@@ -13,7 +13,7 @@
     bookingId: null,
     bookingStatus: null,
     packageId: null,
-    packageBadge: "—",
+    packageBadge: "Photobooth Package",
     packageName: "No booking selected",
     studio: "Select a package to start a booking",
     packageImage: "",
@@ -29,6 +29,8 @@
     eventVenue: "—",
     requests: "",
   };
+
+  const DEFAULT_PKG_IMAGE = "assets/e31f4.png";
 
   function formatPeso(amount) {
     return `₱${Number(amount || 0).toLocaleString("en-PH", {
@@ -57,6 +59,18 @@
     });
   }
 
+  function formatReadableTime(rawTime) {
+    if (!rawTime || rawTime === "—") return "—";
+    const match = String(rawTime).trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+    if (!match) return rawTime;
+    const hours24 = Number(match[1]);
+    const minutes = match[2];
+    if (Number.isNaN(hours24) || hours24 > 23) return rawTime;
+    const suffix = hours24 >= 12 ? "PM" : "AM";
+    const hours12 = hours24 % 12 || 12;
+    return `${hours12}:${minutes} ${suffix}`;
+  }
+
   const setText = (id, val) => {
     const el = document.getElementById(id);
     if (el) el.textContent = val;
@@ -82,22 +96,31 @@
 
     const pkgImgEl = document.getElementById("co-pkg-img");
     if (pkgImgEl) {
-      if (booking.packageImage) {
-        pkgImgEl.classList.remove("flicksy-skeleton");
-        pkgImgEl.src = api ? api.resolveAssetUrl(booking.packageImage, "../../") : booking.packageImage;
-        pkgImgEl.alt = `${booking.packageName} photobooth`;
-      } else {
-        pkgImgEl.classList.remove("flicksy-skeleton");
-        pkgImgEl.alt = "No package selected";
-      }
+      const fallbackSrc = api ? api.resolveAssetUrl(DEFAULT_PKG_IMAGE, "../../") : `../../${DEFAULT_PKG_IMAGE}`;
+      const resolvedSrc = booking.packageImage
+        ? api
+          ? api.resolveAssetUrl(booking.packageImage, "../../")
+          : booking.packageImage
+        : fallbackSrc;
+
+      pkgImgEl.classList.remove("flicksy-skeleton");
+      pkgImgEl.onerror = () => {
+        pkgImgEl.onerror = null;
+        pkgImgEl.src = fallbackSrc;
+      };
+      pkgImgEl.src = resolvedSrc;
+      pkgImgEl.alt = booking.packageName ? `${booking.packageName} photobooth` : "Selected photobooth package";
     }
 
     setText("co-pay-travel-fee", formatPeso(travelFee));
 
-    setText("co-pkg-badge", booking.packageBadge || "Photobooth Package");
+    const cleanBadge =
+      booking.packageBadge && booking.packageBadge !== "—" ? booking.packageBadge : "Photobooth Package";
+    setText("co-pkg-badge", cleanBadge);
     setText("co-pkg-name", booking.packageName);
     setText("co-pkg-studio", booking.studio);
     setText("co-pkg-price", formatPeso(basePrice));
+    setText("co-summary-ref", booking.bookingId ? `#FLK-${booking.bookingId}` : "—");
 
     const summaryAddonsEl = document.getElementById("co-summary-addons");
     if (summaryAddonsEl) {
@@ -118,7 +141,7 @@
     setText("co-cust-name", booking.fullName || "—");
     setText("co-cust-email", booking.email || "—");
     setText("co-cust-phone", booking.phone || "—");
-    setText("co-event-time", booking.eventTime || "—");
+    setText("co-event-time", formatReadableTime(booking.eventTime));
     setText("co-event-date", formatReadableDate(booking.eventDate));
     setText("co-event-type", booking.eventType || "—");
     setText("co-event-venue", booking.eventVenue || "—");
@@ -228,12 +251,30 @@
         const res = await api.get(`/bookings/${targetBookingId}`);
         const b = res.data;
         if (b) {
+          let resolvedImage = b.package_image || b.studio_cover_photo || b.studio_logo || booking.packageImage || "";
+          if (!resolvedImage && b.package_id) {
+            try {
+              const pkgRes = await api.get(`/marketplace/packages/${b.package_id}`);
+              if (pkgRes?.data?.image_url) {
+                resolvedImage = pkgRes.data.image_url;
+              }
+            } catch {
+              // Keep fallback image
+            }
+          }
+
           booking = {
             ...booking,
             bookingId: b.booking_id,
             bookingStatus: b.status,
             packageId: b.package_id,
+            packageBadge: b.duration_hours
+              ? `${b.duration_hours}-Hr Package`
+              : booking.packageBadge && booking.packageBadge !== "—"
+                ? booking.packageBadge
+                : "Photobooth Package",
             packageName: b.package_name || booking.packageName,
+            packageImage: resolvedImage,
             studio: b.studio_name || booking.studio,
             packagePrice: Number(b.package_price_snapshot ?? booking.packagePrice),
             travelFee: Number(b.travel_fee_snapshot ?? 0),
@@ -266,7 +307,9 @@
   let selectedPlan = "downpayment"; // "full" | "downpayment"
 
   const cardToggleBtn = document.getElementById("co-card-toggle");
+  const cardRadio = document.getElementById("co-card-radio");
   const cardPanel = document.getElementById("co-card-panel");
+  const gcashRow = document.getElementById("co-gcash-row");
   const gcashRadio = document.getElementById("co-gcash-radio");
 
   const cardNumberInput = document.getElementById("co-card-number");
@@ -274,35 +317,45 @@
   const cardCvvInput = document.getElementById("co-card-cvv");
   const cardNameInput = document.getElementById("co-card-name");
 
-  function setPaymentMethod(method, { toggleIfSame = false } = {}) {
+  function setPaymentMethod(method) {
     if (method === "card") {
-      const willOpen = toggleIfSame ? cardPanel.hidden : true;
-      cardPanel.hidden = !willOpen;
-      cardToggleBtn.setAttribute("aria-expanded", String(willOpen));
-      selectedMethod = willOpen ? "card" : "";
-
-      if (willOpen && gcashRadio) {
-        gcashRadio.classList.remove("is-selected");
-        gcashRadio.setAttribute("aria-checked", "false");
+      selectedMethod = "card";
+      if (cardPanel) cardPanel.hidden = false;
+      if (cardToggleBtn) {
+        cardToggleBtn.setAttribute("aria-checked", "true");
+        cardToggleBtn.classList.add("is-selected");
       }
-      if (willOpen && cardNumberInput) cardNumberInput.focus();
+      if (cardRadio) cardRadio.classList.add("is-selected");
+
+      if (gcashRow) {
+        gcashRow.classList.remove("is-selected");
+        gcashRow.setAttribute("aria-checked", "false");
+      }
+      if (gcashRadio) gcashRadio.classList.remove("is-selected");
+      if (cardNumberInput) cardNumberInput.focus();
     } else if (method === "gcash") {
       selectedMethod = "gcash";
-      if (gcashRadio) {
-        gcashRadio.classList.add("is-selected");
-        gcashRadio.setAttribute("aria-checked", "true");
+      if (gcashRow) {
+        gcashRow.classList.add("is-selected");
+        gcashRow.setAttribute("aria-checked", "true");
       }
-      if (cardPanel && cardToggleBtn) {
-        cardPanel.hidden = true;
-        cardToggleBtn.setAttribute("aria-expanded", "false");
+      if (gcashRadio) gcashRadio.classList.add("is-selected");
+
+      if (cardPanel) cardPanel.hidden = true;
+      if (cardToggleBtn) {
+        cardToggleBtn.setAttribute("aria-checked", "false");
+        cardToggleBtn.classList.remove("is-selected");
       }
+      if (cardRadio) cardRadio.classList.remove("is-selected");
     }
   }
 
   if (cardToggleBtn) {
-    cardToggleBtn.addEventListener("click", () => setPaymentMethod("card", { toggleIfSame: true }));
+    cardToggleBtn.addEventListener("click", () => setPaymentMethod("card"));
   }
-  if (gcashRadio) {
+  if (gcashRow) {
+    gcashRow.addEventListener("click", () => setPaymentMethod("gcash"));
+  } else if (gcashRadio) {
     gcashRadio.addEventListener("click", () => setPaymentMethod("gcash"));
   }
 
