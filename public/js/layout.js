@@ -83,19 +83,6 @@
       </div>
 
       <div class="navbar-actions">
-        <button
-          type="button"
-          class="nav-icon-group-btn"
-          id="nav-search-bag-btn"
-          aria-label="View booking cart"
-          title="Booking Cart"
-          hidden
-        >
-          <svg width="22" height="22" viewBox="45 0 23 22" fill="none" aria-hidden="true">
-            <path d="M51.6216 6H51.269C50.0945 6 49.5075 6 49.0311 6.21901C48.6113 6.41206 48.2536 6.72298 47.9987 7.11572C47.7097 7.56127 47.6125 8.15482 47.4194 9.34228L46.2811 16.3423L46.2806 16.3449C46.0203 17.9457 45.8901 18.7465 46.1163 19.3706C46.3148 19.9185 46.6951 20.3777 47.1898 20.6686C47.7536 21 48.5455 21 50.1304 21H62.8692C64.4542 21 65.2474 21 65.8111 20.6686C66.3058 20.3777 66.6852 19.9185 66.8838 19.3706C67.1099 18.7467 66.9797 17.9463 66.7196 16.3467L66.7186 16.3423L65.5803 9.34228C65.3872 8.15483 65.2905 7.56127 65.0014 7.11572C64.7466 6.72298 64.3886 6.41206 63.9688 6.21901C63.4924 6 62.9058 6 61.7312 6H61.3784M51.6216 6H61.3784M51.6216 6C51.6216 3.23858 53.8057 1 56.5 1C59.1942 1 61.3784 3.23858 61.3784 6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#FCFFD4" />
-          </svg>
-          <span class="nav-cart-badge" id="nav-cart-count" hidden>0</span>
-        </button>
         <div class="nav-notif-wrap" id="nav-notif-wrap" hidden>
           <button
             type="button"
@@ -494,7 +481,7 @@
         </button>
         <button type="button" class="nav-dd-row" role="menuitem" data-dd-action="saved">
           <span class="nav-dd-icon"><img src="${base}assets/cd967.svg" alt="" /></span>
-          <span class="nav-dd-label">Saved Studios</span>
+          <span class="nav-dd-label">Favorites</span>
         </button>
         <button type="button" class="nav-dd-row" role="menuitem" data-dd-action="payments">
           <span class="nav-dd-icon"><img src="${base}assets/c0683.svg" alt="" /></span>
@@ -760,9 +747,6 @@
     const user = api ? api.getUser() : null;
     const isAuthed = Boolean(api && api.isAuthenticated() && user);
 
-    const bagBtn = document.getElementById("nav-search-bag-btn");
-    if (bagBtn) bagBtn.hidden = !isAuthed;
-
     accountBtn.classList.toggle("is-authenticated", isAuthed);
     if (isAuthed) {
       const displayName = user.full_name || user.email || "Account";
@@ -784,14 +768,6 @@
   bindAccountDropdownEvents();
   bindNotifDropdownEvents();
   updateAccountIndicator();
-
-  const bagBtnEl = document.getElementById("nav-search-bag-btn");
-  if (bagBtnEl) {
-    bagBtnEl.addEventListener("click", () => {
-      closeAccountDropdown();
-      closeNotifDropdown();
-    });
-  }
 
   const mobileMenuBtnEl = document.getElementById("mobile-menu-btn");
   if (mobileMenuBtnEl) {

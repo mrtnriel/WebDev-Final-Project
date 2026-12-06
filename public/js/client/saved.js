@@ -59,9 +59,9 @@
     if (savedStudios.length === 0) {
       gridEl.innerHTML = `
         <div class="cp-empty-card" style="grid-column:1/-1;">
-          <h3>No saved studios yet</h3>
-          <p>Tap the heart icon on any studio in the directory to build your shortlist.</p>
-          <a href="../studios/studios.html" class="cp-btn cp-btn--primary cp-btn--pill">Explore Studios</a>
+          <h3>No favorites yet</h3>
+          <p>Tap the heart icon on any studio in the directory to add it to your favorites.</p>
+          <a href="../studios/studios.html" class="cp-btn cp-btn--primary">Explore Studios</a>
         </div>`;
       return;
     }
@@ -90,8 +90,8 @@
                 type="button"
                 class="cp-heart-btn"
                 data-unsave-id="${s.studio_id}"
-                aria-label="Remove ${escapeHtml(s.studio_name)} from saved studios"
-                title="Remove from saved"
+                aria-label="Remove ${escapeHtml(s.studio_name)} from favorites"
+                title="Remove from favorites"
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--gold)" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
@@ -124,7 +124,7 @@
           removeLocalSavedId(sid);
           savedStudios = savedStudios.filter((s) => Number(s.studio_id) !== sid);
           render();
-          showToast("Removed from saved studios.");
+          showToast("Removed from favorites.");
         } catch (err) {
           showToast(err.message || "Could not remove studio.");
           btn.disabled = false;
@@ -164,7 +164,7 @@
     } catch (err) {
       gridEl.innerHTML = `
         <div class="cp-empty-card" style="grid-column:1/-1;">
-          <h3>Unable to load saved studios</h3>
+          <h3>Unable to load favorites</h3>
           <p>${escapeHtml(err.message || "Please try again later.")}</p>
         </div>`;
     }

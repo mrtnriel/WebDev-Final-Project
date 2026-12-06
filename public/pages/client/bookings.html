@@ -23,35 +23,46 @@
 
   <main class="cp-main">
     <div class="cp-container">
-      <section class="cp-heading" aria-labelledby="cp-bookings-title">
-        <h1 class="cp-title" id="cp-bookings-title">My Bookings</h1>
-        <p class="cp-subtitle" id="cp-bookings-greeting">Thrilled to bring the fun to your big day.</p>
+      <section class="cp-heading cp-heading--row" aria-labelledby="cp-bookings-title">
+        <div>
+          <h1 class="cp-title" id="cp-bookings-title">My Bookings</h1>
+          <p class="cp-subtitle" id="cp-bookings-greeting">Thrilled to bring the fun to your big day.</p>
+        </div>
+        <a href="../packages/packages.html" class="cp-btn cp-btn--outline cp-plan-new-inline">
+          + New Booking
+        </a>
       </section>
 
-      <section class="cp-bookings-grid" aria-label="Your bookings">
-        <!-- Left Column: Ongoing Bookings -->
-        <div class="cp-bookings-col">
-          <div class="cp-bookings-section-head">
-            <h2 class="cp-bookings-section-title">Ongoing Bookings</h2>
-          </div>
-          <div class="cp-bookings-list" id="cp-active-bookings" aria-live="polite">
-            <div class="flicksy-loading-state" role="status">
-              <div class="flicksy-loading-spinner" aria-hidden="true"></div>
-              <p>Loading your bookings...</p>
-            </div>
-          </div>
+      <section class="cp-bookings-tabs-section" aria-label="Your bookings">
+        <div class="cp-bookings-tabs" id="cp-bookings-tabs" role="tablist" aria-label="Booking status tabs">
+          <button type="button" class="cp-bookings-tab is-active" role="tab" id="tab-pending" data-tab="pending" aria-selected="true" aria-controls="cp-bookings-panel">
+            <span class="cp-bookings-tab__label">Pending</span>
+            <span class="cp-bookings-tab__count" data-tab-count="pending" hidden>0</span>
+          </button>
+          <button type="button" class="cp-bookings-tab" role="tab" id="tab-to_pay" data-tab="to_pay" aria-selected="false" aria-controls="cp-bookings-panel">
+            <span class="cp-bookings-tab__label">To Pay</span>
+            <span class="cp-bookings-tab__count" data-tab-count="to_pay" hidden>0</span>
+          </button>
+          <button type="button" class="cp-bookings-tab" role="tab" id="tab-in_preparation" data-tab="in_preparation" aria-selected="false" aria-controls="cp-bookings-panel">
+            <span class="cp-bookings-tab__label">In Preparation</span>
+            <span class="cp-bookings-tab__count" data-tab-count="in_preparation" hidden>0</span>
+          </button>
+          <button type="button" class="cp-bookings-tab" role="tab" id="tab-completed" data-tab="completed" aria-selected="false" aria-controls="cp-bookings-panel">
+            <span class="cp-bookings-tab__label">Completed</span>
+            <span class="cp-bookings-tab__count" data-tab-count="completed" hidden>0</span>
+          </button>
+          <button type="button" class="cp-bookings-tab" role="tab" id="tab-to_review" data-tab="to_review" aria-selected="false" aria-controls="cp-bookings-panel">
+            <span class="cp-bookings-tab__label">To Review</span>
+            <span class="cp-bookings-tab__count" data-tab-count="to_review" hidden>0</span>
+          </button>
         </div>
 
-        <!-- Right Column: Past Bookings + Plan New Booking -->
-        <aside class="cp-bookings-aside" aria-label="Past bookings and quick actions">
-          <div class="cp-bookings-section-head">
-            <h2 class="cp-bookings-section-title">Past Bookings</h2>
+        <div class="cp-bookings-list" id="cp-bookings-panel" role="tabpanel" aria-labelledby="tab-pending" aria-live="polite">
+          <div class="flicksy-loading-state" role="status">
+            <div class="flicksy-loading-spinner" aria-hidden="true"></div>
+            <p>Loading your bookings...</p>
           </div>
-          <div class="cp-past-bookings-scroll" id="cp-review-cards"></div>
-          <a href="../packages/packages.html" class="cp-plan-new-btn">
-            + Plan A New Booth Booking
-          </a>
-        </aside>
+        </div>
       </section>
     </div>
   </main>
