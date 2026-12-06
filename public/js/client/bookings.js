@@ -7,14 +7,18 @@
 
   const api = window.FlicksyAPI;
   const greetingEl = document.getElementById("cp-bookings-greeting");
-  const activeListEl = document.getElementById("cp-active-bookings");
-  const reviewCardsEl = document.getElementById("cp-review-cards");
+  const tabsContainerEl = document.getElementById("cp-bookings-tabs");
+  const panelEl = document.getElementById("cp-bookings-panel");
   const toastEl = document.getElementById("flicksy-toast");
   const modalBackdrop = document.getElementById("flicksy-modal");
   const modalEyebrow = document.getElementById("modal-eyebrow");
   const modalTitle = document.getElementById("modal-title");
   const modalBody = document.getElementById("modal-body");
   const modalCloseBtn = document.getElementById("modal-close-btn");
+
+  const VALID_TABS = ["pending", "to_pay", "in_preparation", "completed", "to_review"];
+  const urlTab = new URLSearchParams(window.location.search).get("tab");
+  let activeTab = VALID_TABS.includes(urlTab) ? urlTab : "pending";
 
   let toastTimer = null;
   let packageImagesById = {};
@@ -64,11 +68,11 @@
       case "payment_pending":
         return { label: "Payment Pending", cls: "" };
       case "confirmed":
-        return { label: "Confirmed / Paid", cls: "cp-status-eyebrow--green" };
+        return { label: "In Preparation · Confirmed & Paid", cls: "cp-status-eyebrow--green" };
       case "dispatched":
-        return { label: "Confirmed / Paid · Crew En Route", cls: "cp-status-eyebrow--green" };
+        return { label: "In Preparation · Crew En Route", cls: "cp-status-eyebrow--green" };
       case "on_site":
-        return { label: "Confirmed / Paid · On-Site", cls: "cp-status-eyebrow--green" };
+        return { label: "In Preparation · On-Site Setup", cls: "cp-status-eyebrow--green" };
       case "completed":
         return { label: "Completed", cls: "cp-status-eyebrow--green" };
       case "rejected":
@@ -193,133 +197,220 @@
     });
   }
 
-  function isPastBooking(b) {
+  const TAB_EMPTY_STATES = {
+    pending: {
+      title: "No pending bookings",
+      desc: "Reservation requests waiting for studio approval will appear here. Browse our verified photobooth packages to book with zero upfront charge.",
+      cta: true,
+    },
+    to_pay: {
+      title: "Nothing to pay right now",
+      desc: "Once a studio accepts your booking request, it will appear here so you can settle the 30% downpayment.",
+      cta: false,
+    },
+    in_preparation: {
+      title: "No bookings in preparation",
+      desc: "Confirmed and paid bookings that the studio is preparing, dispatching, or setting up on-site will appear here.",
+      cta: false,
+    },
+    completed: {
+      title: "No completed bookings yet",
+      desc: "Your finished photobooth events and past reviews will be collected here.",
+      cta: true,
+    },
+    to_review: {
+      title: "All caught up on reviews",
+      desc: "Completed events that haven't been rated yet will show up here so you can share your experience.",
+      cta: false,
+    },
+  };
+
+  function filterBookingsByTab(bookings, tab) {
+    return bookings.filter((b) => {
+      const status = String(b.status || "").toLowerCase();
+      switch (tab) {
+        case "pending":
+          return status === "pending";
+        case "to_pay":
+          return status === "approved" || status === "payment_pending";
+        case "in_preparation":
+          return ["confirmed", "dispatched", "on_site"].includes(status);
+        case "completed":
+          return status === "completed";
+        case "to_review":
+          return status === "completed" && !reviewsByBookingId[Number(b.booking_id)];
+        default:
+          return false;
+      }
+    });
+  }
+
+  function syncTabUI(bookings) {
+    if (!tabsContainerEl) return;
+    tabsContainerEl.querySelectorAll(".cp-bookings-tab").forEach((btn) => {
+      const tabKey = btn.dataset.tab;
+      const isActive = tabKey === activeTab;
+      btn.classList.toggle("is-active", isActive);
+      btn.setAttribute("aria-selected", isActive ? "true" : "false");
+
+      const countEl = btn.querySelector(`[data-tab-count="${tabKey}"]`);
+      if (countEl && Array.isArray(bookings)) {
+        const count = filterBookingsByTab(bookings, tabKey).length;
+        countEl.textContent = String(count);
+        countEl.hidden = count === 0;
+      }
+    });
+
+    if (panelEl) {
+      panelEl.setAttribute("aria-labelledby", `tab-${activeTab}`);
+    }
+  }
+
+  function setActiveTab(tabKey, updateUrl = true) {
+    if (!VALID_TABS.includes(tabKey)) return;
+    activeTab = tabKey;
+    if (updateUrl) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("tab", tabKey);
+      window.history.replaceState({}, "", url.toString());
+    }
+    renderBookings(cachedBookings);
+  }
+
+  if (tabsContainerEl) {
+    const tabBtns = Array.from(tabsContainerEl.querySelectorAll(".cp-bookings-tab"));
+    tabBtns.forEach((btn, idx) => {
+      btn.addEventListener("click", () => {
+        setActiveTab(btn.dataset.tab);
+      });
+      btn.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight") {
+          e.preventDefault();
+          const next = tabBtns[(idx + 1) % tabBtns.length];
+          next.focus();
+          setActiveTab(next.dataset.tab);
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          const prev = tabBtns[(idx - 1 + tabBtns.length) % tabBtns.length];
+          prev.focus();
+          setActiveTab(prev.dataset.tab);
+        }
+      });
+    });
+  }
+
+  function renderBookingCard(b) {
     const status = String(b.status || "").toLowerCase();
-    if (["completed", "cancelled", "rejected"].includes(status)) return true;
-    const rawDate = String(b.event_date || "").slice(0, 10);
-    if (!rawDate) return false;
-    const now = new Date();
-    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-    return rawDate < todayIso;
+    const isCompleted = status === "completed";
+    const existingReview = reviewsByBookingId[Number(b.booking_id)] || null;
+    const meta = statusMeta(b.status);
+
+    let eyebrowText = meta.label;
+    let eyebrowCls = meta.cls;
+    if (isCompleted) {
+      if (existingReview) {
+        eyebrowText = `REVIEWED · ${"★".repeat(Number(existingReview.rating || 5))}`;
+        eyebrowCls = "cp-status-eyebrow--green";
+      } else {
+        eyebrowText = "COMPLETED · REVIEW NEEDED";
+        eyebrowCls = "";
+      }
+    }
+
+    const subLine = [b.studio_name, b.event_type].filter(Boolean).join(" · ");
+    const thumbSrc = api.resolveAssetUrl(
+      packageImagesById[b.package_id] || b.studio_logo || "assets/e31f4.png",
+      "../../"
+    );
+    const downpaymentDue = Math.round(Number(b.total_amount || 0) * 0.3 * 100) / 100;
+
+    let paymentStatusLine = "No payment collected";
+    if (status === "pending") {
+      paymentStatusLine = `Payment: Pending · 30% Downpayment upon approval: ${formatPeso(downpaymentDue)}`;
+    } else if (status === "approved" || status === "payment_pending") {
+      paymentStatusLine = `30% Downpayment Required: ${formatPeso(downpaymentDue)}`;
+    } else if (["confirmed", "dispatched", "on_site"].includes(status)) {
+      paymentStatusLine = `30% Downpayment Paid (${formatPeso(downpaymentDue)})`;
+    } else if (isCompleted) {
+      paymentStatusLine = `Event Completed · 30% Downpayment Paid (${formatPeso(downpaymentDue)})`;
+    }
+
+    const needsPayment = status === "approved" || status === "payment_pending";
+    const needsReview = isCompleted && !existingReview;
+
+    const payBtn = needsPayment
+      ? `<a href="../booking/checkout.html?booking_id=${b.booking_id}" class="cp-btn cp-btn--primary">Pay Now (${formatPeso(downpaymentDue)})</a>`
+      : "";
+
+    const reviewBtn = isCompleted
+      ? `<button type="button" class="cp-btn ${needsReview ? "cp-btn--primary" : "cp-btn--outline"}" data-review-booking="${b.booking_id}">${existingReview ? "Edit Review" : "Leave Review"}</button>`
+      : "";
+
+    const viewBtnCls = needsPayment || needsReview ? "cp-btn--outline" : "cp-btn--primary";
+
+    const countdownText = isCompleted ? "Event completed" : getDaysLeftText(b.event_date);
+
+    return `
+      <article class="cp-booking-card">
+        <div class="cp-booking-card__thumb">
+          <img src="${escapeHtml(thumbSrc)}" alt="${escapeHtml(b.package_name)}" />
+        </div>
+        <div class="cp-booking-card__body">
+          <div class="cp-booking-card__top">
+            <div>
+              <p class="cp-status-eyebrow ${eyebrowCls}">${escapeHtml(eyebrowText)}</p>
+              <h2 class="cp-booking-card__title">${escapeHtml(b.package_name)}</h2>
+              <p class="cp-booking-card__meta">${escapeHtml(subLine)}</p>
+              <p class="cp-booking-card__meta" style="margin-top:4px;font-size:12.5px;">${escapeHtml(paymentStatusLine)}</p>
+            </div>
+            <div class="cp-booking-card__date">
+              <span>${escapeHtml(formatShortDate(b.event_date))}${b.event_time ? ` · ${escapeHtml(String(b.event_time).slice(0, 5))}` : ""}</span>
+              <span class="cp-booking-card__countdown">${escapeHtml(countdownText)}</span>
+            </div>
+          </div>
+          <div class="cp-booking-card__bottom">
+            <p class="cp-booking-card__price">${formatPeso(b.total_amount)}</p>
+            <div class="cp-booking-card__actions">
+              <a href="messages.html?studio_id=${b.studio_id}&booking_id=${b.booking_id}" class="cp-btn cp-btn--outline">Message</a>
+              <a href="booking-detail.html?id=${b.booking_id}" class="cp-btn ${viewBtnCls}">View</a>
+              ${payBtn}
+              ${reviewBtn}
+            </div>
+          </div>
+        </div>
+      </article>`;
   }
 
   function renderBookings(bookings) {
-    const active = bookings.filter((b) => !isPastBooking(b));
-    const past = bookings.filter((b) => isPastBooking(b));
+    syncTabUI(bookings);
+    if (!panelEl) return;
 
-    if (active.length === 0) {
-      activeListEl.innerHTML = `
+    const filtered = filterBookingsByTab(bookings, activeTab);
+
+    if (filtered.length === 0) {
+      const empty = TAB_EMPTY_STATES[activeTab] || TAB_EMPTY_STATES.pending;
+      panelEl.innerHTML = `
         <div class="cp-empty-card">
-          <h3>No ongoing bookings</h3>
-          <p>Browse our verified photobooth studios and packages to reserve your event date with zero upfront charge.</p>
-          <a href="../packages/packages.html" class="cp-btn cp-btn--primary cp-btn--pill">Browse Packages</a>
+          <h3>${escapeHtml(empty.title)}</h3>
+          <p>${escapeHtml(empty.desc)}</p>
+          ${empty.cta ? `<a href="../packages/packages.html" class="cp-btn cp-btn--primary">Browse Packages</a>` : ""}
         </div>`;
-    } else {
-      activeListEl.innerHTML = active
-        .map((b) => {
-          const meta = statusMeta(b.status);
-          const subLine = [b.studio_name, b.event_type].filter(Boolean).join(" · ");
-          const thumbSrc = api.resolveAssetUrl(
-            packageImagesById[b.package_id] || b.studio_logo || "assets/e31f4.png",
-            "../../"
-          );
-          const payBtn =
-            b.status === "approved"
-              ? `<a href="../booking/checkout.html?booking_id=${b.booking_id}" class="cp-btn cp-btn--outline cp-btn--pill">Pay Now (${formatPeso(Number(b.total_amount || 0) * 0.3)})</a>`
-              : "";
-          const downpaymentDue = Math.round(Number(b.total_amount || 0) * 0.3 * 100) / 100;
-          const paymentStatusLine =
-            b.status === "pending"
-              ? `Payment: Pending · 30% Downpayment upon approval: ${formatPeso(downpaymentDue)}`
-              : b.status === "approved"
-                ? `30% Downpayment Required: ${formatPeso(downpaymentDue)}`
-                : ["confirmed", "dispatched", "on_site", "completed"].includes(String(b.status || "").toLowerCase())
-                  ? `30% Downpayment Paid (${formatPeso(downpaymentDue)})`
-                  : "No payment collected";
-
-          return `
-            <article class="cp-booking-card">
-              <div class="cp-booking-card__body">
-                <div class="cp-booking-card__top">
-                  <div>
-                    <p class="cp-status-eyebrow ${meta.cls}">${escapeHtml(meta.label)}</p>
-                    <h2 class="cp-booking-card__title">${escapeHtml(b.package_name)}</h2>
-                    <p class="cp-booking-card__meta">${escapeHtml(subLine)}</p>
-                    <p class="cp-booking-card__meta" style="margin-top:4px;font-size:12.5px;">${escapeHtml(paymentStatusLine)}</p>
-                  </div>
-                  <div class="cp-booking-card__date">
-                    <span>${escapeHtml(formatShortDate(b.event_date))}${b.event_time ? ` · ${escapeHtml(String(b.event_time).slice(0, 5))}` : ""}</span>
-                    <span class="cp-booking-card__countdown">${escapeHtml(getDaysLeftText(b.event_date))}</span>
-                  </div>
-                </div>
-                <div class="cp-booking-card__bottom">
-                  <p class="cp-booking-card__price">${formatPeso(b.total_amount)}</p>
-                  <div class="cp-booking-card__actions">
-                    ${payBtn}
-                    <a href="messages.html?studio_id=${b.studio_id}&booking_id=${b.booking_id}" class="cp-btn cp-btn--primary cp-btn--pill">Message</a>
-                    <a href="booking-detail.html?id=${b.booking_id}" class="cp-btn cp-btn--primary cp-btn--pill">View</a>
-                  </div>
-                </div>
-              </div>
-              <div class="cp-booking-card__thumb">
-                <img src="${escapeHtml(thumbSrc)}" alt="${escapeHtml(b.package_name)}" />
-              </div>
-            </article>`;
-        })
-        .join("");
+      return;
     }
 
-    if (reviewCardsEl) {
-      if (past.length === 0) {
-        reviewCardsEl.innerHTML = `
-          <div class="cp-empty-card" style="padding:22px;">
-            <h3 style="font-size:17px;">No past bookings</h3>
-            <p style="font-size:14px;margin-bottom:0;">Completed, cancelled, or past-dated bookings will appear here.</p>
-          </div>`;
-      } else {
-        reviewCardsEl.innerHTML = past
-          .map((b) => {
-            const status = String(b.status || "").toLowerCase();
-            const isCompleted = status === "completed";
-            const existing = reviewsByBookingId[Number(b.booking_id)] || null;
-            const meta = statusMeta(b.status);
-            const eyebrow = isCompleted
-              ? existing
-                ? `REVIEWED · ${"★".repeat(Number(existing.rating || 5))}`
-                : "COMPLETED · REVIEW NEEDED"
-              : meta.label;
-            const btnLabel = existing ? "Edit Review" : "Leave Review";
-            return `
-            <article class="cp-review-card" style="margin-bottom:14px;">
-              <div class="cp-review-card__top">
-                <p class="cp-status-eyebrow ${meta.cls}" style="margin:0;">${escapeHtml(eyebrow)}</p>
-                <span class="cp-review-card__date">${escapeHtml(formatShortDate(b.event_date))}</span>
-              </div>
-              <div>
-                <h3 class="cp-review-card__title">${escapeHtml(b.package_name)}</h3>
-                <p class="cp-review-card__sub">${escapeHtml(b.studio_name)} · ${formatPeso(b.total_amount)}</p>
-              </div>
-              <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                <a href="booking-detail.html?id=${b.booking_id}" class="cp-btn cp-btn--primary">View</a>
-                <a href="messages.html?studio_id=${b.studio_id}&booking_id=${b.booking_id}" class="cp-btn cp-btn--ghost">Message</a>
-                ${isCompleted ? `<button type="button" class="cp-btn cp-btn--outline" data-review-booking="${b.booking_id}">${btnLabel}</button>` : ""}
-              </div>
-            </article>`;
-          })
-          .join("");
+    panelEl.innerHTML = filtered.map(renderBookingCard).join("");
 
-        reviewCardsEl.querySelectorAll("[data-review-booking]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const bid = Number(btn.dataset.reviewBooking);
-            const target = past.find((x) => Number(x.booking_id) === bid);
-            if (target) openReviewModal(target, reviewsByBookingId[bid] || null);
-          });
-        });
-      }
-    }
+    panelEl.querySelectorAll("[data-review-booking]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const bid = Number(btn.dataset.reviewBooking);
+        const target = cachedBookings.find((x) => Number(x.booking_id) === bid);
+        if (target) openReviewModal(target, reviewsByBookingId[bid] || null);
+      });
+    });
   }
 
   async function init() {
+    syncTabUI([]);
     if (!api || !api.isAuthenticated()) {
       const next = encodeURIComponent(window.location.pathname + window.location.search);
       window.location.replace(`../auth/login.html?next=${next}`);
@@ -374,13 +465,16 @@
 
       renderBookings(cachedBookings);
     } catch (err) {
-      activeListEl.innerHTML = `
-        <div class="cp-empty-card">
-          <h3>Unable to load bookings</h3>
-          <p>${escapeHtml(err.message || "Please make sure the backend server is running.")}</p>
-          <button type="button" class="cp-btn cp-btn--primary" id="cp-retry-btn">Try Again</button>
-        </div>`;
-      document.getElementById("cp-retry-btn")?.addEventListener("click", init);
+      syncTabUI([]);
+      if (panelEl) {
+        panelEl.innerHTML = `
+          <div class="cp-empty-card">
+            <h3>Unable to load bookings</h3>
+            <p>${escapeHtml(err.message || "Please make sure the backend server is running.")}</p>
+            <button type="button" class="cp-btn cp-btn--primary" id="cp-retry-btn">Try Again</button>
+          </div>`;
+        document.getElementById("cp-retry-btn")?.addEventListener("click", init);
+      }
     }
   }
 
