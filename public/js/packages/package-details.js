@@ -393,10 +393,25 @@
     }
   }
 
+  async function syncFavPackagesFromBackend() {
+    if (!api || !api.isAuthenticated()) return;
+    try {
+      const res = await api.get("/users/favorites/packages");
+      const dbIds = (res.data || []).map((f) => String(f.package_id));
+      const merged = Array.from(new Set([...dbIds, ...getFavPackages()]));
+      setFavPackages(merged);
+      const targetId = String(currentPkg ? currentPkg.package_id : resolvedPkgId);
+      updateFavPkgBtn(merged.includes(targetId));
+    } catch {
+      // Keep localStorage fallback
+    }
+  }
+
   updateFavPkgBtn(getFavPackages().includes(String(resolvedPkgId)));
+  syncFavPackagesFromBackend();
 
   if (addToFavBtn) {
-    addToFavBtn.addEventListener("click", () => {
+    addToFavBtn.addEventListener("click", async () => {
       if (!api || !api.isAuthenticated()) {
         const nextUrl = encodeURIComponent(window.location.pathname + window.location.search);
         window.location.href = `../auth/login.html?next=${nextUrl}&reason=favorite`;
@@ -410,6 +425,19 @@
       else favs.delete(targetId);
       setFavPackages(Array.from(favs));
       updateFavPkgBtn(willSave);
+
+      if (Number(targetId) > 0) {
+        try {
+          if (willSave) {
+            await api.post(`/users/favorites/packages/${Number(targetId)}`);
+          } else {
+            await api.delete(`/users/favorites/packages/${Number(targetId)}`);
+          }
+        } catch {
+          // Keep optimistic local state if offline
+        }
+      }
+
       const pkgName = currentPkg?.name || "Package";
       showToast(willSave ? `${pkgName} added to your favorites!` : `${pkgName} removed from favorites.`);
     });

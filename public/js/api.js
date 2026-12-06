@@ -205,6 +205,118 @@
     return `${basePath}${url}`;
   }
 
+  /* ------------------------------------------------------------------------
+     Uniform Shimmer Skeleton Builders (Shared across all pages)
+     ------------------------------------------------------------------------ */
+  function escapeSr(text) {
+    return String(text || "Loading...")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+  function skeletonCards(count = 6, opts = {}) {
+    const { compact = false, slide = false, label = "" } = opts;
+    const cardCls = [
+      "flicksy-skeleton--card",
+      compact ? "flicksy-skeleton--card-compact" : "",
+      slide ? "flicksy-skeleton--card-slide" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const mediaCls = compact ? "flicksy-skeleton flicksy-skeleton--media-sm" : "flicksy-skeleton flicksy-skeleton--media";
+    const sr = label ? `<span class="flicksy-skeleton-sr" role="status">${escapeSr(label)}</span>` : "";
+    return (
+      sr +
+      Array.from({ length: count })
+        .map(
+          () => `
+        <div class="${cardCls}" aria-hidden="true">
+          <div class="flicksy-skeleton flicksy-skeleton--text" style="width:45%;"></div>
+          <div class="${mediaCls}"></div>
+          <div class="flicksy-skeleton flicksy-skeleton--title"></div>
+          <div class="flicksy-skeleton flicksy-skeleton--text" style="width:40%;"></div>
+          <div class="flicksy-skeleton flicksy-skeleton--text" style="width:85%;"></div>
+        </div>`
+        )
+        .join("")
+    );
+  }
+
+  function skeletonRows(count = 3, opts = {}) {
+    const { withThumb = false, withAction = true, wrap = true, label = "" } = opts;
+    const sr = label ? `<span class="flicksy-skeleton-sr" role="status">${escapeSr(label)}</span>` : "";
+    const items = Array.from({ length: count })
+      .map(
+        () => `
+      <div class="flicksy-skeleton--row-card" aria-hidden="true">
+        ${withThumb ? `<div class="flicksy-skeleton flicksy-skeleton--thumb"></div>` : ""}
+        <div class="flicksy-skeleton--row-body">
+          <div class="flicksy-skeleton flicksy-skeleton--text" style="width:32%;"></div>
+          <div class="flicksy-skeleton flicksy-skeleton--title" style="width:62%;"></div>
+          <div class="flicksy-skeleton flicksy-skeleton--text" style="width:84%;"></div>
+        </div>
+        ${withAction ? `<div class="flicksy-skeleton flicksy-skeleton--pill"></div>` : ""}
+      </div>`
+      )
+      .join("");
+    return wrap ? `<div class="flicksy-skeleton--stack">${sr}${items}</div>` : `${sr}${items}`;
+  }
+
+  function skeletonThreads(count = 4, label = "Loading conversations...") {
+    const sr = `<span class="flicksy-skeleton-sr" role="status">${escapeSr(label)}</span>`;
+    const items = Array.from({ length: count })
+      .map(
+        () => `
+      <div class="flicksy-skeleton--thread" aria-hidden="true">
+        <div class="flicksy-skeleton flicksy-skeleton--circle"></div>
+        <div class="flicksy-skeleton--row-body">
+          <div class="flicksy-skeleton flicksy-skeleton--text" style="width:55%;"></div>
+          <div class="flicksy-skeleton flicksy-skeleton--text" style="width:85%;"></div>
+        </div>
+      </div>`
+      )
+      .join("");
+    return `<div class="flicksy-skeleton--stack">${sr}${items}</div>`;
+  }
+
+  function skeletonChat(label = "Loading messages...") {
+    const sr = `<span class="flicksy-skeleton-sr" role="status">${escapeSr(label)}</span>`;
+    return `
+      <div class="flicksy-skeleton--chat">
+        ${sr}
+        <div class="flicksy-skeleton flicksy-skeleton--bubble" style="width:58%;" aria-hidden="true"></div>
+        <div class="flicksy-skeleton flicksy-skeleton--bubble flicksy-skeleton--bubble-out" style="width:48%;" aria-hidden="true"></div>
+        <div class="flicksy-skeleton flicksy-skeleton--bubble" style="width:66%;" aria-hidden="true"></div>
+        <div class="flicksy-skeleton flicksy-skeleton--bubble flicksy-skeleton--bubble-out" style="width:42%;" aria-hidden="true"></div>
+      </div>`;
+  }
+
+  function skeletonTableRows(cols = 4, rows = 4) {
+    const widths = ["78%", "62%", "52%", "68%", "45%", "70%", "58%"];
+    return Array.from({ length: rows })
+      .map(
+        () => `
+      <tr aria-hidden="true">
+        ${Array.from({ length: cols })
+          .map(
+            (_, idx) =>
+              `<td><span class="flicksy-skeleton flicksy-skeleton--table-cell" style="width:${widths[idx % widths.length]};"></span></td>`
+          )
+          .join("")}
+      </tr>`
+      )
+      .join("");
+  }
+
+  window.FlicksySkeleton = {
+    cards: skeletonCards,
+    rows: skeletonRows,
+    threads: skeletonThreads,
+    chat: skeletonChat,
+    tableRows: skeletonTableRows,
+  };
+
   window.FlicksyAPI = {
     BASE_URL: getBaseUrl(),
     TOKEN_KEY,

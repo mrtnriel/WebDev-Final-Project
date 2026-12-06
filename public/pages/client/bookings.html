@@ -57,10 +57,36 @@
           </button>
         </div>
 
-        <div class="cp-bookings-list" id="cp-bookings-panel" role="tabpanel" aria-labelledby="tab-pending" aria-live="polite">
-          <div class="flicksy-loading-state" role="status">
-            <div class="flicksy-loading-spinner" aria-hidden="true"></div>
-            <p>Loading your bookings...</p>
+        <div class="cp-bookings-list" id="cp-bookings-panel" role="tabpanel" aria-labelledby="tab-pending" aria-live="polite" aria-busy="true">
+          <span class="flicksy-skeleton-sr" role="status">Loading your bookings...</span>
+          <div class="flicksy-skeleton--stack">
+            <div class="flicksy-skeleton--row-card" aria-hidden="true">
+              <div class="flicksy-skeleton flicksy-skeleton--thumb"></div>
+              <div class="flicksy-skeleton--row-body">
+                <div class="flicksy-skeleton flicksy-skeleton--text" style="width:30%;"></div>
+                <div class="flicksy-skeleton flicksy-skeleton--title" style="width:58%;"></div>
+                <div class="flicksy-skeleton flicksy-skeleton--text" style="width:82%;"></div>
+              </div>
+              <div class="flicksy-skeleton flicksy-skeleton--pill"></div>
+            </div>
+            <div class="flicksy-skeleton--row-card" aria-hidden="true">
+              <div class="flicksy-skeleton flicksy-skeleton--thumb"></div>
+              <div class="flicksy-skeleton--row-body">
+                <div class="flicksy-skeleton flicksy-skeleton--text" style="width:28%;"></div>
+                <div class="flicksy-skeleton flicksy-skeleton--title" style="width:62%;"></div>
+                <div class="flicksy-skeleton flicksy-skeleton--text" style="width:76%;"></div>
+              </div>
+              <div class="flicksy-skeleton flicksy-skeleton--pill"></div>
+            </div>
+            <div class="flicksy-skeleton--row-card" aria-hidden="true">
+              <div class="flicksy-skeleton flicksy-skeleton--thumb"></div>
+              <div class="flicksy-skeleton--row-body">
+                <div class="flicksy-skeleton flicksy-skeleton--text" style="width:34%;"></div>
+                <div class="flicksy-skeleton flicksy-skeleton--title" style="width:54%;"></div>
+                <div class="flicksy-skeleton flicksy-skeleton--text" style="width:80%;"></div>
+              </div>
+              <div class="flicksy-skeleton flicksy-skeleton--pill"></div>
+            </div>
           </div>
         </div>
       </section>

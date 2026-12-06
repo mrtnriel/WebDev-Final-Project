@@ -236,11 +236,9 @@
     if (!api) return;
     if (packagesTrack) {
       packagesTrack.setAttribute("aria-busy", "true");
-      packagesTrack.innerHTML = `
-        <div class="flicksy-loading-state" role="status" aria-live="polite" style="width:100%;">
-          <div class="flicksy-loading-spinner" aria-hidden="true"></div>
-          <p>Loading studio packages...</p>
-        </div>`;
+      packagesTrack.innerHTML = window.FlicksySkeleton
+        ? window.FlicksySkeleton.cards(3, { slide: true, label: "Loading studio packages..." })
+        : "";
     }
     try {
       const res = await api.get(`/marketplace/studios/${resolvedStudioId}`);

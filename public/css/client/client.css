@@ -1460,6 +1460,181 @@ body.client-page {
   background-color: var(--bg-white);
 }
 
+/* Saved Package Cards (Favorites -> Packages tab) */
+.cp-saved-pkg-card {
+  background-color: var(--bg-white);
+  border: 1.5px solid var(--maroon-deep);
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform 220ms var(--ease-out-expo), border-color 180ms ease, box-shadow 220ms var(--ease-out-expo);
+}
+
+.cp-saved-pkg-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--maroon-mid);
+  box-shadow: 0 12px 26px rgba(92, 13, 16, 0.12);
+}
+
+.cp-saved-pkg-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cp-saved-pkg-card__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 5px;
+  background-color: #827f7a;
+  color: var(--bg-white);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.cp-saved-pkg-card__rating {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.cp-saved-pkg-card__star {
+  color: var(--gold);
+  font-size: 16px;
+  margin-right: 3px;
+}
+
+.cp-saved-pkg-card__score {
+  color: var(--ink-dark);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.cp-saved-pkg-card__reviews {
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 500;
+  margin-left: 3px;
+}
+
+.cp-saved-pkg-card__media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 6px;
+  background-color: var(--bg-subtle);
+}
+
+.cp-saved-pkg-card__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+.cp-saved-pkg-card__heart {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  box-shadow: 0 2px 8px rgba(45, 5, 7, 0.28);
+}
+
+.cp-saved-pkg-card__title {
+  margin: 4px 0 0;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.25;
+  color: var(--ink-dark);
+}
+
+.cp-saved-pkg-card__studio {
+  margin: -4px 0 0;
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: var(--ink-muted);
+}
+
+.cp-saved-pkg-card__price {
+  margin: 0;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  color: var(--maroon-deep);
+}
+
+.cp-saved-pkg-card__desc {
+  margin: 2px 0 0;
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 13px;
+  line-height: 1.48;
+  color: #3f3c38;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.cp-saved-pkg-card__area {
+  margin: auto 0 0;
+  padding-top: 6px;
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink-muted);
+}
+
+.cp-saved-pkg-card__footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 6px;
+}
+
+.cp-saved-pkg-card__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 7px;
+  background-color: var(--maroon-deep);
+  color: var(--bg-white);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.1;
+  text-decoration: none;
+  transition: background-color 180ms ease, transform 180ms var(--ease-out-expo);
+}
+
+.cp-saved-pkg-card__cta:hover {
+  background-color: var(--maroon-mid);
+  transform: translateY(-1px);
+}
+
 /* ==========================================================================
    05 · PAYMENTS (payments.html)
    ========================================================================== */

@@ -83,25 +83,27 @@
         <div class="pd-info-col">
           <div class="pd-info-top">
             <div class="pd-title-group">
-              <p class="pd-category" id="pd-category">Loading...</p>
-              <h1 class="pd-title" id="pd-title">Loading package...</h1>
+              <p class="pd-category" id="pd-category"><span class="flicksy-skeleton flicksy-skeleton--text" style="width:120px;" aria-hidden="true"></span></p>
+              <h1 class="pd-title" id="pd-title"><span class="flicksy-skeleton flicksy-skeleton--title" style="width:72%;" aria-hidden="true"></span></h1>
             </div>
 
-            <p class="pd-studio" id="pd-studio">Loading studio...</p>
-            <p class="pd-price" id="pd-price">Loading...</p>
+            <p class="pd-studio" id="pd-studio"><span class="flicksy-skeleton flicksy-skeleton--text" style="width:160px;" aria-hidden="true"></span></p>
+            <p class="pd-price" id="pd-price"><span class="flicksy-skeleton flicksy-skeleton--title" style="width:140px;" aria-hidden="true"></span></p>
 
             <p class="pd-description" id="pd-description">
-              Loading package description...
+              <span class="flicksy-skeleton flicksy-skeleton--text" style="width:92%;display:block;margin-bottom:8px;" aria-hidden="true"></span>
+              <span class="flicksy-skeleton flicksy-skeleton--text" style="width:74%;display:block;" aria-hidden="true"></span>
             </p>
 
             <div class="pd-inclusions">
               <p class="pd-inclusions-heading">Inclusions:</p>
               <ul class="pd-inclusions-list" id="pd-inclusions-list">
-                <li>Loading inclusions...</li>
+                <li><span class="flicksy-skeleton flicksy-skeleton--text" style="width:65%;" aria-hidden="true"></span></li>
+                <li><span class="flicksy-skeleton flicksy-skeleton--text" style="width:52%;" aria-hidden="true"></span></li>
               </ul>
             </div>
 
-            <p class="pd-service-area" id="pd-service-area">Service Area: Loading...</p>
+            <p class="pd-service-area" id="pd-service-area"><span class="flicksy-skeleton flicksy-skeleton--text" style="width:200px;" aria-hidden="true"></span></p>
           </div>
 
           <div class="pd-cta-row">
@@ -134,7 +136,7 @@
             <div class="pd-ratings-summary">
               <h2 class="pd-ratings-heading">Ratings</h2>
               <p class="pd-ratings-big" id="pd-rating-score">—</p>
-              <p class="pd-ratings-sub" id="pd-rating-count">Loading reviews...</p>
+              <p class="pd-ratings-sub" id="pd-rating-count"><span class="flicksy-skeleton flicksy-skeleton--text" style="width:110px;" aria-hidden="true"></span></p>
             </div>
 
             <div class="pd-ratings-bars" id="pd-ratings-bars">
@@ -173,10 +175,25 @@
             <h2 class="pd-section-heading">Verified Host Reviews</h2>
           </div>
 
-          <div class="pd-reviews-list" id="pd-reviews-list">
-            <div class="flicksy-loading-state" role="status" aria-live="polite" style="padding:28px;">
-              <div class="flicksy-loading-spinner" aria-hidden="true"></div>
-              <p>Loading verified reviews...</p>
+          <div class="pd-reviews-list" id="pd-reviews-list" aria-busy="true">
+            <span class="flicksy-skeleton-sr" role="status">Loading verified reviews...</span>
+            <div class="flicksy-skeleton--stack">
+              <div class="flicksy-skeleton--row-card" aria-hidden="true">
+                <div class="flicksy-skeleton flicksy-skeleton--circle"></div>
+                <div class="flicksy-skeleton--row-body">
+                  <div class="flicksy-skeleton flicksy-skeleton--text" style="width:35%;"></div>
+                  <div class="flicksy-skeleton flicksy-skeleton--text" style="width:88%;"></div>
+                  <div class="flicksy-skeleton flicksy-skeleton--text" style="width:65%;"></div>
+                </div>
+              </div>
+              <div class="flicksy-skeleton--row-card" aria-hidden="true">
+                <div class="flicksy-skeleton flicksy-skeleton--circle"></div>
+                <div class="flicksy-skeleton--row-body">
+                  <div class="flicksy-skeleton flicksy-skeleton--text" style="width:30%;"></div>
+                  <div class="flicksy-skeleton flicksy-skeleton--text" style="width:82%;"></div>
+                  <div class="flicksy-skeleton flicksy-skeleton--text" style="width:58%;"></div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -188,10 +205,28 @@
           <h2 class="pd-section-heading" id="pd-related-heading">You May Also Like</h2>
           <p class="pd-services-intro">Explore similar photobooth packages from verified studios.</p>
         </div>
-        <div class="pd-related-grid" id="pd-related-grid">
-          <div class="flicksy-loading-state" role="status" aria-live="polite" style="padding:24px;">
-            <div class="flicksy-loading-spinner" aria-hidden="true"></div>
-            <p>Loading related packages...</p>
+        <div class="pd-related-grid" id="pd-related-grid" aria-busy="true">
+          <span class="flicksy-skeleton-sr" role="status">Loading related packages...</span>
+          <div class="flicksy-skeleton--card" aria-hidden="true">
+            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:45%;"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--media"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--title"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:40%;"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:85%;"></div>
+          </div>
+          <div class="flicksy-skeleton--card" aria-hidden="true">
+            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:45%;"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--media"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--title"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:40%;"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:85%;"></div>
+          </div>
+          <div class="flicksy-skeleton--card" aria-hidden="true">
+            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:45%;"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--media"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--title"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:40%;"></div>
+            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:85%;"></div>
           </div>
         </div>
       </section>

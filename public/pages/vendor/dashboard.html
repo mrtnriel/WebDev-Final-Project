@@ -36,7 +36,7 @@
         </a>
         <div class="vd-workspace-switcher">
           <div class="vd-workspace-info">
-            <strong class="vd-workspace-name" id="vd-sidebar-studio-name">Loading studio...</strong>
+            <strong class="vd-workspace-name" id="vd-sidebar-studio-name"><span class="flicksy-skeleton flicksy-skeleton--text" style="width:120px;" aria-hidden="true"></span></strong>
             <span class="vd-workspace-role">Vendor Portal</span>
           </div>
         </div>
@@ -149,7 +149,7 @@
               </svg>
             </a>
             <span class="vd-crumb-sep" aria-hidden="true">›</span>
-            <span id="vd-studio-heading">Loading studio...</span>
+            <span id="vd-studio-heading"><span class="flicksy-skeleton flicksy-skeleton--text" style="width:110px;" aria-hidden="true"></span></span>
             <span class="vd-crumb-sep" aria-hidden="true">›</span>
             <strong id="vd-breadcrumb-current">Bookings &amp; Tracker</strong>
           </nav>
@@ -158,7 +158,7 @@
         <div class="vd-titlebar">
           <div>
             <h1 class="vd-page-title" id="vd-page-title">Bookings &amp; Tracker</h1>
-            <p class="vd-page-sub" id="vd-studio-meta">Loading studio status...</p>
+            <p class="vd-page-sub" id="vd-studio-meta"><span class="flicksy-skeleton flicksy-skeleton--text" style="width:180px;" aria-hidden="true"></span></p>
           </div>
 
           <div class="vd-titlebar-actions">
@@ -209,9 +209,32 @@
 
           <div class="vd-surface-body">
             <div class="vd-list" id="vd-bookings-list" aria-busy="true">
-              <div class="flicksy-loading-state" role="status">
-                <div class="flicksy-loading-spinner" aria-hidden="true"></div>
-                <p>Loading studio bookings...</p>
+              <span class="flicksy-skeleton-sr" role="status">Loading studio bookings...</span>
+              <div class="flicksy-skeleton--stack">
+                <div class="flicksy-skeleton--row-card" aria-hidden="true">
+                  <div class="flicksy-skeleton--row-body">
+                    <div class="flicksy-skeleton flicksy-skeleton--text" style="width:28%;"></div>
+                    <div class="flicksy-skeleton flicksy-skeleton--title" style="width:56%;"></div>
+                    <div class="flicksy-skeleton flicksy-skeleton--text" style="width:78%;"></div>
+                  </div>
+                  <div class="flicksy-skeleton flicksy-skeleton--pill"></div>
+                </div>
+                <div class="flicksy-skeleton--row-card" aria-hidden="true">
+                  <div class="flicksy-skeleton--row-body">
+                    <div class="flicksy-skeleton flicksy-skeleton--text" style="width:32%;"></div>
+                    <div class="flicksy-skeleton flicksy-skeleton--title" style="width:60%;"></div>
+                    <div class="flicksy-skeleton flicksy-skeleton--text" style="width:74%;"></div>
+                  </div>
+                  <div class="flicksy-skeleton flicksy-skeleton--pill"></div>
+                </div>
+                <div class="flicksy-skeleton--row-card" aria-hidden="true">
+                  <div class="flicksy-skeleton--row-body">
+                    <div class="flicksy-skeleton flicksy-skeleton--text" style="width:26%;"></div>
+                    <div class="flicksy-skeleton flicksy-skeleton--title" style="width:52%;"></div>
+                    <div class="flicksy-skeleton flicksy-skeleton--text" style="width:82%;"></div>
+                  </div>
+                  <div class="flicksy-skeleton flicksy-skeleton--pill"></div>
+                </div>
               </div>
             </div>
           </div>
@@ -271,9 +294,24 @@
                   <button type="button" class="vd-btn vd-btn--primary vd-btn--sm" id="vd-open-add-pkg-btn">+ Add Package</button>
                 </div>
                 <div class="vd-list" id="vd-packages-list" aria-busy="true">
-                  <div class="flicksy-loading-state" role="status">
-                    <div class="flicksy-loading-spinner" aria-hidden="true"></div>
-                    <p>Loading packages...</p>
+                  <span class="flicksy-skeleton-sr" role="status">Loading packages...</span>
+                  <div class="flicksy-skeleton--stack">
+                    <div class="flicksy-skeleton--row-card" aria-hidden="true">
+                      <div class="flicksy-skeleton flicksy-skeleton--thumb"></div>
+                      <div class="flicksy-skeleton--row-body">
+                        <div class="flicksy-skeleton flicksy-skeleton--title" style="width:58%;"></div>
+                        <div class="flicksy-skeleton flicksy-skeleton--text" style="width:80%;"></div>
+                      </div>
+                      <div class="flicksy-skeleton flicksy-skeleton--pill"></div>
+                    </div>
+                    <div class="flicksy-skeleton--row-card" aria-hidden="true">
+                      <div class="flicksy-skeleton flicksy-skeleton--thumb"></div>
+                      <div class="flicksy-skeleton--row-body">
+                        <div class="flicksy-skeleton flicksy-skeleton--title" style="width:52%;"></div>
+                        <div class="flicksy-skeleton flicksy-skeleton--text" style="width:74%;"></div>
+                      </div>
+                      <div class="flicksy-skeleton flicksy-skeleton--pill"></div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -290,9 +328,20 @@
                   </div>
                 </form>
                 <div class="vd-list vd-list--compact" id="vd-addons-list" aria-busy="true">
-                  <div class="flicksy-loading-state" role="status">
-                    <div class="flicksy-loading-spinner" aria-hidden="true"></div>
-                    <p>Loading add-ons...</p>
+                  <span class="flicksy-skeleton-sr" role="status">Loading add-ons...</span>
+                  <div class="flicksy-skeleton--stack">
+                    <div class="flicksy-skeleton--row-card" aria-hidden="true">
+                      <div class="flicksy-skeleton--row-body">
+                        <div class="flicksy-skeleton flicksy-skeleton--text" style="width:65%;"></div>
+                      </div>
+                      <div class="flicksy-skeleton flicksy-skeleton--pill" style="width:64px;"></div>
+                    </div>
+                    <div class="flicksy-skeleton--row-card" aria-hidden="true">
+                      <div class="flicksy-skeleton--row-body">
+                        <div class="flicksy-skeleton flicksy-skeleton--text" style="width:54%;"></div>
+                      </div>
+                      <div class="flicksy-skeleton flicksy-skeleton--pill" style="width:64px;"></div>
+                    </div>
                   </div>
                 </div>
               </aside>
@@ -317,9 +366,21 @@
             </form>
 
             <div class="vd-tpl-grid" id="vd-templates-grid" aria-busy="true">
-              <div class="flicksy-loading-state" role="status">
-                <div class="flicksy-loading-spinner" aria-hidden="true"></div>
-                <p>Loading templates...</p>
+              <span class="flicksy-skeleton-sr" role="status">Loading templates...</span>
+              <div class="flicksy-skeleton--card flicksy-skeleton--card-compact" aria-hidden="true">
+                <div class="flicksy-skeleton flicksy-skeleton--text" style="width:45%;"></div>
+                <div class="flicksy-skeleton flicksy-skeleton--media-sm"></div>
+                <div class="flicksy-skeleton flicksy-skeleton--title"></div>
+              </div>
+              <div class="flicksy-skeleton--card flicksy-skeleton--card-compact" aria-hidden="true">
+                <div class="flicksy-skeleton flicksy-skeleton--text" style="width:45%;"></div>
+                <div class="flicksy-skeleton flicksy-skeleton--media-sm"></div>
+                <div class="flicksy-skeleton flicksy-skeleton--title"></div>
+              </div>
+              <div class="flicksy-skeleton--card flicksy-skeleton--card-compact" aria-hidden="true">
+                <div class="flicksy-skeleton flicksy-skeleton--text" style="width:45%;"></div>
+                <div class="flicksy-skeleton flicksy-skeleton--media-sm"></div>
+                <div class="flicksy-skeleton flicksy-skeleton--title"></div>
               </div>
             </div>
           </div>
@@ -363,8 +424,25 @@
                     <th>Status</th>
                   </tr>
                 </thead>
-                <tbody id="vd-ledger-tbody">
-                  <tr><td colspan="7" class="vd-muted">Loading settlement ledger...</td></tr>
+                <tbody id="vd-ledger-tbody" aria-busy="true">
+                  <tr aria-hidden="true">
+                    <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                    <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                    <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                    <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                    <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                    <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                    <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                  </tr>
+                  <tr aria-hidden="true">
+                    <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                    <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                    <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                    <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                    <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                    <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                    <td><span class="flicksy-skeleton flicksy-skeleton--table-cell"></span></td>
+                  </tr>
                 </tbody>
               </table>
             </div>
@@ -375,8 +453,22 @@
                 <p class="vd-panel-sub">Respond publicly to client reviews displayed on your studio storefront.</p>
               </div>
             </div>
-            <div class="vd-list" id="vd-reviews-list">
-              <p class="vd-muted">Loading studio reviews...</p>
+            <div class="vd-list" id="vd-reviews-list" aria-busy="true">
+              <span class="flicksy-skeleton-sr" role="status">Loading studio reviews...</span>
+              <div class="flicksy-skeleton--stack">
+                <div class="flicksy-skeleton--row-card" aria-hidden="true">
+                  <div class="flicksy-skeleton--row-body">
+                    <div class="flicksy-skeleton flicksy-skeleton--text" style="width:32%;"></div>
+                    <div class="flicksy-skeleton flicksy-skeleton--text" style="width:85%;"></div>
+                  </div>
+                </div>
+                <div class="flicksy-skeleton--row-card" aria-hidden="true">
+                  <div class="flicksy-skeleton--row-body">
+                    <div class="flicksy-skeleton flicksy-skeleton--text" style="width:28%;"></div>
+                    <div class="flicksy-skeleton flicksy-skeleton--text" style="width:76%;"></div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -385,10 +477,23 @@
         <section class="vd-surface" id="panel-messages" data-panel="messages" hidden>
           <div class="vd-surface-body">
             <div class="vd-chat-layout">
-              <aside class="vd-chat-threads" id="vd-chat-threads" aria-label="Conversation threads">
-                <div class="flicksy-loading-state" role="status">
-                  <div class="flicksy-loading-spinner" aria-hidden="true"></div>
-                  <p>Loading inbox...</p>
+              <aside class="vd-chat-threads" id="vd-chat-threads" aria-label="Conversation threads" aria-busy="true">
+                <span class="flicksy-skeleton-sr" role="status">Loading inbox...</span>
+                <div class="flicksy-skeleton--stack">
+                  <div class="flicksy-skeleton--thread" aria-hidden="true">
+                    <div class="flicksy-skeleton flicksy-skeleton--circle"></div>
+                    <div class="flicksy-skeleton--row-body">
+                      <div class="flicksy-skeleton flicksy-skeleton--text" style="width:55%;"></div>
+                      <div class="flicksy-skeleton flicksy-skeleton--text" style="width:82%;"></div>
+                    </div>
+                  </div>
+                  <div class="flicksy-skeleton--thread" aria-hidden="true">
+                    <div class="flicksy-skeleton flicksy-skeleton--circle"></div>
+                    <div class="flicksy-skeleton--row-body">
+                      <div class="flicksy-skeleton flicksy-skeleton--text" style="width:48%;"></div>
+                      <div class="flicksy-skeleton flicksy-skeleton--text" style="width:76%;"></div>
+                    </div>
+                  </div>
                 </div>
               </aside>
 
@@ -492,10 +597,16 @@
                 </form>
 
                 <h2 class="vd-panel-title">KYC Submission History</h2>
-                <div class="vd-list" id="vd-kyc-list" style="margin-top:12px;">
-                  <div class="flicksy-loading-state" role="status">
-                    <div class="flicksy-loading-spinner" aria-hidden="true"></div>
-                    <p>Loading verification history...</p>
+                <div class="vd-list" id="vd-kyc-list" style="margin-top:12px;" aria-busy="true">
+                  <span class="flicksy-skeleton-sr" role="status">Loading verification history...</span>
+                  <div class="flicksy-skeleton--stack">
+                    <div class="flicksy-skeleton--row-card" aria-hidden="true">
+                      <div class="flicksy-skeleton--row-body">
+                        <div class="flicksy-skeleton flicksy-skeleton--text" style="width:36%;"></div>
+                        <div class="flicksy-skeleton flicksy-skeleton--text" style="width:72%;"></div>
+                      </div>
+                      <div class="flicksy-skeleton flicksy-skeleton--pill"></div>
+                    </div>
                   </div>
                 </div>
               </div>
