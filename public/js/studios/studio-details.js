@@ -145,15 +145,38 @@
 
   const pkgPrev = document.getElementById("sd-pkg-prev");
   const pkgNext = document.getElementById("sd-pkg-next");
+  const pkgNav = document.querySelector(".sd-pkg-nav");
+
+  function getPkgScrollStep() {
+    if (!packagesTrack) return 400;
+    const firstCard = packagesTrack.querySelector(".sd-pkg-card");
+    if (!firstCard) return Math.max(300, packagesTrack.clientWidth * 0.85);
+    const gap = parseFloat(getComputedStyle(packagesTrack).gap) || 22;
+    return firstCard.getBoundingClientRect().width + gap;
+  }
+
+  function updatePkgNavState() {
+    if (!packagesTrack || !pkgPrev || !pkgNext) return;
+    const maxScroll = Math.max(0, packagesTrack.scrollWidth - packagesTrack.clientWidth);
+    const canScroll = maxScroll > 4;
+    if (pkgNav) pkgNav.style.display = canScroll ? "inline-flex" : "none";
+    pkgPrev.disabled = !canScroll || packagesTrack.scrollLeft <= 4;
+    pkgNext.disabled = !canScroll || packagesTrack.scrollLeft >= maxScroll - 4;
+  }
+
   if (pkgPrev && packagesTrack) {
     pkgPrev.addEventListener("click", () => {
-      packagesTrack.scrollBy({ left: -440, behavior: "smooth" });
+      packagesTrack.scrollBy({ left: -getPkgScrollStep(), behavior: "smooth" });
     });
   }
   if (pkgNext && packagesTrack) {
     pkgNext.addEventListener("click", () => {
-      packagesTrack.scrollBy({ left: 440, behavior: "smooth" });
+      packagesTrack.scrollBy({ left: getPkgScrollStep(), behavior: "smooth" });
     });
+  }
+  if (packagesTrack) {
+    packagesTrack.addEventListener("scroll", updatePkgNavState, { passive: true });
+    window.addEventListener("resize", updatePkgNavState);
   }
 
   /* ------------------------------------------------------------------------
@@ -229,6 +252,7 @@
             </a>`;
         })
         .join("");
+      requestAnimationFrame(updatePkgNavState);
     }
   }
 
@@ -313,60 +337,21 @@
   const messageBtn = document.getElementById("sd-message-btn");
   if (messageBtn) {
     messageBtn.addEventListener("click", () => {
-      const studioName = currentStudio?.studio_name || "this studio";
-      const studioLocation = (currentStudio?.location || "METRO MANILA").toUpperCase();
+      const studioId = Number(currentStudio?.studio_id || resolvedStudioId);
+      const inboxTarget = `../client/messages.html?studio_id=${encodeURIComponent(String(studioId))}`;
 
       if (!api || !api.isAuthenticated()) {
-        const nextPath = encodeURIComponent(window.location.pathname + window.location.search);
-        openModal({
-          eyebrow: "SIGN IN REQUIRED",
-          title: `Message ${studioName}`,
-          html: `
-            <p>Please sign in as a client to send a direct message to <strong>${escapeHtml(studioName)}</strong>.</p>
-            <a href="../auth/login.html?next=${nextPath}" class="modal-action-btn" style="text-align:center;">Sign In to Message</a>
-          `,
-        });
+        window.location.href = `../auth/login.html?next=${encodeURIComponent(inboxTarget)}&reason=message`;
         return;
       }
 
-      openModal({
-        eyebrow: `DIRECT INQUIRY · ${studioLocation}`,
-        title: `Message ${studioName}`,
-        html: `
-          <p>Ask about custom curtain colors, out-of-town transport fees, or date availability before booking.</p>
-          <textarea id="sd-inquiry-msg" rows="4" style="width:100%;padding:12px;border:1px solid #5c0d10;border-radius:10px;font-family:inherit;font-size:15px;" placeholder="Hi ${escapeHtml(studioName)}, is our event date available?"></textarea>
-          <button type="button" class="modal-action-btn" id="sd-send-msg-btn">Send Message</button>
-        `,
-      });
-
-      const sendBtn = document.getElementById("sd-send-msg-btn");
-      if (sendBtn) {
-        sendBtn.addEventListener("click", async () => {
-          const msgInput = document.getElementById("sd-inquiry-msg");
-          const body = (msgInput?.value || "").trim();
-          if (!body) {
-            showToast("Please type a message first.");
-            msgInput?.focus();
-            return;
-          }
-
-          sendBtn.disabled = true;
-          sendBtn.textContent = "Sending...";
-          try {
-            const convRes = await api.post("/conversations", {
-              studio_id: currentStudio?.studio_id || resolvedStudioId,
-            });
-            const conversationId = convRes.data.conversation_id;
-            await api.post(`/conversations/${conversationId}/messages`, { body });
-            closeModal();
-            showToast(`Message sent to ${studioName}!`);
-          } catch (err) {
-            showToast(err.message || "Failed to send message.");
-            sendBtn.disabled = false;
-            sendBtn.textContent = "Send Message";
-          }
-        });
+      const user = api.getUser ? api.getUser() : null;
+      if (user && user.role === "vendor") {
+        window.location.href = "../vendor/dashboard.html";
+        return;
       }
+
+      window.location.href = inboxTarget;
     });
   }
 

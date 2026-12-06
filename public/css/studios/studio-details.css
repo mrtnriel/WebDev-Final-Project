@@ -35,14 +35,16 @@ body.studio-details-page {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 9px 18px;
-  border-radius: 999px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-md);
   background-color: var(--bg-surface);
-  border: 1.5px solid var(--border-strong);
+  border: 1.5px solid var(--maroon-deep);
   color: var(--maroon-deep);
-  font-family: var(--font-heading);
+  font-family: var(--font-body);
   font-weight: 700;
   font-size: 14px;
+  line-height: 1;
   text-decoration: none;
   transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 160ms var(--ease-out-expo);
 }
@@ -50,19 +52,95 @@ body.studio-details-page {
 .sd-back-btn:hover {
   background-color: var(--maroon-deep);
   border-color: var(--maroon-deep);
-  color: var(--cream);
-  transform: translateX(-2px);
+  color: var(--bg-white);
+  transform: translateY(-1px);
+}
+
+.sd-back-btn:active {
+  transform: scale(0.97);
+}
+
+.sd-header-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.sd-primary-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .sd-fav-btn {
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   flex-shrink: 0;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--maroon-deep);
+  color: var(--maroon-deep);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms var(--ease-out-expo);
 }
 
 .sd-fav-btn .flicksy-heart-icon {
   width: 20px;
   height: 20px;
+  fill: none;
+  stroke: var(--maroon-deep);
+  stroke-width: 2;
+}
+
+.sd-fav-btn:hover {
+  background-color: rgba(92, 13, 16, 0.08);
+  transform: translateY(-1px);
+}
+
+.sd-fav-btn:active {
+  transform: scale(0.97);
+}
+
+.sd-fav-btn.is-saved {
+  background-color: var(--maroon-deep);
+  border-color: var(--maroon-deep);
+}
+
+.sd-fav-btn.is-saved .flicksy-heart-icon {
+  fill: var(--gold);
+  stroke: var(--gold);
+}
+
+.sd-fav-btn.is-saved:hover {
+  background-color: var(--maroon-mid);
+  border-color: var(--maroon-mid);
+}
+
+.sd-report-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 2px;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 160ms ease;
+}
+
+.sd-report-btn:hover {
+  color: var(--maroon-deep);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* ==========================================================================
@@ -303,9 +381,16 @@ body.studio-details-page {
   transition: border-color 160ms ease, transform 160ms var(--ease-out-expo);
 }
 
-.sd-pkg-arrow:hover {
+.sd-pkg-arrow:hover:not(:disabled) {
   border-color: var(--maroon-deep);
+  background-color: var(--bg-white);
   transform: scale(1.05);
+}
+
+.sd-pkg-arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+  pointer-events: none;
 }
 
 .sd-packages-track {
@@ -313,20 +398,28 @@ body.studio-details-page {
   gap: 22px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
-  padding-bottom: 8px;
-  scrollbar-width: thin;
+  scroll-behavior: smooth;
+  padding: 6px 2px 16px;
+  margin: -6px -2px -16px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.sd-packages-track::-webkit-scrollbar {
+  display: none;
 }
 
 .sd-pkg-card {
-  flex: 0 0 clamp(290px, 26vw, 370px);
+  flex: 0 0 calc((100% - 44px) / 3);
+  min-width: 0;
   scroll-snap-align: start;
   background-color: var(--bg-surface);
   border: 1.5px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: 20px;
+  padding: 18px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
   transition: transform 200ms var(--ease-out-expo), border-color 200ms ease, box-shadow 200ms ease;
 }
 
@@ -379,41 +472,69 @@ body.studio-details-page {
   font-size: 15px;
   line-height: 1.5;
   color: var(--ink-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 /* ==========================================================================
    ADD-ONS & BOOKING POLICY
    ========================================================================== */
-.sd-policies-grid {
+.sd-policies-card {
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: clamp(22px, 2.2vw, 32px);
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-  align-items: stretch;
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+  gap: clamp(20px, 2.4vw, 36px);
+  align-items: start;
 }
 
 .sd-policy-col {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
-.sd-policy-card {
-  flex: 1;
-  background-color: var(--bg-surface);
-  border: 1.5px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  padding: clamp(20px, 1.8vw, 28px);
+.sd-policy-title {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: clamp(18px, 1.35vw, 21px);
+  letter-spacing: -0.01em;
+  color: var(--maroon-deep);
+  line-height: 1.2;
+}
+
+.sd-policy-text {
   font-family: var(--font-body);
-  font-weight: 500;
-  font-size: 16px;
-  line-height: 1.6;
-  color: var(--ink-dark);
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ink-muted);
+  margin: 0;
+}
+
+.sd-policy-divider {
+  width: 1px;
+  height: 100%;
+  min-height: 80px;
+  background-color: var(--border-subtle);
 }
 
 /* ==========================================================================
    RESPONSIVE BREAKPOINTS
    ========================================================================== */
 @media (max-width: 960px) {
+  .sd-header-actions {
+    align-items: flex-start;
+  }
+
+  .sd-pkg-card {
+    flex: 0 0 calc((100% - 22px) / 2);
+  }
+
   .sd-needs-bar {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -424,7 +545,20 @@ body.studio-details-page {
     display: none;
   }
 
-  .sd-policies-grid {
+  .sd-policies-card {
     grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .sd-policy-divider {
+    width: 100%;
+    height: 1px;
+    min-height: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .sd-pkg-card {
+    flex: 0 0 85%;
   }
 }
