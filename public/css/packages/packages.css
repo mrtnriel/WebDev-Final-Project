@@ -21,9 +21,9 @@ body.packages-page {
 
 .pkg-shell {
   width: 100%;
-  max-width: var(--container-max);
+  max-width: 1380px;
   margin: 0 auto;
-  padding-inline: var(--container-pad);
+  padding-inline: clamp(20px, 3vw, 40px);
 }
 
 /* ==========================================================================
@@ -56,8 +56,8 @@ body.packages-page {
    ========================================================================== */
 .pkg-catalog-layout {
   display: grid;
-  grid-template-columns: minmax(220px, 248px) minmax(0, 1fr);
-  gap: 20px;
+  grid-template-columns: minmax(210px, 236px) minmax(0, 1fr);
+  gap: 24px;
   align-items: start;
 }
 
@@ -303,10 +303,10 @@ body.packages-page {
 .pkg-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  gap: 22px;
 }
 
-@media (max-width: 1120px) {
+@media (max-width: 1200px) {
   .pkg-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -340,7 +340,7 @@ body.packages-page {
   position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
   background-color: var(--bg-subtle);
 }
@@ -359,81 +359,62 @@ body.packages-page {
   transform: scale(1.04);
 }
 
-.pkg-occasion-badge {
+.pkg-rating {
   position: absolute;
-  top: 12px;
-  left: 12px;
+  top: 0;
+  left: 0;
   z-index: 1;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  height: 24px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background-color: rgba(30, 28, 26, 0.72);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: var(--bg-white);
-  font-family: var(--font-body);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.pkg-card-body {
-  padding: 15px 18px 18px;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  gap: 8px;
-}
-
-.pkg-card-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.pkg-card-studio {
-  font-family: var(--font-body);
-  font-weight: 600;
-  font-size: 12px;
-  line-height: 1.3;
-  color: var(--ink-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.pkg-rating {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
+  gap: 5px;
+  padding: 8px 14px 8px 12px;
+  border-radius: 0 0 10px 0;
+  background-color: var(--bg-white);
+  box-shadow: 0 2px 8px rgba(30, 28, 26, 0.08);
   font-family: var(--font-body);
   font-variant-numeric: tabular-nums;
   line-height: 1;
   white-space: nowrap;
-  flex-shrink: 0;
 }
 
 .pkg-rating-star {
   color: var(--gold);
   font-size: 14px;
+  line-height: 1;
+  transform: translateY(-0.5px);
 }
 
 .pkg-rating-score {
   color: var(--ink-dark);
   font-size: 13px;
   font-weight: 700;
+  line-height: 1;
 }
 
 .pkg-rating-count {
   color: var(--ink-muted);
   font-size: 11.5px;
   font-weight: 500;
+  line-height: 1;
+}
+
+.pkg-card-body {
+  padding: 15px 18px 17px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 7px;
+}
+
+.pkg-card-studio {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 12.5px;
+  line-height: 1.25;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .pkg-card-img--og {
@@ -459,7 +440,7 @@ body.packages-page {
 .pkg-card-title {
   font-family: var(--font-heading);
   font-weight: 700;
-  font-size: 17.5px;
+  font-size: 19px;
   line-height: 1.25;
   letter-spacing: -0.015em;
   color: var(--ink-dark);
@@ -477,14 +458,14 @@ body.packages-page {
 .pkg-card-desc {
   font-family: var(--font-body);
   font-weight: 400;
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: 13.5px;
+  line-height: 1.48;
   color: #524d45;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  min-height: 39px;
+  min-height: 40px;
 }
 
 .pkg-card-area {
@@ -493,10 +474,11 @@ body.packages-page {
   gap: 5px;
   font-family: var(--font-body);
   font-weight: 500;
-  font-size: 12px;
-  line-height: 1.35;
-  color: var(--ink-muted);
-  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.25;
+  color: #8c877f;
+  margin-top: auto;
+  padding-top: 8px;
   min-width: 0;
 }
 
@@ -508,8 +490,9 @@ body.packages-page {
 
 .pkg-area-icon {
   flex-shrink: 0;
-  color: var(--maroon-deep);
-  opacity: 0.75;
+  color: currentColor;
+  opacity: 0.85;
+  transform: translateY(-0.5px);
 }
 
 .pkg-card-footer {
@@ -517,7 +500,7 @@ body.packages-page {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: auto;
+  margin-top: 6px;
   padding-top: 12px;
   border-top: 1px solid var(--bg-subtle);
 }
@@ -525,7 +508,7 @@ body.packages-page {
 .pkg-card-price {
   font-family: var(--font-heading);
   font-weight: 800;
-  font-size: 19px;
+  font-size: 20px;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
   line-height: 1.15;
@@ -538,14 +521,14 @@ body.packages-page {
   justify-content: center;
   gap: 6px;
   flex-shrink: 0;
-  height: 36px;
-  padding: 0 14px;
+  height: 38px;
+  padding: 0 16px;
   border-radius: 8px;
   background-color: var(--maroon-deep);
   color: var(--bg-white);
   font-family: var(--font-body);
   font-weight: 600;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 1;
   transition: background-color 180ms ease, transform 180ms var(--ease-out-expo);
 }

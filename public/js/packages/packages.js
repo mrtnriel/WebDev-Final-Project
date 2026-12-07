@@ -103,7 +103,6 @@
     const categories = Array.isArray(studioMeta?.categories)
       ? studioMeta.categories.map((c) => c.name)
       : ["Birthday", "Wedding"];
-    const badgeText = categories.slice(0, 2).join(" / ") || "Events";
     const ratingScore = Number(studioMeta?.average_rating || 5).toFixed(1);
     const reviewCount = Number(studioMeta?.total_reviews || 0);
     const reviewLabel = reviewCount > 0 ? `(${reviewCount} Review${reviewCount === 1 ? "" : "s"})` : "(New)";
@@ -132,18 +131,15 @@
             class="pkg-card-img"
             loading="lazy"
           />
-          <span class="pkg-occasion-badge">${escapeHtml(badgeText)}</span>
+          <span class="pkg-rating" aria-label="${ratingScore} out of 5 stars">
+            <span class="pkg-rating-star" aria-hidden="true">★</span>
+            <span class="pkg-rating-score">${ratingScore}</span>
+            <span class="pkg-rating-count">${reviewLabel}</span>
+          </span>
         </a>
 
         <div class="pkg-card-body">
-          <div class="pkg-card-meta">
-            <p class="pkg-card-studio">${escapeHtml(pkg.studio_name)}</p>
-            <p class="pkg-rating" aria-label="${ratingScore} out of 5 stars">
-              <span class="pkg-rating-star" aria-hidden="true">★</span>
-              <span class="pkg-rating-score">${ratingScore}</span>
-              <span class="pkg-rating-count">${reviewLabel}</span>
-            </p>
-          </div>
+          <p class="pkg-card-studio">${escapeHtml(pkg.studio_name)}</p>
 
           <h3 class="pkg-card-title">
             <a href="${detailsHref}">${escapeHtml(pkg.package_name)}</a>
@@ -152,7 +148,7 @@
           <p class="pkg-card-desc">${escapeHtml(pkg.description || "")}</p>
 
           <p class="pkg-card-area" title="${escapeHtml(serviceAreas)}">
-            <svg class="pkg-area-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <svg class="pkg-area-icon" width="12" height="14" viewBox="4.5 2.5 15 19.5" fill="none" aria-hidden="true">
               <path d="M12 21s-6.5-5.35-6.5-11A6.5 6.5 0 1 1 18.5 10c0 5.65-6.5 11-6.5 11Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
               <circle cx="12" cy="10" r="2.25" stroke="currentColor" stroke-width="2"/>
             </svg>
