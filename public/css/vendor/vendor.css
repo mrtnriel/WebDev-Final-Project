@@ -928,7 +928,7 @@
   position: sticky;
   top: 0;
   z-index: 2;
-  box-shadow: inset 0 -1px 0 var(--border-subtle);
+  box-shadow: inset 0 -1px 0 rgba(30, 28, 26, 0.07);
 }
 
 #panel-templates #vd-templates-grid {
@@ -2559,46 +2559,97 @@
   flex: 1;
 }
 
-/* Split Summary & Ledger Table */
+/* Split Summary & Ledger Table (Matches Minimalist Bookings Table System) */
 .vd-split-summary {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: 0;
   margin-bottom: 20px;
+  border: 1px solid #e5e2dc;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #ffffff;
 }
 
 .vd-table-wrap {
   overflow-x: auto;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  border: 1px solid #e5e2dc;
+  border-radius: 10px;
+  background: #ffffff;
 }
 
 .vd-table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 640px;
+  min-width: 680px;
 }
 
 .vd-table th {
   text-align: left;
-  padding: 10px 12px;
-  font-family: var(--font-heading);
-  font-size: 12px;
-  font-weight: 800;
+  padding: 11px 20px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--ink-muted);
-  background-color: var(--bg-subtle);
-  border-bottom: 1px solid var(--border-subtle);
+  color: #8b867e;
+  background-color: #faf9f7;
+  border-bottom: 1px solid rgba(30, 28, 26, 0.07);
+  white-space: nowrap;
 }
 
 .vd-table td {
-  padding: 12px;
-  font-size: 14px;
-  border-bottom: 1px solid var(--border-subtle);
+  padding: 15px 20px;
+  font-size: 13.5px;
+  color: #1d1d1f;
+  border-bottom: 1px solid rgba(30, 28, 26, 0.06);
+  vertical-align: middle;
 }
 
-.vd-table tr:last-child td {
+.vd-table tbody tr {
+  transition: background-color 0.14s ease;
+}
+
+.vd-table tbody tr:hover {
+  background: #f9f8f6;
+}
+
+.vd-table tbody tr:last-child td {
   border-bottom: 0;
+}
+
+.vd-table .vd-col-right {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.vd-ledger-ref {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #8b867e;
+  font-variant-numeric: tabular-nums;
+}
+
+.vd-ledger-date {
+  font-weight: 600;
+  color: #1d1d1f;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.vd-ledger-method {
+  color: #52504c;
+  font-size: 13px;
+}
+
+.vd-ledger-fee {
+  color: #6e6a63;
+}
+
+.vd-ledger-net {
+  font-weight: 700;
+  color: #1d1d1f;
 }
 
 /* Media Uploads */
