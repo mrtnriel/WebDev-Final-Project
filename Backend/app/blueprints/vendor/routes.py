@@ -420,6 +420,30 @@ def create_template():
     except Exception as e:
         return error_response(f"Database error: {str(e)}", 500)
 
+@vendor_bp.route('/templates/<int:template_id>', methods=['PUT'])
+@require_role('vendor')
+def update_template(template_id):
+    user_id = request.current_user['user_id']
+    studio_id = _get_vendor_studio_id(user_id)
+    data = request.get_json() or {}
+    try:
+        with get_db_cursor(commit=True) as cur:
+            cur.execute("""
+                UPDATE photostrip_templates
+                SET name = COALESCE(%s, name),
+                    preview_url = COALESCE(%s, preview_url),
+                    is_active = COALESCE(%s, is_active)
+                WHERE template_id = %s AND studio_id = %s
+                RETURNING *;
+            """, (data.get('name'), data.get('preview_url'), data.get('is_active'), template_id, studio_id))
+            updated = cur.fetchone()
+            if not updated:
+                return error_response("Template not found.", 404)
+            tpl = _format_row(updated)
+        return success_response(tpl, "Template updated successfully.")
+    except Exception as e:
+        return error_response(f"Database error: {str(e)}", 500)
+
 @vendor_bp.route('/templates/<int:template_id>', methods=['DELETE'])
 @require_role('vendor')
 def delete_template(template_id):
