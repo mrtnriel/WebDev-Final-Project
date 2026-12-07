@@ -2068,6 +2068,16 @@
       return;
     }
 
+    const formatLedgerMethod = (raw) => {
+      const m = String(raw || "").toLowerCase().trim();
+      if (m === "gcash") return "GCash";
+      if (m === "maya" || m === "paymaya") return "Maya";
+      if (m === "simulated_card" || m === "card" || m === "credit_card") return "Credit / Debit Card";
+      if (m === "bank_transfer" || m === "bank") return "Bank Transfer";
+      if (m === "cash") return "Cash";
+      return raw ? raw.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "—";
+    };
+
     tbody.innerHTML = allPayments
       .map((p) => {
         const typeLabel =
@@ -2076,18 +2086,29 @@
             : p.payment_type === "full"
               ? "Full Payment"
               : "30% Deposit";
+        const rawStatus = String(p.settlement_status || p.payment_status || "settled").toLowerCase();
+        const statusLabel = rawStatus.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+        const statusTone = rawStatus === "settled" || rawStatus === "completed" ? "confirmed" : "pending";
+        const dateLabel = p.event_date ? formatChatShortDate(p.event_date) : "—";
         return `
         <tr>
           <td>
-            <strong>Booking #${p.booking_id}</strong> <span class="vd-ledger-type">${typeLabel}</span>
-            <div class="vd-item-meta">${escapeHtml(p.reference_number || "—")}</div>
+            <div class="vd-bk-title-row">
+              <strong class="vd-bk-pkg">Booking #${p.booking_id}</strong>
+              <span class="vd-ledger-type">${typeLabel}</span>
+            </div>
+            <div class="vd-ledger-ref">${escapeHtml(p.reference_number || "—")}</div>
           </td>
-          <td>${escapeHtml(p.event_date || "—")}</td>
-          <td>${escapeHtml(p.payment_method || "—")}</td>
-          <td>${formatPeso(p.amount)}</td>
-          <td>-${formatPeso(p.commission_amount)}</td>
-          <td><strong>${formatPeso(p.net_vendor_earnings)}</strong></td>
-          <td><span class="vd-badge vd-badge--confirmed">${escapeHtml(p.settlement_status || p.payment_status || "settled")}</span></td>
+          <td class="vd-ledger-date">${escapeHtml(dateLabel)}</td>
+          <td class="vd-ledger-method">${escapeHtml(formatLedgerMethod(p.payment_method))}</td>
+          <td class="vd-col-right">${formatPeso(p.amount)}</td>
+          <td class="vd-col-right vd-ledger-fee">-${formatPeso(p.commission_amount)}</td>
+          <td class="vd-col-right vd-ledger-net">${formatPeso(p.net_vendor_earnings)}</td>
+          <td class="vd-col-right">
+            <span class="vd-status-inline vd-status-inline--${statusTone}">
+              <span class="vd-status-dot"></span>${escapeHtml(statusLabel)}
+            </span>
+          </td>
         </tr>`;
       })
       .join("");
