@@ -335,7 +335,9 @@
 .vd-app-shell {
   display: grid;
   grid-template-columns: 244px 1fr;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   background: #ffffff;
 }
 
@@ -578,12 +580,16 @@
    -------------------------------------------------------------------------- */
 .vd-main-canvas {
   min-width: 0;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   background: #ffffff;
 }
 
 .vd-topbar {
+  flex-shrink: 0;
   padding: clamp(20px, 2.8vw, 32px) clamp(20px, 3.2vw, 48px) 18px;
   background: #ffffff;
   border-bottom: none;
@@ -686,7 +692,10 @@
 
 /* Content Area */
 .vd-content {
-  padding: 8px clamp(20px, 3.2vw, 48px) 56px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px clamp(20px, 3.2vw, 48px) 28px;
   display: flex;
   flex-direction: column;
   gap: clamp(20px, 2.4vw, 28px);
@@ -695,6 +704,7 @@
 
 /* Unified Minimalist Metric Strip (Rounded Container Matching Dashboard Surfaces) */
 .vd-kpi-grid {
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   border: 1px solid #e2dfd9;
@@ -773,6 +783,7 @@
 
 /* Main Surface */
 .vd-surface {
+  flex-shrink: 0;
   background: #ffffff;
   border: 1px solid #e2dfd9;
   border-radius: 12px;
@@ -791,6 +802,141 @@
 
 .vd-surface-body--table {
   padding: 20px 24px 24px;
+}
+
+#panel-bookings {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#panel-bookings .vd-subtabs {
+  flex-shrink: 0;
+}
+
+#panel-bookings .vd-surface-body--table {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#panel-bookings #vd-bookings-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#panel-reviews {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#panel-reviews > .vd-surface {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#panel-reviews .vd-subtabs {
+  flex-shrink: 0;
+}
+
+#panel-reviews .vd-surface-body--table {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#panel-reviews #vd-reviews-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+#panel-earnings,
+#panel-templates,
+#panel-packages {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#panel-earnings > .vd-surface-body,
+#panel-templates > .vd-surface-body,
+#panel-packages > .vd-surface-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#panel-earnings .vd-panel-head,
+#panel-earnings .vd-split-summary,
+#panel-templates .vd-panel-head,
+#panel-packages .vd-panel-head {
+  flex-shrink: 0;
+}
+
+#panel-packages .vd-pkg-layout {
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
+}
+
+#panel-packages .vd-pkg-layout > div,
+#panel-packages .vd-addons-col {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#panel-packages #vd-packages-list,
+#panel-packages #vd-addons-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 4px;
+}
+
+#panel-packages .vd-item-card {
+  flex-shrink: 0;
+}
+
+#panel-earnings .vd-table-wrap {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: auto;
+}
+
+#panel-earnings .vd-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  box-shadow: inset 0 -1px 0 var(--border-subtle);
+}
+
+#panel-templates #vd-templates-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  align-content: start;
 }
 
 /* Sub-tabs Bar (Integrated Top Header Inside Unified Surface) */
@@ -932,6 +1078,23 @@
 
 .vd-btn--danger:hover:not(:disabled) {
   background: #fef2f2;
+}
+
+.vd-btn--danger-solid {
+  background: #b91c1c;
+  color: #ffffff;
+  border-color: #b91c1c;
+}
+
+.vd-btn--danger-solid:hover:not(:disabled) {
+  background: #991b1b;
+  border-color: #991b1b;
+}
+
+.vd-btn--icon {
+  padding: 5px 7px;
+  min-width: 28px;
+  min-height: 28px;
 }
 
 .vd-btn--sm {
@@ -1214,6 +1377,41 @@
 @media (max-width: 960px) {
   .vd-app-shell {
     grid-template-columns: 1fr;
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  .vd-main-canvas {
+    height: auto;
+    overflow: visible;
+  }
+  .vd-content {
+    overflow-y: visible;
+  }
+  #panel-bookings,
+  #panel-reviews,
+  #panel-reviews > .vd-surface,
+  #panel-earnings,
+  #panel-templates,
+  #panel-packages {
+    flex: none;
+  }
+  #panel-bookings .vd-surface-body--table,
+  #panel-bookings #vd-bookings-list,
+  #panel-reviews .vd-surface-body--table,
+  #panel-reviews #vd-reviews-list,
+  #panel-earnings > .vd-surface-body,
+  #panel-templates > .vd-surface-body,
+  #panel-templates #vd-templates-grid,
+  #panel-packages > .vd-surface-body,
+  #panel-packages .vd-pkg-layout > div,
+  #panel-packages .vd-addons-col,
+  #panel-packages #vd-packages-list,
+  #panel-packages #vd-addons-list {
+    overflow: visible;
+  }
+  #panel-earnings .vd-table-wrap {
+    overflow-y: visible;
   }
   .vd-sidebar {
     position: fixed;
@@ -1618,6 +1816,47 @@
   margin-top: 16px;
 }
 
+.vd-tpl-section-divider {
+  grid-column: 1 / -1;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #6e6a63;
+}
+
+.vd-tpl-section-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(30, 28, 26, 0.09);
+}
+
+.vd-tpl-section-divider--inactive {
+  margin-top: 10px;
+  color: #8b867e;
+}
+
+.vd-tpl-section-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #f2f0ec;
+  color: #5a554c;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
 .vd-tpl-card {
   border: 1.5px solid var(--border-subtle);
   border-radius: var(--radius-md);
@@ -1644,11 +1883,27 @@
 }
 
 .vd-tpl-card__body {
-  padding: 12px 14px;
+  flex: 1;
+  padding: 12px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.vd-tpl-card__title {
+  line-height: 1.35;
+}
+
+.vd-tpl-card__actions {
+  margin-top: auto;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
+}
+
+.vd-tpl-card__actions > .vd-btn:not(.vd-btn--icon) {
+  flex: 1;
 }
 
 /* Split Summary & Ledger Table */
@@ -1902,6 +2157,18 @@
 @media (max-width: 1080px) {
   .vd-pkg-layout {
     grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  #panel-packages > .vd-surface-body {
+    overflow-y: auto;
+  }
+
+  #panel-packages .vd-pkg-layout > div,
+  #panel-packages .vd-addons-col,
+  #panel-packages #vd-packages-list,
+  #panel-packages #vd-addons-list {
+    overflow: visible;
   }
 
   .vd-addons-col {
@@ -1929,13 +2196,25 @@
 .vd-bk-table {
   display: flex;
   flex-direction: column;
+  max-height: 100%;
   border: 1px solid #e5e2dc;
   border-radius: 10px;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
   background: #ffffff;
 }
 
+@media (max-width: 960px) {
+  .vd-bk-table {
+    max-height: 70vh;
+  }
+}
+
 .vd-bk-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: 132px minmax(145px, 1.15fr) minmax(180px, 1.6fr) minmax(160px, 1.25fr) 115px minmax(155px, 1.05fr) 20px;
   gap: 18px;
@@ -1957,6 +2236,7 @@
 
 .vd-bk-row {
   position: relative;
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: 132px minmax(145px, 1.15fr) minmax(180px, 1.6fr) minmax(160px, 1.25fr) 115px minmax(155px, 1.05fr) 20px;
   gap: 18px;
@@ -2824,6 +3104,7 @@
 }
 
 .vd-review-card {
+  flex-shrink: 0;
   padding: 18px 20px;
   border: 1px solid #e5e2dc;
   border-radius: 10px;

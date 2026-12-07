@@ -24,7 +24,7 @@
   let allPackages = [];
   let allAddons = [];
   let availabilityBlocks = [];
-  let activeBookingFilter = "all";
+  let activeBookingFilter = "active";
   let bookingSearchQuery = "";
   let activeConversationId = null;
 
@@ -43,6 +43,8 @@
       maximumFractionDigits: 2,
     })}`;
   }
+
+  const TRASH_ICON_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6h14Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 11v6M14 11v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
 
   function escapeHtml(str) {
     return String(str || "")
@@ -910,33 +912,51 @@
         return;
       }
 
-      packagesListEl.innerHTML = pkgs
-        .map((p) => {
-          const isActive = p.is_active !== false;
-          const thumbSrc = api.resolveAssetUrl(p.image_url || "assets/placeholder-image.png", "../../");
-          return `
-          <article class="vd-item-card vd-pkg-card${isActive ? "" : " is-inactive"}">
-            <div class="vd-pkg-thumb">
-              <img src="${escapeHtml(thumbSrc)}" alt="${escapeHtml(p.name)}" loading="lazy" />
+      const activePkgs = pkgs.filter((p) => p.is_active !== false);
+      const inactivePkgs = pkgs.filter((p) => p.is_active === false);
+
+      const renderPackageCard = (p) => {
+        const isActive = p.is_active !== false;
+        const thumbSrc = api.resolveAssetUrl(p.image_url || "assets/placeholder-image.png", "../../");
+        return `
+        <article class="vd-item-card vd-pkg-card${isActive ? "" : " is-inactive"}">
+          <div class="vd-pkg-thumb">
+            <img src="${escapeHtml(thumbSrc)}" alt="${escapeHtml(p.name)}" loading="lazy" />
+          </div>
+          <div class="vd-item-main">
+            <div class="vd-pkg-card-head">
+              <h3 class="vd-item-title">${escapeHtml(p.name)}</h3>
+              <span class="vd-pkg-price-pill">${formatPeso(p.price)}</span>
             </div>
-            <div class="vd-item-main">
-              <div class="vd-pkg-card-head">
-                <h3 class="vd-item-title">${escapeHtml(p.name)}</h3>
-                <span class="vd-pkg-price-pill">${formatPeso(p.price)}</span>
-              </div>
-              <p class="vd-item-meta"><strong>${p.duration_hours} hrs</strong> · ${escapeHtml(p.description || "No description provided.")}</p>
-            </div>
-            <div class="vd-item-actions">
-              <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm" data-edit-pkg="${p.package_id}">Edit</button>
-              ${
-                isActive
-                  ? `<button type="button" class="vd-btn vd-btn--danger vd-btn--sm" data-del-pkg="${p.package_id}">Deactivate</button>`
-                  : `<button type="button" class="vd-btn vd-btn--primary vd-btn--sm" data-reactivate-pkg="${p.package_id}">Reactivate</button>`
-              }
-            </div>
-          </article>`;
-        })
-        .join("");
+            <p class="vd-item-meta"><strong>${p.duration_hours} hrs</strong> · ${escapeHtml(p.description || "No description provided.")}</p>
+          </div>
+          <div class="vd-item-actions">
+            <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm" data-edit-pkg="${p.package_id}">Edit</button>
+            ${
+              isActive
+                ? `<button type="button" class="vd-btn vd-btn--danger vd-btn--sm" data-del-pkg="${p.package_id}">Deactivate</button>`
+                : `<button type="button" class="vd-btn vd-btn--primary vd-btn--sm" data-reactivate-pkg="${p.package_id}">Reactivate</button>`
+            }
+            <button type="button" class="vd-btn vd-btn--danger vd-btn--sm vd-btn--icon" data-perm-del-pkg="${p.package_id}" title="Delete permanently" aria-label="Delete package permanently">${TRASH_ICON_SVG}</button>
+          </div>
+        </article>`;
+      };
+
+      const pkgSections = [];
+      if (activePkgs.length > 0) {
+        pkgSections.push(
+          `<div class="vd-tpl-section-divider"><span>Active</span><span class="vd-tpl-section-count">${activePkgs.length}</span></div>`,
+          ...activePkgs.map(renderPackageCard)
+        );
+      }
+      if (inactivePkgs.length > 0) {
+        pkgSections.push(
+          `<div class="vd-tpl-section-divider vd-tpl-section-divider--inactive"><span>Inactive</span><span class="vd-tpl-section-count">${inactivePkgs.length}</span></div>`,
+          ...inactivePkgs.map(renderPackageCard)
+        );
+      }
+
+      packagesListEl.innerHTML = pkgSections.join("");
 
       packagesListEl.querySelectorAll("[data-edit-pkg]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -949,6 +969,13 @@
         btn.addEventListener("click", () => {
           const pkg = allPackages.find((x) => Number(x.package_id) === Number(btn.dataset.delPkg));
           if (pkg) openDeactivatePackageModal(pkg);
+        });
+      });
+
+      packagesListEl.querySelectorAll("[data-perm-del-pkg]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const pkg = allPackages.find((x) => Number(x.package_id) === Number(btn.dataset.permDelPkg));
+          if (pkg) openPermanentDeletePackageModal(pkg);
         });
       });
 
@@ -1007,6 +1034,46 @@
           showToast(err.message || "Could not deactivate package.");
           confirmBtn.disabled = false;
           confirmBtn.textContent = "Deactivate Package";
+        }
+      });
+    }
+  }
+
+  function openPermanentDeletePackageModal(pkg) {
+    const thumbSrc = api.resolveAssetUrl(pkg.image_url || "assets/placeholder-image.png", "../../");
+    openModal({
+      eyebrow: "Packages",
+      title: "Delete Package Permanently?",
+      html: `
+        <div class="vd-modal-form">
+          <div class="vd-media-preview vd-media-preview--cover" style="height:150px;">
+            <img src="${escapeHtml(thumbSrc)}" alt="${escapeHtml(pkg.name)}" />
+          </div>
+          <p style="margin:0;font-size:13.5px;color:#524e49;line-height:1.5;">
+            Are you sure you want to permanently delete <strong>${escapeHtml(pkg.name)}</strong> (${formatPeso(pkg.price)} · ${pkg.duration_hours} hrs)? This action cannot be undone.
+          </p>
+          <div class="vd-modal-actions">
+            <button type="button" class="vd-btn vd-btn--ghost" data-modal-cancel>Cancel</button>
+            <button type="button" class="vd-btn vd-btn--danger-solid" id="vd-confirm-perm-del-pkg-btn">Delete Permanently</button>
+          </div>
+        </div>
+      `,
+    });
+
+    const confirmBtn = document.getElementById("vd-confirm-perm-del-pkg-btn");
+    if (confirmBtn) {
+      confirmBtn.addEventListener("click", async () => {
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = "Deleting...";
+        try {
+          await api.delete(`/vendor/packages/${pkg.package_id}?permanent=true`);
+          closeModal();
+          showToast("Package deleted permanently.");
+          await loadPackages();
+        } catch (err) {
+          showToast(err.message || "Could not delete package.");
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = "Delete Permanently";
         }
       });
     }
@@ -1226,26 +1293,44 @@
         return;
       }
 
-      addonsListEl.innerHTML = addons
-        .map((a) => {
-          const isActive = a.is_active !== false;
-          return `
-          <article class="vd-item-card vd-addon-item${isActive ? "" : " is-inactive"}">
-            <div class="vd-item-main">
-              <h3 class="vd-addon-title">${escapeHtml(a.name)}</h3>
-              <p class="vd-item-meta">+${formatPeso(a.price)}</p>
-            </div>
-            <div class="vd-item-actions">
-              <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm" data-edit-addon="${a.addon_id}">Edit</button>
-              ${
-                isActive
-                  ? `<button type="button" class="vd-btn vd-btn--danger vd-btn--sm" data-del-addon="${a.addon_id}" title="Deactivate add-on">×</button>`
-                  : `<button type="button" class="vd-btn vd-btn--primary vd-btn--sm" data-reactivate-addon="${a.addon_id}">Reactivate</button>`
-              }
-            </div>
-          </article>`;
-        })
-        .join("");
+      const activeAddons = addons.filter((a) => a.is_active !== false);
+      const inactiveAddons = addons.filter((a) => a.is_active === false);
+
+      const renderAddonCard = (a) => {
+        const isActive = a.is_active !== false;
+        return `
+        <article class="vd-item-card vd-addon-item${isActive ? "" : " is-inactive"}">
+          <div class="vd-item-main">
+            <h3 class="vd-addon-title">${escapeHtml(a.name)}</h3>
+            <p class="vd-item-meta">+${formatPeso(a.price)}</p>
+          </div>
+          <div class="vd-item-actions">
+            <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm" data-edit-addon="${a.addon_id}">Edit</button>
+            ${
+              isActive
+                ? `<button type="button" class="vd-btn vd-btn--danger vd-btn--sm" data-del-addon="${a.addon_id}" title="Deactivate add-on">×</button>`
+                : `<button type="button" class="vd-btn vd-btn--primary vd-btn--sm" data-reactivate-addon="${a.addon_id}">Reactivate</button>`
+            }
+            <button type="button" class="vd-btn vd-btn--danger vd-btn--sm vd-btn--icon" data-perm-del-addon="${a.addon_id}" title="Delete permanently" aria-label="Delete add-on permanently">${TRASH_ICON_SVG}</button>
+          </div>
+        </article>`;
+      };
+
+      const addonSections = [];
+      if (activeAddons.length > 0) {
+        addonSections.push(
+          `<div class="vd-tpl-section-divider"><span>Active</span><span class="vd-tpl-section-count">${activeAddons.length}</span></div>`,
+          ...activeAddons.map(renderAddonCard)
+        );
+      }
+      if (inactiveAddons.length > 0) {
+        addonSections.push(
+          `<div class="vd-tpl-section-divider vd-tpl-section-divider--inactive"><span>Inactive</span><span class="vd-tpl-section-count">${inactiveAddons.length}</span></div>`,
+          ...inactiveAddons.map(renderAddonCard)
+        );
+      }
+
+      addonsListEl.innerHTML = addonSections.join("");
 
       addonsListEl.querySelectorAll("[data-edit-addon]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -1258,6 +1343,13 @@
         btn.addEventListener("click", () => {
           const addon = allAddons.find((x) => Number(x.addon_id) === Number(btn.dataset.delAddon));
           if (addon) openRemoveAddonModal(addon);
+        });
+      });
+
+      addonsListEl.querySelectorAll("[data-perm-del-addon]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const addon = allAddons.find((x) => Number(x.addon_id) === Number(btn.dataset.permDelAddon));
+          if (addon) openPermanentDeleteAddonModal(addon);
         });
       });
 
@@ -1312,6 +1404,42 @@
           showToast(err.message || "Failed to deactivate add-on.");
           confirmBtn.disabled = false;
           confirmBtn.textContent = "Deactivate Add-on";
+        }
+      });
+    }
+  }
+
+  function openPermanentDeleteAddonModal(addon) {
+    openModal({
+      eyebrow: "Add-ons",
+      title: "Delete Add-on Permanently?",
+      html: `
+        <div class="vd-modal-form">
+          <p style="margin:0;font-size:13.5px;color:#524e49;line-height:1.5;">
+            Are you sure you want to permanently delete <strong>${escapeHtml(addon.name)}</strong> (+${formatPeso(addon.price)})? This action cannot be undone.
+          </p>
+          <div class="vd-modal-actions">
+            <button type="button" class="vd-btn vd-btn--ghost" data-modal-cancel>Cancel</button>
+            <button type="button" class="vd-btn vd-btn--danger-solid" id="vd-confirm-perm-del-addon-btn">Delete Permanently</button>
+          </div>
+        </div>
+      `,
+    });
+
+    const confirmBtn = document.getElementById("vd-confirm-perm-del-addon-btn");
+    if (confirmBtn) {
+      confirmBtn.addEventListener("click", async () => {
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = "Deleting...";
+        try {
+          await api.delete(`/vendor/addons/${addon.addon_id}?permanent=true`);
+          closeModal();
+          showToast("Add-on deleted permanently.");
+          await loadAddons();
+        } catch (err) {
+          showToast(err.message || "Failed to delete add-on.");
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = "Delete Permanently";
         }
       });
     }
@@ -1695,32 +1823,60 @@
         return;
       }
 
-      templatesGridEl.innerHTML = list
-        .map((t) => {
-          const isActive = t.is_active !== false;
-          const src = api.resolveAssetUrl(t.preview_url || "assets/placeholder-image.png", "../../");
-          return `
-            <article class="vd-tpl-card${isActive ? "" : " is-inactive"}">
-              <div class="vd-tpl-card__media">
-                <img src="${escapeHtml(src)}" alt="${escapeHtml(t.name)}" />
-              </div>
-              <div class="vd-tpl-card__body">
-                <strong class="vd-tpl-card__title" style="font-size:14px;">${escapeHtml(t.name)}</strong>
+      const activeTemplates = list.filter((t) => t.is_active !== false);
+      const inactiveTemplates = list.filter((t) => t.is_active === false);
+
+      const renderTemplateCard = (t) => {
+        const isActive = t.is_active !== false;
+        const src = api.resolveAssetUrl(t.preview_url || "assets/placeholder-image.png", "../../");
+        return `
+          <article class="vd-tpl-card${isActive ? "" : " is-inactive"}">
+            <div class="vd-tpl-card__media">
+              <img src="${escapeHtml(src)}" alt="${escapeHtml(t.name)}" />
+            </div>
+            <div class="vd-tpl-card__body">
+              <strong class="vd-tpl-card__title" style="font-size:14px;">${escapeHtml(t.name)}</strong>
+              <div class="vd-tpl-card__actions">
                 ${
                   isActive
                     ? `<button type="button" class="vd-btn vd-btn--danger vd-btn--sm" data-del-tpl="${t.template_id}">Deactivate</button>`
                     : `<button type="button" class="vd-btn vd-btn--primary vd-btn--sm" data-reactivate-tpl="${t.template_id}">Reactivate</button>`
                 }
+                <button type="button" class="vd-btn vd-btn--danger vd-btn--sm vd-btn--icon" data-perm-del-tpl="${t.template_id}" title="Delete permanently" aria-label="Delete template permanently">${TRASH_ICON_SVG}</button>
               </div>
-            </article>`;
-        })
-        .join("");
+            </div>
+          </article>`;
+      };
+
+      const sections = [];
+      if (activeTemplates.length > 0) {
+        sections.push(
+          `<div class="vd-tpl-section-divider"><span>Active</span><span class="vd-tpl-section-count">${activeTemplates.length}</span></div>`,
+          ...activeTemplates.map(renderTemplateCard)
+        );
+      }
+      if (inactiveTemplates.length > 0) {
+        sections.push(
+          `<div class="vd-tpl-section-divider vd-tpl-section-divider--inactive"><span>Inactive</span><span class="vd-tpl-section-count">${inactiveTemplates.length}</span></div>`,
+          ...inactiveTemplates.map(renderTemplateCard)
+        );
+      }
+
+      templatesGridEl.innerHTML = sections.join("");
 
       templatesGridEl.querySelectorAll("[data-del-tpl]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const tpl = list.find((t) => String(t.template_id) === String(btn.dataset.delTpl));
           if (!tpl) return;
           openRemoveTemplateModal(tpl);
+        });
+      });
+
+      templatesGridEl.querySelectorAll("[data-perm-del-tpl]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const tpl = list.find((t) => String(t.template_id) === String(btn.dataset.permDelTpl));
+          if (!tpl) return;
+          openPermanentDeleteTemplateModal(tpl);
         });
       });
 
@@ -1779,6 +1935,46 @@
           showToast(err.message || "Failed to deactivate template.");
           confirmBtn.disabled = false;
           confirmBtn.textContent = "Deactivate Template";
+        }
+      });
+    }
+  }
+
+  function openPermanentDeleteTemplateModal(tpl) {
+    const imgSrc = api.resolveAssetUrl(tpl.preview_url || "assets/placeholder-image.png", "../../");
+    openModal({
+      eyebrow: "Photostrip Templates",
+      title: "Delete Template Permanently?",
+      html: `
+        <div class="vd-modal-form">
+          <div class="vd-tpl-card__media" style="height:180px;border:1px solid var(--border-subtle);border-radius:var(--radius-md);">
+            <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(tpl.name)}" />
+          </div>
+          <p style="margin:0;font-size:13.5px;color:#524e49;line-height:1.5;">
+            Are you sure you want to permanently delete <strong>${escapeHtml(tpl.name)}</strong>? This action cannot be undone.
+          </p>
+          <div class="vd-modal-actions">
+            <button type="button" class="vd-btn vd-btn--ghost" data-modal-cancel>Cancel</button>
+            <button type="button" class="vd-btn vd-btn--danger-solid" id="vd-confirm-perm-del-tpl-btn">Delete Permanently</button>
+          </div>
+        </div>
+      `,
+    });
+
+    const confirmBtn = document.getElementById("vd-confirm-perm-del-tpl-btn");
+    if (confirmBtn) {
+      confirmBtn.addEventListener("click", async () => {
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = "Deleting...";
+        try {
+          await api.delete(`/vendor/templates/${tpl.template_id}?permanent=true`);
+          closeModal();
+          showToast("Template deleted permanently.");
+          await loadTemplates();
+        } catch (err) {
+          showToast(err.message || "Failed to delete template.");
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = "Delete Permanently";
         }
       });
     }
@@ -1892,7 +2088,7 @@
   }
 
   let allReviews = [];
-  let activeReviewFilter = "all";
+  let activeReviewFilter = "unanswered";
   let editingReviewId = null;
 
   const reviewFilterBtns = Array.from(document.querySelectorAll("#vd-review-filters .vd-subtab"));
@@ -2228,7 +2424,6 @@
         if (headingEl) headingEl.textContent = s.studio_name;
         const sideStudioName = document.getElementById("vd-sidebar-studio-name");
         if (sideStudioName) sideStudioName.textContent = s.studio_name;
-        document.getElementById("vd-studio-meta").textContent = `${s.location || "Metro Manila"} · Status: ${s.status}`;
         const linkEl = document.getElementById("vd-view-storefront-link");
         if (linkEl) linkEl.href = `../studios/studio-details.html?id=${s.studio_id}`;
 
