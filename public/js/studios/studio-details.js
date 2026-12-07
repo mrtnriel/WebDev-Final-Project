@@ -240,14 +240,11 @@
           return `
             <a href="../packages/package-details.html?id=${pkg.package_id}" class="sd-pkg-card">
               <div class="sd-pkg-media">
-                <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(pkg.name)}" />
+                <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(pkg.name)}" loading="lazy" />
               </div>
               <div class="sd-pkg-body">
-                <div>
-                  <h3 class="sd-pkg-name">${escapeHtml(pkg.name)}</h3>
-                  <p class="sd-pkg-price">${formatPeso(pkg.price)}</p>
-                </div>
-                <p class="sd-pkg-desc">${escapeHtml(pkg.description || "")}</p>
+                <h3 class="sd-pkg-name">${escapeHtml(pkg.name)}</h3>
+                <p class="sd-pkg-price">${formatPeso(pkg.price)}</p>
               </div>
             </a>`;
         })

@@ -32,11 +32,23 @@
       .replace(/'/g, "&#39;");
   }
 
-  function formatPeso(amount) {
-    return `₱${Number(amount || 0).toLocaleString("en-PH", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
+  function formatPeso(amount, { compact = true } = {}) {
+    const num = Number(amount || 0);
+    const hasCents = Math.round(num * 100) % 100 !== 0;
+    const digits = compact && !hasCents ? 0 : 2;
+    return `₱${num.toLocaleString("en-PH", {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
     })}`;
+  }
+
+  function formatCompactArea(rawAreas) {
+    const parts = String(rawAreas || "Metro Manila")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (parts.length <= 1) return parts[0] || "Metro Manila";
+    return `${parts[0]} +${parts.length - 1}`;
   }
 
   function showToast(msg) {
@@ -140,64 +152,63 @@
     gridEl.innerHTML = savedPackages
       .map((pkg) => {
         const studioMeta = studiosById[pkg.studio_id] || null;
-        const categories = Array.isArray(studioMeta?.categories)
-          ? studioMeta.categories.map((c) => c.name || c)
-          : ["Events"];
-        const badgeText = categories.slice(0, 2).join(" / ") || "Events";
         const ratingScore = Number(studioMeta?.average_rating || 5).toFixed(1);
         const reviewCount = Number(studioMeta?.total_reviews || 0);
         const reviewLabel = reviewCount > 0 ? `(${reviewCount} Review${reviewCount === 1 ? "" : "s"})` : "(New)";
         const serviceAreas = studioMeta?.service_areas || pkg.studio_location || "Metro Manila";
+        const areaShort = formatCompactArea(serviceAreas);
         const imgSrc = api.resolveAssetUrl(pkg.image_url || "assets/d0f7a.png", "../../");
         const pkgName = pkg.package_name || pkg.name || "Photobooth Package";
+        const studioName = pkg.studio_name || "Verified Studio";
 
         return `
-          <article class="cp-saved-pkg-card" data-package-card="${pkg.package_id}">
-            <div class="cp-saved-pkg-card__top">
-              <span class="cp-saved-pkg-card__badge">${escapeHtml(badgeText)}</span>
-              <p class="cp-saved-pkg-card__rating" aria-label="${ratingScore} out of 5 stars">
-                <span class="cp-saved-pkg-card__star" aria-hidden="true">★</span>
-                <span class="cp-saved-pkg-card__score">${ratingScore}</span>
-                <span class="cp-saved-pkg-card__reviews">${reviewLabel}</span>
-              </p>
-            </div>
+          <article class="cp-fav-card" data-package-card="${pkg.package_id}">
+            <button
+              type="button"
+              class="cp-fav-card__heart"
+              data-unsave-package-id="${pkg.package_id}"
+              aria-label="Remove ${escapeHtml(pkgName)} from favorites"
+              title="Remove from favorites"
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="var(--maroon-deep)" stroke="var(--maroon-deep)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+              </svg>
+            </button>
 
-            <div class="cp-saved-pkg-card__media">
-              <img
-                src="${escapeHtml(imgSrc)}"
-                alt="${escapeHtml(pkgName)}"
-                class="cp-saved-pkg-card__img"
-              />
-              <button
-                type="button"
-                class="cp-heart-btn cp-saved-pkg-card__heart"
-                data-unsave-package-id="${pkg.package_id}"
-                aria-label="Remove ${escapeHtml(pkgName)} from favorites"
-                title="Remove from favorites"
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--gold)" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
-                </svg>
-              </button>
-            </div>
+            <a href="../packages/package-details.html?id=${pkg.package_id}" class="cp-fav-card__link">
+              <div class="cp-fav-card__media">
+                <img
+                  src="${escapeHtml(imgSrc)}"
+                  alt="${escapeHtml(pkgName)}"
+                  class="cp-fav-card__img"
+                  loading="lazy"
+                />
+              </div>
 
-            <h2 class="cp-saved-pkg-card__title">${escapeHtml(pkgName)}</h2>
-            <p class="cp-saved-pkg-card__studio">${escapeHtml(pkg.studio_name || "Verified Studio")}</p>
-            <p class="cp-saved-pkg-card__price">${formatPeso(pkg.price)}</p>
-            <p class="cp-saved-pkg-card__desc">${escapeHtml(pkg.description || "Verified photobooth package on Flicksy.")}</p>
-            <p class="cp-saved-pkg-card__area">Service Area: ${escapeHtml(serviceAreas)}</p>
+              <div class="cp-fav-card__body">
+                <h2 class="cp-fav-card__title">${escapeHtml(pkgName)}</h2>
+                <p class="cp-fav-card__sub" title="${escapeHtml(`${studioName} · ${serviceAreas}`)}">
+                  ${escapeHtml(studioName)} · ${escapeHtml(areaShort)}
+                </p>
 
-            <div class="cp-saved-pkg-card__footer">
-              <a href="../packages/package-details.html?id=${pkg.package_id}" class="cp-saved-pkg-card__cta">
-                <span>View More</span>
-              </a>
-            </div>
+                <div class="cp-fav-card__bottom">
+                  <p class="cp-fav-card__price">${formatPeso(pkg.price)}</p>
+                  <p class="cp-fav-card__rating" aria-label="${ratingScore} out of 5 stars">
+                    <span class="cp-fav-card__star" aria-hidden="true">★</span>
+                    <span class="cp-fav-card__score">${ratingScore}</span>
+                    <span class="cp-fav-card__reviews">${reviewLabel}</span>
+                  </p>
+                </div>
+              </div>
+            </a>
           </article>`;
       })
       .join("");
 
     gridEl.querySelectorAll("[data-unsave-package-id]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
+      btn.addEventListener("click", async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         const pid = Number(btn.dataset.unsavePackageId);
         btn.disabled = true;
         try {
@@ -275,7 +286,9 @@
       .join("");
 
     gridEl.querySelectorAll("[data-unsave-id]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
+      btn.addEventListener("click", async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         const sid = Number(btn.dataset.unsaveId);
         btn.disabled = true;
         try {
