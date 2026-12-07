@@ -21,62 +21,135 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: 32px 20px;
   background-color: var(--bg-canvas);
+  background-image: radial-gradient(
+    ellipse 80% 50% at 50% 0%,
+    rgba(92, 13, 16, 0.045),
+    transparent 65%
+  );
+}
+
+.vd-gate-shell {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.vd-gate-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  text-decoration: none;
+  padding: 4px 2px;
+  transition: color 0.15s ease;
+}
+
+.vd-gate-back svg {
+  transition: transform 0.18s var(--ease-out-expo, ease);
+}
+
+.vd-gate-back:hover {
+  color: var(--maroon-deep);
+}
+
+.vd-gate-back:hover svg {
+  transform: translateX(-2px);
 }
 
 .vd-gate-card {
   width: 100%;
-  max-width: 520px;
-  padding: 36px;
   border-radius: var(--radius-lg);
   background-color: var(--bg-surface);
-  border: 1.5px solid var(--border-subtle);
-  text-align: center;
-  box-shadow: 0 12px 32px rgba(92, 13, 16, 0.06);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+  box-shadow:
+    0 1px 2px rgba(30, 28, 26, 0.04),
+    0 16px 40px -12px rgba(92, 13, 16, 0.09);
+}
+
+.vd-gate-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 28px;
+  background: var(--grad-maroon-nav);
 }
 
 .vd-gate-logo {
-  display: inline-block;
-  margin-bottom: 18px;
+  display: inline-flex;
+  align-items: center;
 }
 
-.vd-eyebrow {
-  margin: 0 0 6px;
+.vd-gate-logo img {
+  height: 36px;
+  width: auto;
+}
+
+.vd-gate-badge {
   font-family: var(--font-heading);
-  font-size: 12px;
+  font-size: 10.5px;
   font-weight: 800;
-  letter-spacing: 0.12em;
-  color: var(--rust);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cream);
+  background: rgba(252, 255, 212, 0.12);
+  border: 1px solid rgba(252, 255, 212, 0.24);
+  padding: 5px 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.vd-gate-body {
+  padding: 28px;
+  text-align: left;
 }
 
 .vd-gate-title {
-  margin: 0 0 10px;
+  margin: 0 0 6px;
   font-family: var(--font-heading);
-  font-size: 26px;
+  font-size: 22px;
   font-weight: 800;
-  color: var(--maroon-deep);
+  letter-spacing: -0.02em;
+  color: var(--ink-dark);
 }
 
 .vd-gate-sub {
   margin: 0 0 22px;
   color: var(--ink-muted);
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.5;
-}
-
-.vd-gate-actions {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 4px;
 }
 
 .vd-gate-form {
   display: grid;
-  gap: 14px;
+  gap: 16px;
   text-align: left;
+}
+
+.vd-gate-form .vd-input {
+  height: 44px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.vd-gate-form .vd-input::placeholder {
+  color: #9b9488;
+}
+
+.vd-gate-form .vd-input:focus {
+  outline: none;
+  border-color: var(--maroon-deep);
+  box-shadow: 0 0 0 3px rgba(92, 13, 16, 0.1);
 }
 
 .vd-gate-notice {
@@ -107,64 +180,139 @@
   right: 10px;
   border: 0;
   background: transparent;
-  color: #5c0d10;
+  color: var(--ink-muted);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  padding: 4px 6px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
 
 .vd-password-toggle:hover {
-  text-decoration: underline;
+  color: var(--ink-dark);
+  background-color: var(--bg-subtle);
 }
 
 .vd-login-error {
   margin: 0;
-  color: #a61b1b;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--error-bg);
+  border: 1px solid rgba(179, 38, 30, 0.22);
+  color: var(--error);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .vd-gate-submit {
-  flex: 1;
+  width: 100%;
+  height: 44px;
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: var(--radius-md);
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.vd-gate-submit:hover:not(:disabled) {
+  opacity: 1;
+  background: #48090c;
+}
+
+.vd-gate-submit:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .vd-gate-footer {
-  margin: 20px 0 0;
-  padding-top: 16px;
-  border-top: 1px solid #eadfd5;
+  margin: 22px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid #ece8df;
+  text-align: center;
   font-size: 13px;
-  color: #6b6158;
+  color: var(--ink-muted);
 }
 
 .vd-gate-footer a {
-  color: #5c0d10;
+  color: var(--maroon-deep);
   font-weight: 700;
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-.vd-demo-box {
-  padding-top: 20px;
-  border-top: 1px solid #eadfd5;
-  text-align: left;
+.vd-gate-footer a:hover {
+  color: var(--maroon-mid);
 }
 
-.vd-demo-label {
-  margin: 0 0 10px;
+.vd-demo-strip {
+  padding-top: 4px;
+}
+
+.vd-demo-strip-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+  font-family: var(--font-heading);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.vd-demo-strip-label::before,
+.vd-demo-strip-label::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border-subtle);
+}
+
+.vd-demo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.vd-demo-btn {
+  padding: 9px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--ink-dark);
+  font-family: var(--font-body);
   font-size: 12px;
   font-weight: 700;
-  color: #6b6158;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
 }
 
-.vd-demo-row {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
+.vd-demo-btn:hover:not(:disabled) {
+  border-color: var(--maroon-deep);
+  color: var(--maroon-deep);
+  background: #fffaf8;
 }
 
-.vd-demo-row .vd-input {
-  flex: 1;
-  min-width: 220px;
+.vd-demo-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 460px) {
+  .vd-gate-banner {
+    padding: 16px 20px;
+  }
+
+  .vd-gate-body {
+    padding: 22px 20px;
+  }
+
+  .vd-demo-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* --------------------------------------------------------------------------

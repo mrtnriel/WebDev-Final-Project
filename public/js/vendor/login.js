@@ -100,7 +100,7 @@
       } finally {
         if (submitBtn) {
           submitBtn.disabled = false;
-          submitBtn.textContent = "Sign In to Vendor Dashboard";
+          submitBtn.textContent = "Sign in";
         }
       }
     });
