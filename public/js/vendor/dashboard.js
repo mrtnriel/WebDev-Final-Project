@@ -67,9 +67,13 @@
     modalEyebrow.textContent = eyebrow;
     modalTitle.textContent = title;
     modalBody.innerHTML = html;
+    modalBody.querySelectorAll("[data-modal-cancel]").forEach((btn) => {
+      btn.addEventListener("click", closeModal);
+    });
     modalBackdrop.hidden = false;
     modalBackdrop.setAttribute("aria-hidden", "false");
-    modalCloseBtn?.focus();
+    const firstField = modalBody.querySelector("input:not([type='hidden']), textarea, select");
+    (firstField || modalCloseBtn)?.focus();
   }
 
   function closeModal() {
@@ -955,22 +959,40 @@
   const openAddPkgBtn = document.getElementById("vd-open-add-pkg-btn");
   function openNewPackageModal() {
     openModal({
-      eyebrow: "NEW PACKAGE",
+      eyebrow: "New Package",
       title: "Create Photobooth Package",
       html: `
-        <form id="vd-new-pkg-form" style="display:grid;gap:12px;">
-          <input type="text" id="np-name" class="vd-input" placeholder="Package Name" required />
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-            <input type="number" id="np-price" class="vd-input" placeholder="Price (₱)" min="500" step="100" required />
-            <input type="number" id="np-hours" class="vd-input" placeholder="Duration (hrs)" min="1" max="12" value="3" required />
-          </div>
-          <textarea id="np-desc" class="vd-input" rows="2" placeholder="Short description"></textarea>
-          <textarea id="np-inclusions" class="vd-input" rows="3" placeholder="Inclusions (one per line)" required></textarea>
+        <form id="vd-new-pkg-form" class="vd-modal-form">
           <label class="vd-field">
-            <span>Package Photo (Optional)</span>
+            <span>Package Name</span>
+            <input type="text" id="np-name" class="vd-input" placeholder="e.g. Classic Matte 3-Hour Package" required />
+          </label>
+          <div class="vd-modal-row">
+            <label class="vd-field">
+              <span>Price (₱)</span>
+              <input type="number" id="np-price" class="vd-input" placeholder="e.g. 8500" min="500" step="100" required />
+            </label>
+            <label class="vd-field">
+              <span>Duration (hrs)</span>
+              <input type="number" id="np-hours" class="vd-input" placeholder="3" min="1" max="12" value="3" required />
+            </label>
+          </div>
+          <label class="vd-field">
+            <span>Short Description <span class="vd-field-opt">(Optional)</span></span>
+            <textarea id="np-desc" class="vd-input" rows="2" placeholder="Highlight the booth style, print quality, or ideal event type"></textarea>
+          </label>
+          <label class="vd-field">
+            <span>Inclusions</span>
+            <textarea id="np-inclusions" class="vd-input" rows="3" placeholder="One inclusion per line (e.g. Unlimited 2x6 strips)" required></textarea>
+          </label>
+          <label class="vd-field">
+            <span>Package Photo <span class="vd-field-opt">(Optional)</span></span>
             <input type="file" id="np-file" class="vd-input" accept="image/*" />
           </label>
-          <button type="submit" class="modal-action-btn" id="np-submit">Create Package</button>
+          <div class="vd-modal-actions">
+            <button type="button" class="vd-btn vd-btn--ghost" data-modal-cancel>Cancel</button>
+            <button type="submit" class="vd-btn vd-btn--primary" id="np-submit">Create Package</button>
+          </div>
         </form>
       `,
     });
@@ -1012,22 +1034,40 @@
 
   function openEditPackageModal(pkg) {
     openModal({
-      eyebrow: `EDIT PACKAGE #${pkg.package_id}`,
+      eyebrow: `Edit Package #${pkg.package_id}`,
       title: `Edit ${pkg.name}`,
       html: `
-        <form id="vd-edit-pkg-form" style="display:grid;gap:12px;">
-          <input type="text" id="ep-name" class="vd-input" value="${escapeHtml(pkg.name)}" placeholder="Package Name" required />
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-            <input type="number" id="ep-price" class="vd-input" value="${Number(pkg.price || 0)}" placeholder="Price (₱)" min="500" step="100" required />
-            <input type="number" id="ep-hours" class="vd-input" value="${Number(pkg.duration_hours || 3)}" placeholder="Duration (hrs)" min="1" max="12" required />
-          </div>
-          <textarea id="ep-desc" class="vd-input" rows="2" placeholder="Short description">${escapeHtml(pkg.description || "")}</textarea>
-          <textarea id="ep-inclusions" class="vd-input" rows="3" placeholder="Inclusions (one per line)" required>${escapeHtml(pkg.inclusions || "")}</textarea>
+        <form id="vd-edit-pkg-form" class="vd-modal-form">
           <label class="vd-field">
-            <span>Replace Package Photo (Optional)</span>
+            <span>Package Name</span>
+            <input type="text" id="ep-name" class="vd-input" value="${escapeHtml(pkg.name)}" placeholder="Package Name" required />
+          </label>
+          <div class="vd-modal-row">
+            <label class="vd-field">
+              <span>Price (₱)</span>
+              <input type="number" id="ep-price" class="vd-input" value="${Number(pkg.price || 0)}" placeholder="Price (₱)" min="500" step="100" required />
+            </label>
+            <label class="vd-field">
+              <span>Duration (hrs)</span>
+              <input type="number" id="ep-hours" class="vd-input" value="${Number(pkg.duration_hours || 3)}" placeholder="Duration (hrs)" min="1" max="12" required />
+            </label>
+          </div>
+          <label class="vd-field">
+            <span>Short Description <span class="vd-field-opt">(Optional)</span></span>
+            <textarea id="ep-desc" class="vd-input" rows="2" placeholder="Short description">${escapeHtml(pkg.description || "")}</textarea>
+          </label>
+          <label class="vd-field">
+            <span>Inclusions</span>
+            <textarea id="ep-inclusions" class="vd-input" rows="3" placeholder="Inclusions (one per line)" required>${escapeHtml(pkg.inclusions || "")}</textarea>
+          </label>
+          <label class="vd-field">
+            <span>Replace Package Photo <span class="vd-field-opt">(Optional)</span></span>
             <input type="file" id="ep-file" class="vd-input" accept="image/*" />
           </label>
-          <button type="submit" class="modal-action-btn" id="ep-submit">Save Changes</button>
+          <div class="vd-modal-actions">
+            <button type="button" class="vd-btn vd-btn--ghost" data-modal-cancel>Cancel</button>
+            <button type="submit" class="vd-btn vd-btn--primary" id="ep-submit">Save Changes</button>
+          </div>
         </form>
       `,
     });
@@ -1069,13 +1109,22 @@
 
   function openEditAddonModal(addon) {
     openModal({
-      eyebrow: `EDIT ADD-ON #${addon.addon_id}`,
+      eyebrow: `Edit Add-on #${addon.addon_id}`,
       title: `Edit ${addon.name}`,
       html: `
-        <form id="vd-edit-addon-form" style="display:grid;gap:12px;">
-          <input type="text" id="ea-name" class="vd-input" value="${escapeHtml(addon.name)}" placeholder="Add-on Name" required />
-          <input type="number" id="ea-price" class="vd-input" value="${Number(addon.price || 0)}" placeholder="Price (₱)" min="0" step="50" required />
-          <button type="submit" class="modal-action-btn" id="ea-submit">Save Changes</button>
+        <form id="vd-edit-addon-form" class="vd-modal-form">
+          <label class="vd-field">
+            <span>Add-on Name</span>
+            <input type="text" id="ea-name" class="vd-input" value="${escapeHtml(addon.name)}" placeholder="Add-on name (e.g. Extra Hour)" required />
+          </label>
+          <label class="vd-field">
+            <span>Price (₱)</span>
+            <input type="number" id="ea-price" class="vd-input" value="${Number(addon.price || 0)}" placeholder="e.g. 1500" min="0" step="50" required />
+          </label>
+          <div class="vd-modal-actions">
+            <button type="button" class="vd-btn vd-btn--ghost" data-modal-cancel>Cancel</button>
+            <button type="submit" class="vd-btn vd-btn--primary" id="ea-submit">Save Changes</button>
+          </div>
         </form>
       `,
     });
@@ -1162,13 +1211,22 @@
 
   function openNewAddonModal() {
     openModal({
-      eyebrow: "NEW ADD-ON",
+      eyebrow: "New Add-on",
       title: "Add Studio Add-on",
       html: `
-        <form id="vd-new-addon-form" style="display:grid;gap:12px;">
-          <input type="text" id="na-name" class="vd-input" placeholder="Add-on name (e.g. Extra Hour)" required />
-          <input type="number" id="na-price" class="vd-input" placeholder="Price (₱)" min="0" step="50" required />
-          <button type="submit" class="modal-action-btn" id="na-submit">Add Add-on</button>
+        <form id="vd-new-addon-form" class="vd-modal-form">
+          <label class="vd-field">
+            <span>Add-on Name</span>
+            <input type="text" id="na-name" class="vd-input" placeholder="e.g. Extra Hour, Magnetic Strips" required />
+          </label>
+          <label class="vd-field">
+            <span>Price (₱)</span>
+            <input type="number" id="na-price" class="vd-input" placeholder="e.g. 1500" min="0" step="50" required />
+          </label>
+          <div class="vd-modal-actions">
+            <button type="button" class="vd-btn vd-btn--ghost" data-modal-cancel>Cancel</button>
+            <button type="submit" class="vd-btn vd-btn--primary" id="na-submit">Add Add-on</button>
+          </div>
         </form>
       `,
     });
@@ -1512,7 +1570,7 @@
      3b. Photostrip Templates CRUD
      ------------------------------------------------------------------------ */
   const templatesGridEl = document.getElementById("vd-templates-grid");
-  const templateForm = document.getElementById("vd-template-form");
+  const openUploadTplBtn = document.getElementById("vd-open-upload-tpl-btn");
 
   async function loadTemplates() {
     if (!templatesGridEl) return;
@@ -1523,7 +1581,7 @@
       templatesGridEl.setAttribute("aria-busy", "false");
 
       if (list.length === 0) {
-        templatesGridEl.innerHTML = `<p class="vd-muted">No active photostrip templates yet. Upload one above!</p>`;
+        templatesGridEl.innerHTML = `<p class="vd-muted">No active photostrip templates yet. Click "+ Upload Template" to add one.</p>`;
         return;
       }
 
@@ -1561,38 +1619,63 @@
     }
   }
 
-  if (templateForm) {
-    templateForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const nameVal = document.getElementById("vd-tpl-name").value.trim();
-      const fileEl = document.getElementById("vd-tpl-file");
-      const submitBtn = document.getElementById("vd-tpl-submit");
-      if (!nameVal || !fileEl?.files?.[0]) {
-        showToast("Please provide a template name and image file.");
-        return;
-      }
-      submitBtn.disabled = true;
-      submitBtn.textContent = "Uploading...";
-      try {
-        const fd = new FormData();
-        fd.append("file", fileEl.files[0]);
-        fd.append("folder", "flicksy/templates");
-        const up = await api.post("/uploads/image", fd, true);
-        await api.post("/vendor/templates", {
-          name: nameVal,
-          preview_url: up.data.image_url,
-        });
-        templateForm.reset();
-        showToast("Photostrip template uploaded!");
-        await loadTemplates();
-      } catch (err) {
-        showToast(err.message || "Failed to upload template.");
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = "Upload Template";
-      }
+  function openUploadTemplateModal() {
+    openModal({
+      eyebrow: "New Template",
+      title: "Upload Photostrip Template",
+      html: `
+        <form id="vd-template-form" class="vd-modal-form">
+          <label class="vd-field">
+            <span>Template Name</span>
+            <input type="text" id="vd-tpl-name" class="vd-input" placeholder="e.g. Classic Cream 3-Shot" required />
+          </label>
+          <label class="vd-field">
+            <span>Template Image</span>
+            <input type="file" id="vd-tpl-file" class="vd-input" accept="image/*" required />
+          </label>
+          <div class="vd-modal-actions">
+            <button type="button" class="vd-btn vd-btn--ghost" data-modal-cancel>Cancel</button>
+            <button type="submit" class="vd-btn vd-btn--primary" id="vd-tpl-submit">Upload Template</button>
+          </div>
+        </form>
+      `,
     });
+
+    const form = document.getElementById("vd-template-form");
+    if (form) {
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const nameVal = document.getElementById("vd-tpl-name").value.trim();
+        const fileEl = document.getElementById("vd-tpl-file");
+        const submitBtn = document.getElementById("vd-tpl-submit");
+        if (!nameVal || !fileEl?.files?.[0]) {
+          showToast("Please provide a template name and image file.");
+          return;
+        }
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Uploading...";
+        try {
+          const fd = new FormData();
+          fd.append("file", fileEl.files[0]);
+          fd.append("folder", "flicksy/templates");
+          const up = await api.post("/uploads/image", fd, true);
+          await api.post("/vendor/templates", {
+            name: nameVal,
+            preview_url: up.data.image_url,
+          });
+          closeModal();
+          showToast("Photostrip template uploaded!");
+          await loadTemplates();
+        } catch (err) {
+          showToast(err.message || "Failed to upload template.");
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Upload Template";
+        }
+      });
+    }
   }
+
+  if (openUploadTplBtn) openUploadTplBtn.addEventListener("click", openUploadTemplateModal);
 
   /* ------------------------------------------------------------------------
      3c. 90/10 Direct Split Earnings Ledger & Verified Reviews

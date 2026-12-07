@@ -19,7 +19,7 @@
   />
 
   <link rel="stylesheet" href="../../css/styles.css?v=2" />
-  <link rel="stylesheet" href="../../css/vendor/vendor.css?v=3" />
+  <link rel="stylesheet" href="../../css/vendor/vendor.css?v=4" />
 </head>
 <body class="vendor-app-body">
   <!-- Full-Viewport App Shell (No Public Navbar / No Public Footer) -->
@@ -375,13 +375,8 @@
                 <h2 class="vd-panel-title">Photostrip Templates</h2>
                 <p class="vd-panel-sub">Upload print-ready strip layouts that clients can preview in the Gallery and select during booking.</p>
               </div>
+              <button type="button" class="vd-btn vd-btn--primary vd-btn--sm" id="vd-open-upload-tpl-btn">+ Upload Template</button>
             </div>
-
-            <form class="vd-inline-form" id="vd-template-form">
-              <input type="text" id="vd-tpl-name" class="vd-input" placeholder="Template name (e.g. Classic Cream 3-Shot)" required />
-              <input type="file" id="vd-tpl-file" class="vd-input" accept="image/*" required />
-              <button type="submit" class="vd-btn vd-btn--primary" id="vd-tpl-submit">Upload Template</button>
-            </form>
 
             <div class="vd-tpl-grid" id="vd-templates-grid" aria-busy="true">
               <span class="flicksy-skeleton-sr" role="status">Loading templates...</span>
@@ -672,12 +667,16 @@
   </aside>
 
   <!-- Interactive Modal -->
-  <div class="flicksy-modal-backdrop" id="flicksy-modal" hidden aria-hidden="true">
-    <div class="flicksy-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-      <button type="button" class="modal-close-btn" id="modal-close-btn" aria-label="Close modal">×</button>
-      <p class="modal-eyebrow" id="modal-eyebrow">FLICKSY VENDOR</p>
-      <h3 class="modal-title" id="modal-title">Action</h3>
-      <div class="modal-body" id="modal-body"></div>
+  <div class="flicksy-modal-backdrop vd-modal-backdrop" id="flicksy-modal" hidden aria-hidden="true">
+    <div class="flicksy-modal vd-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="vd-modal-head">
+        <div class="vd-modal-title-wrap">
+          <p class="modal-eyebrow vd-modal-eyebrow" id="modal-eyebrow">FLICKSY VENDOR</p>
+          <h3 class="modal-title vd-modal-title" id="modal-title">Action</h3>
+        </div>
+        <button type="button" class="vd-modal-close" id="modal-close-btn" aria-label="Close modal">×</button>
+      </div>
+      <div class="modal-body vd-modal-body" id="modal-body"></div>
     </div>
   </div>
 
