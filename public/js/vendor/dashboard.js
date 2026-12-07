@@ -899,20 +899,23 @@
     setLoading(packagesListEl, "Loading packages...");
     try {
       const res = await api.get("/vendor/packages");
-      const pkgs = (res.data || []).filter((p) => p.is_active !== false);
+      const pkgs = [...(res.data || [])].sort(
+        (a, b) => Number(b.is_active !== false) - Number(a.is_active !== false)
+      );
       allPackages = pkgs;
       packagesListEl.setAttribute("aria-busy", "false");
 
       if (pkgs.length === 0) {
-        packagesListEl.innerHTML = `<p class="vd-muted">No active packages yet. Click "+ Add Package" to create one.</p>`;
+        packagesListEl.innerHTML = `<p class="vd-muted">No packages yet. Click "+ Add Package" to create one.</p>`;
         return;
       }
 
       packagesListEl.innerHTML = pkgs
         .map((p) => {
+          const isActive = p.is_active !== false;
           const thumbSrc = api.resolveAssetUrl(p.image_url || "assets/placeholder-image.png", "../../");
           return `
-          <article class="vd-item-card vd-pkg-card">
+          <article class="vd-item-card vd-pkg-card${isActive ? "" : " is-inactive"}">
             <div class="vd-pkg-thumb">
               <img src="${escapeHtml(thumbSrc)}" alt="${escapeHtml(p.name)}" loading="lazy" />
             </div>
@@ -925,7 +928,11 @@
             </div>
             <div class="vd-item-actions">
               <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm" data-edit-pkg="${p.package_id}">Edit</button>
-              <button type="button" class="vd-btn vd-btn--danger vd-btn--sm" data-del-pkg="${p.package_id}">Deactivate</button>
+              ${
+                isActive
+                  ? `<button type="button" class="vd-btn vd-btn--danger vd-btn--sm" data-del-pkg="${p.package_id}">Deactivate</button>`
+                  : `<button type="button" class="vd-btn vd-btn--primary vd-btn--sm" data-reactivate-pkg="${p.package_id}">Reactivate</button>`
+              }
             </div>
           </article>`;
         })
@@ -939,20 +946,69 @@
       });
 
       packagesListEl.querySelectorAll("[data-del-pkg]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const pkg = allPackages.find((x) => Number(x.package_id) === Number(btn.dataset.delPkg));
+          if (pkg) openDeactivatePackageModal(pkg);
+        });
+      });
+
+      packagesListEl.querySelectorAll("[data-reactivate-pkg]").forEach((btn) => {
         btn.addEventListener("click", async () => {
           btn.disabled = true;
+          btn.textContent = "Reactivating...";
           try {
-            await api.delete(`/vendor/packages/${btn.dataset.delPkg}`);
-            showToast("Package deactivated.");
+            await api.put(`/vendor/packages/${btn.dataset.reactivatePkg}`, { is_active: true });
+            showToast("Package reactivated.");
             await loadPackages();
           } catch (err) {
-            showToast(err.message || "Could not deactivate package.");
+            showToast(err.message || "Could not reactivate package.");
             btn.disabled = false;
+            btn.textContent = "Reactivate";
           }
         });
       });
     } catch (err) {
       setError(packagesListEl, err.message || "Failed to load packages.", loadPackages);
+    }
+  }
+
+  function openDeactivatePackageModal(pkg) {
+    const thumbSrc = api.resolveAssetUrl(pkg.image_url || "assets/placeholder-image.png", "../../");
+    openModal({
+      eyebrow: "Packages",
+      title: "Deactivate Package?",
+      html: `
+        <div class="vd-modal-form">
+          <div class="vd-media-preview vd-media-preview--cover" style="height:150px;">
+            <img src="${escapeHtml(thumbSrc)}" alt="${escapeHtml(pkg.name)}" />
+          </div>
+          <p style="margin:0;font-size:13.5px;color:#524e49;line-height:1.5;">
+            Are you sure you want to deactivate <strong>${escapeHtml(pkg.name)}</strong> (${formatPeso(pkg.price)} · ${pkg.duration_hours} hrs)? It will be hidden from your public storefront until you reactivate it.
+          </p>
+          <div class="vd-modal-actions">
+            <button type="button" class="vd-btn vd-btn--ghost" data-modal-cancel>Cancel</button>
+            <button type="button" class="vd-btn vd-btn--danger" id="vd-confirm-del-pkg-btn">Deactivate Package</button>
+          </div>
+        </div>
+      `,
+    });
+
+    const confirmBtn = document.getElementById("vd-confirm-del-pkg-btn");
+    if (confirmBtn) {
+      confirmBtn.addEventListener("click", async () => {
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = "Deactivating...";
+        try {
+          await api.delete(`/vendor/packages/${pkg.package_id}`);
+          closeModal();
+          showToast("Package deactivated.");
+          await loadPackages();
+        } catch (err) {
+          showToast(err.message || "Could not deactivate package.");
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = "Deactivate Package";
+        }
+      });
     }
   }
 
@@ -1159,29 +1215,36 @@
     setLoading(addonsListEl, "Loading add-ons...");
     try {
       const res = await api.get("/vendor/addons");
-      const addons = (res.data || []).filter((a) => a.is_active !== false);
+      const addons = [...(res.data || [])].sort(
+        (a, b) => Number(b.is_active !== false) - Number(a.is_active !== false)
+      );
       allAddons = addons;
       addonsListEl.setAttribute("aria-busy", "false");
 
       if (addons.length === 0) {
-        addonsListEl.innerHTML = `<p class="vd-muted">No active add-ons yet.</p>`;
+        addonsListEl.innerHTML = `<p class="vd-muted">No add-ons yet.</p>`;
         return;
       }
 
       addonsListEl.innerHTML = addons
-        .map(
-          (a) => `
-          <article class="vd-item-card vd-addon-item">
+        .map((a) => {
+          const isActive = a.is_active !== false;
+          return `
+          <article class="vd-item-card vd-addon-item${isActive ? "" : " is-inactive"}">
             <div class="vd-item-main">
               <h3 class="vd-addon-title">${escapeHtml(a.name)}</h3>
               <p class="vd-item-meta">+${formatPeso(a.price)}</p>
             </div>
             <div class="vd-item-actions">
               <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm" data-edit-addon="${a.addon_id}">Edit</button>
-              <button type="button" class="vd-btn vd-btn--danger vd-btn--sm" data-del-addon="${a.addon_id}">×</button>
+              ${
+                isActive
+                  ? `<button type="button" class="vd-btn vd-btn--danger vd-btn--sm" data-del-addon="${a.addon_id}" title="Deactivate add-on">×</button>`
+                  : `<button type="button" class="vd-btn vd-btn--primary vd-btn--sm" data-reactivate-addon="${a.addon_id}">Reactivate</button>`
+              }
             </div>
-          </article>`
-        )
+          </article>`;
+        })
         .join("");
 
       addonsListEl.querySelectorAll("[data-edit-addon]").forEach((btn) => {
@@ -1192,20 +1255,65 @@
       });
 
       addonsListEl.querySelectorAll("[data-del-addon]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const addon = allAddons.find((x) => Number(x.addon_id) === Number(btn.dataset.delAddon));
+          if (addon) openRemoveAddonModal(addon);
+        });
+      });
+
+      addonsListEl.querySelectorAll("[data-reactivate-addon]").forEach((btn) => {
         btn.addEventListener("click", async () => {
           btn.disabled = true;
+          btn.textContent = "Reactivating...";
           try {
-            await api.delete(`/vendor/addons/${btn.dataset.delAddon}`);
-            showToast("Add-on deactivated.");
+            await api.put(`/vendor/addons/${btn.dataset.reactivateAddon}`, { is_active: true });
+            showToast("Add-on reactivated.");
             await loadAddons();
           } catch (err) {
-            showToast(err.message || "Failed to remove add-on.");
+            showToast(err.message || "Failed to reactivate add-on.");
             btn.disabled = false;
+            btn.textContent = "Reactivate";
           }
         });
       });
     } catch (err) {
       setError(addonsListEl, err.message || "Failed to load add-ons.", loadAddons);
+    }
+  }
+
+  function openRemoveAddonModal(addon) {
+    openModal({
+      eyebrow: "Add-ons",
+      title: "Deactivate Add-on?",
+      html: `
+        <div class="vd-modal-form">
+          <p style="margin:0;font-size:13.5px;color:#524e49;line-height:1.5;">
+            Are you sure you want to deactivate <strong>${escapeHtml(addon.name)}</strong> (+${formatPeso(addon.price)})? Clients will not be able to select it during booking until you reactivate it.
+          </p>
+          <div class="vd-modal-actions">
+            <button type="button" class="vd-btn vd-btn--ghost" data-modal-cancel>Cancel</button>
+            <button type="button" class="vd-btn vd-btn--danger" id="vd-confirm-del-addon-btn">Deactivate Add-on</button>
+          </div>
+        </div>
+      `,
+    });
+
+    const confirmBtn = document.getElementById("vd-confirm-del-addon-btn");
+    if (confirmBtn) {
+      confirmBtn.addEventListener("click", async () => {
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = "Deactivating...";
+        try {
+          await api.delete(`/vendor/addons/${addon.addon_id}`);
+          closeModal();
+          showToast("Add-on deactivated.");
+          await loadAddons();
+        } catch (err) {
+          showToast(err.message || "Failed to deactivate add-on.");
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = "Deactivate Add-on";
+        }
+      });
     }
   }
 
@@ -1577,45 +1685,102 @@
     setLoading(templatesGridEl, "Loading templates...");
     try {
       const res = await api.get("/vendor/templates");
-      const list = (res.data || []).filter((t) => t.is_active !== false);
+      const list = [...(res.data || [])].sort(
+        (a, b) => Number(b.is_active !== false) - Number(a.is_active !== false)
+      );
       templatesGridEl.setAttribute("aria-busy", "false");
 
       if (list.length === 0) {
-        templatesGridEl.innerHTML = `<p class="vd-muted">No active photostrip templates yet. Click "+ Upload Template" to add one.</p>`;
+        templatesGridEl.innerHTML = `<p class="vd-muted">No photostrip templates yet. Click "+ Upload Template" to add one.</p>`;
         return;
       }
 
       templatesGridEl.innerHTML = list
         .map((t) => {
+          const isActive = t.is_active !== false;
           const src = api.resolveAssetUrl(t.preview_url || "assets/placeholder-image.png", "../../");
           return `
-            <article class="vd-tpl-card">
+            <article class="vd-tpl-card${isActive ? "" : " is-inactive"}">
               <div class="vd-tpl-card__media">
                 <img src="${escapeHtml(src)}" alt="${escapeHtml(t.name)}" />
               </div>
               <div class="vd-tpl-card__body">
-                <strong style="font-size:14px;">${escapeHtml(t.name)}</strong>
-                <button type="button" class="vd-btn vd-btn--danger vd-btn--sm" data-del-tpl="${t.template_id}">Remove</button>
+                <strong class="vd-tpl-card__title" style="font-size:14px;">${escapeHtml(t.name)}</strong>
+                ${
+                  isActive
+                    ? `<button type="button" class="vd-btn vd-btn--danger vd-btn--sm" data-del-tpl="${t.template_id}">Deactivate</button>`
+                    : `<button type="button" class="vd-btn vd-btn--primary vd-btn--sm" data-reactivate-tpl="${t.template_id}">Reactivate</button>`
+                }
               </div>
             </article>`;
         })
         .join("");
 
       templatesGridEl.querySelectorAll("[data-del-tpl]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const tpl = list.find((t) => String(t.template_id) === String(btn.dataset.delTpl));
+          if (!tpl) return;
+          openRemoveTemplateModal(tpl);
+        });
+      });
+
+      templatesGridEl.querySelectorAll("[data-reactivate-tpl]").forEach((btn) => {
         btn.addEventListener("click", async () => {
           btn.disabled = true;
+          btn.textContent = "Reactivating...";
           try {
-            await api.delete(`/vendor/templates/${btn.dataset.delTpl}`);
-            showToast("Template removed.");
+            await api.put(`/vendor/templates/${btn.dataset.reactivateTpl}`, { is_active: true });
+            showToast("Template reactivated.");
             await loadTemplates();
           } catch (err) {
-            showToast(err.message || "Failed to remove template.");
+            showToast(err.message || "Failed to reactivate template.");
             btn.disabled = false;
+            btn.textContent = "Reactivate";
           }
         });
       });
     } catch (err) {
       setError(templatesGridEl, err.message || "Failed to load templates.", loadTemplates);
+    }
+  }
+
+  function openRemoveTemplateModal(tpl) {
+    const imgSrc = api.resolveAssetUrl(tpl.preview_url || "assets/placeholder-image.png", "../../");
+    openModal({
+      eyebrow: "Photostrip Templates",
+      title: "Deactivate Template?",
+      html: `
+        <div class="vd-modal-form">
+          <div class="vd-tpl-card__media" style="height:180px;border:1px solid var(--border-subtle);border-radius:var(--radius-md);">
+            <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(tpl.name)}" />
+          </div>
+          <p style="margin:0;font-size:13.5px;color:#524e49;line-height:1.5;">
+            Are you sure you want to deactivate <strong>${escapeHtml(tpl.name)}</strong>? Clients will not be able to preview it in the Gallery or select it during booking until you reactivate it.
+          </p>
+          <div class="vd-modal-actions">
+            <button type="button" class="vd-btn vd-btn--ghost" data-modal-cancel>Cancel</button>
+            <button type="button" class="vd-btn vd-btn--danger" id="vd-confirm-del-tpl-btn">Deactivate Template</button>
+          </div>
+        </div>
+      `,
+    });
+
+    const confirmBtn = document.getElementById("vd-confirm-del-tpl-btn");
+    if (confirmBtn) {
+      confirmBtn.addEventListener("click", async () => {
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = "Deactivating...";
+        try {
+          await api.delete(`/vendor/templates/${tpl.template_id}`);
+          closeModal();
+          showToast("Template deactivated.");
+          await loadTemplates();
+        } catch (err) {
+          showToast(err.message || "Failed to deactivate template.");
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = "Deactivate Template";
+        }
+      });
     }
   }
 

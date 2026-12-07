@@ -1061,6 +1061,24 @@
 .vd-badge--cancelled,
 .vd-badge--rejected { background: #fde8e8; color: #b91c1c; }
 
+.vd-item-card.is-inactive,
+.vd-tpl-card.is-inactive {
+  background: #faf9f7;
+  border-style: dashed;
+  border-color: rgba(30, 28, 26, 0.16);
+}
+
+.vd-item-card.is-inactive .vd-pkg-thumb img,
+.vd-tpl-card.is-inactive .vd-tpl-card__media img {
+  opacity: 0.5;
+  filter: grayscale(40%);
+}
+
+.vd-item-card.is-inactive .vd-item-main,
+.vd-tpl-card.is-inactive .vd-tpl-card__title {
+  opacity: 0.72;
+}
+
 /* Two-Column & Forms */
 .vd-two-col {
   display: grid;

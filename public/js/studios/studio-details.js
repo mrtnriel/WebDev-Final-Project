@@ -35,7 +35,18 @@
   const SAVED_STORAGE_KEY = "flicksy_saved_studios";
 
   const backBtn = document.getElementById("sd-back-btn");
-  if (backBtn) {
+  function updateBackButton() {
+    if (!backBtn) return;
+    const labelEl = backBtn.querySelector("span");
+    const isVendor = Boolean(api && api.isAuthenticated() && api.getUser()?.role === "vendor");
+    if (isVendor) {
+      backBtn.href = "../vendor/dashboard.html";
+      if (labelEl) labelEl.textContent = "Back to Dashboard";
+      return;
+    }
+
+    if (labelEl) labelEl.textContent = "Back to Studios";
+    backBtn.href = "studios.html";
     try {
       const savedReturnUrl = sessionStorage.getItem("flicksy_studios_return_url");
       if (savedReturnUrl && savedReturnUrl.includes("studios.html")) {
@@ -47,6 +58,8 @@
       // Fallback to default studios.html
     }
   }
+  updateBackButton();
+  window.addEventListener("flicksy:auth-changed", updateBackButton);
 
   function getSavedStudios() {
     try {

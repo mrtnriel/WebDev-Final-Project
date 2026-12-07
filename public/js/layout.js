@@ -255,7 +255,10 @@
     if (btn) btn.setAttribute("aria-expanded", "false");
   }
 
-  function openAccountQuickModal(eyebrow, title, bodyHtml) {
+  let accountModalOnClose = null;
+
+  function openAccountQuickModal(eyebrow, title, bodyHtml, { onClose = null } = {}) {
+    accountModalOnClose = typeof onClose === "function" ? onClose : null;
     let backdrop = document.getElementById("nav-account-modal");
     if (!backdrop) {
       backdrop = document.createElement("div");
@@ -273,6 +276,9 @@
       const closeFn = () => {
         backdrop.hidden = true;
         backdrop.setAttribute("aria-hidden", "true");
+        const cb = accountModalOnClose;
+        accountModalOnClose = null;
+        if (cb) cb();
       };
       backdrop.querySelector("#nav-acc-modal-close").addEventListener("click", closeFn);
       backdrop.addEventListener("click", (e) => {
@@ -290,10 +296,77 @@
     backdrop.setAttribute("aria-hidden", "false");
   }
 
+  function isSignedInVendor() {
+    const api = window.FlicksyAPI;
+    const user = api ? api.getUser() : null;
+    return Boolean(api && api.isAuthenticated() && user && user.role === "vendor");
+  }
+
+  function isPackagesPagePath(pathname) {
+    const p = String(pathname || "").toLowerCase();
+    return (
+      p.endsWith("/packages.html") ||
+      p.endsWith("/package-details.html") ||
+      p === "packages.html" ||
+      p === "package-details.html"
+    );
+  }
+
+  function openVendorPackagesModal({ redirectOnClose = false } = {}) {
+    const base = getHeaderBasePath();
+    const dashboardHref = `${base}pages/vendor/dashboard.html`;
+    openAccountQuickModal(
+      "CLIENT ACCESS ONLY",
+      "Sign In as a Client to View Packages",
+      `
+        <p style="margin:0;line-height:1.6;">
+          You're currently signed in as a vendor. Packages can only be viewed if you're signed in as a client.
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">
+          <a href="${dashboardHref}" class="modal-action-btn" style="text-align:center;text-decoration:none;">Go to Dashboard</a>
+          <button type="button" class="modal-action-btn modal-action-btn--secondary" id="nav-vendor-switch-client-btn">Sign Out &amp; Switch to Client</button>
+        </div>
+      `,
+      {
+        onClose: redirectOnClose
+          ? () => {
+              window.location.href = dashboardHref;
+            }
+          : null,
+      }
+    );
+
+    const switchBtn = document.getElementById("nav-vendor-switch-client-btn");
+    if (switchBtn) {
+      switchBtn.addEventListener("click", async () => {
+        switchBtn.disabled = true;
+        switchBtn.textContent = "Signing out...";
+        accountModalOnClose = null;
+        const api = window.FlicksyAPI;
+        if (api) await api.logout();
+        window.location.href = `${base}pages/auth/login.html`;
+      });
+    }
+  }
+
+  function enforceVendorPackagesGuard() {
+    if (isPackagesPagePath(window.location.pathname) && isSignedInVendor()) {
+      openVendorPackagesModal({ redirectOnClose: true });
+    }
+  }
+
   async function handleSignedInAction(action, base) {
     closeAccountDropdown();
     const api = window.FlicksyAPI;
     const user = api ? api.getUser() : null;
+
+    if (action === "dashboard") {
+      window.location.href =
+        user?.role === "admin"
+          ? `${base}pages/admin/dashboard.html`
+          : `${base}pages/vendor/dashboard.html`;
+      return;
+    }
 
     if (user?.role === "vendor" && (action === "bookings" || action === "messages" || action === "settings")) {
       window.location.href = `${base}pages/vendor/dashboard.html`;
@@ -466,6 +539,45 @@
 
       menu.classList.add("nav-account-dropdown--signed-in");
       menu.classList.remove("nav-account-dropdown--signed-out");
+
+      const isVendor = user.role === "vendor";
+      const menuItemsHtml = isVendor
+        ? `
+          <button type="button" class="nav-dd-row" role="menuitem" data-dd-action="dashboard">
+            <span class="nav-dd-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+              </svg>
+            </span>
+            <span class="nav-dd-label">Dashboard</span>
+          </button>
+        `
+        : `
+          <button type="button" class="nav-dd-row" role="menuitem" data-dd-action="bookings">
+            <span class="nav-dd-icon"><img src="${base}assets/013b2.svg" alt="" /></span>
+            <span class="nav-dd-label">Bookings</span>
+          </button>
+          <button type="button" class="nav-dd-row" role="menuitem" data-dd-action="messages">
+            <span class="nav-dd-icon"><img src="${base}assets/2f297.svg" alt="" /></span>
+            <span class="nav-dd-label">Messages</span>
+          </button>
+          <button type="button" class="nav-dd-row" role="menuitem" data-dd-action="saved">
+            <span class="nav-dd-icon"><img src="${base}assets/cd967.svg" alt="" /></span>
+            <span class="nav-dd-label">Favorites</span>
+          </button>
+          <button type="button" class="nav-dd-row" role="menuitem" data-dd-action="payments">
+            <span class="nav-dd-icon"><img src="${base}assets/c0683.svg" alt="" /></span>
+            <span class="nav-dd-label">Payments</span>
+          </button>
+          <button type="button" class="nav-dd-row" role="menuitem" data-dd-action="settings">
+            <span class="nav-dd-icon"><img src="${base}assets/ef731.svg" alt="" /></span>
+            <span class="nav-dd-label">Account Settings</span>
+          </button>
+        `;
+
       menu.innerHTML = `
         <div class="nav-dd-summary">
           <div class="nav-dd-avatar" aria-hidden="true">${escapeHtml(initial)}</div>
@@ -475,26 +587,7 @@
           </div>
         </div>
         <div class="nav-dd-divider" role="separator"></div>
-        <button type="button" class="nav-dd-row" role="menuitem" data-dd-action="bookings">
-          <span class="nav-dd-icon"><img src="${base}assets/013b2.svg" alt="" /></span>
-          <span class="nav-dd-label">Bookings</span>
-        </button>
-        <button type="button" class="nav-dd-row" role="menuitem" data-dd-action="messages">
-          <span class="nav-dd-icon"><img src="${base}assets/2f297.svg" alt="" /></span>
-          <span class="nav-dd-label">Messages</span>
-        </button>
-        <button type="button" class="nav-dd-row" role="menuitem" data-dd-action="saved">
-          <span class="nav-dd-icon"><img src="${base}assets/cd967.svg" alt="" /></span>
-          <span class="nav-dd-label">Favorites</span>
-        </button>
-        <button type="button" class="nav-dd-row" role="menuitem" data-dd-action="payments">
-          <span class="nav-dd-icon"><img src="${base}assets/c0683.svg" alt="" /></span>
-          <span class="nav-dd-label">Payments</span>
-        </button>
-        <button type="button" class="nav-dd-row" role="menuitem" data-dd-action="settings">
-          <span class="nav-dd-icon"><img src="${base}assets/ef731.svg" alt="" /></span>
-          <span class="nav-dd-label">Account Settings</span>
-        </button>
+        ${menuItemsHtml}
         <div class="nav-dd-divider" role="separator"></div>
         <button type="button" class="nav-dd-row" role="menuitem" data-dd-action="signout">
           <span class="nav-dd-icon"><img src="${base}assets/3459c.svg" alt="" /></span>
@@ -764,7 +857,24 @@
 
     renderAccountDropdown();
     refreshNotifications();
+    enforceVendorPackagesGuard();
   }
+
+  document.addEventListener("click", (e) => {
+    const link = e.target?.closest?.("a[href]");
+    if (!link || !isSignedInVendor()) return;
+    const rawHref = link.getAttribute("href") || "";
+    if (!rawHref || rawHref.startsWith("#") || rawHref.startsWith("javascript:")) return;
+    try {
+      const url = new URL(rawHref, window.location.href);
+      if (isPackagesPagePath(url.pathname)) {
+        e.preventDefault();
+        openVendorPackagesModal({ redirectOnClose: false });
+      }
+    } catch {
+      // Ignore malformed hrefs
+    }
+  });
 
   renderHeader();
   renderFooter();
