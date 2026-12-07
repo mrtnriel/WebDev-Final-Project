@@ -316,7 +316,7 @@
             ratingSpan.textContent = count > 0 ? `${Number(s.average_rating || 5).toFixed(1)} (${count})` : "5.0 (New)";
           }
 
-          const rawCover = s.cover_photo_url || s.logo_url;
+          const rawCover = s.cover_photo_url || s.logo_url || "assets/placeholder-image.png";
           const coverImg = card.querySelector(".studio-card-bg img");
           if (coverImg && rawCover) {
             const resolvedUrl = window.FlicksyAPI.resolveAssetUrl(rawCover, "");

@@ -910,7 +910,7 @@
 
       packagesListEl.innerHTML = pkgs
         .map((p) => {
-          const thumbSrc = api.resolveAssetUrl(p.image_url || "assets/e31f4.png", "../../");
+          const thumbSrc = api.resolveAssetUrl(p.image_url || "assets/placeholder-image.png", "../../");
           return `
           <article class="vd-item-card vd-pkg-card">
             <div class="vd-pkg-thumb">
@@ -1587,7 +1587,7 @@
 
       templatesGridEl.innerHTML = list
         .map((t) => {
-          const src = api.resolveAssetUrl(t.preview_url || "assets/5daf8.png", "../../");
+          const src = api.resolveAssetUrl(t.preview_url || "assets/placeholder-image.png", "../../");
           return `
             <article class="vd-tpl-card">
               <div class="vd-tpl-card__media">
@@ -2040,6 +2040,16 @@
   const studioFormEl = document.getElementById("vd-studio-form");
   const kycListEl = document.getElementById("vd-kyc-list");
 
+  const PLACEHOLDER_MEDIA_URL = "../../assets/placeholder-image.png";
+
+  function renderMediaPreview(elId, url, altText, emptyText) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    const src = url ? api.resolveAssetUrl(url, "../../") : PLACEHOLDER_MEDIA_URL;
+    const alt = url ? altText : emptyText;
+    el.innerHTML = `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" loading="lazy" onerror="this.onerror=null;this.src='${PLACEHOLDER_MEDIA_URL}';" />`;
+  }
+
   async function loadStudioProfileAndKyc() {
     try {
       const [studioRes, kycRes] = await Promise.all([
@@ -2065,6 +2075,7 @@
         document.getElementById("vd-set-contact").value = s.contact_info || "";
         document.getElementById("vd-set-travel").value = Number(s.travel_fee || 0);
         document.getElementById("vd-set-capacity").value = Number(s.max_bookings_per_day || 1);
+        renderMediaPreview("vd-cover-preview", s.cover_photo_url, `${s.studio_name || "Studio"} cover photo`, "No cover photo uploaded yet");
         loadPortfolioGallery(s.studio_id);
       }
 
@@ -2121,47 +2132,30 @@
     });
   }
 
-  // Cloudinary Media Uploads (Logo, Cover, Portfolio) & KYC Submission
-  const uploadLogoBtn = document.getElementById("vd-upload-logo-btn");
-  if (uploadLogoBtn) {
-    uploadLogoBtn.addEventListener("click", async () => {
-      const file = document.getElementById("vd-logo-file")?.files?.[0];
-      if (!file) return showToast("Please choose a logo image first.");
-      uploadLogoBtn.disabled = true;
-      uploadLogoBtn.textContent = "Uploading...";
-      try {
-        const fd = new FormData();
-        fd.append("file", file);
-        const up = await api.post("/uploads/image", fd, true);
-        await api.put("/vendor/studio", { logo_url: up.data.image_url });
-        showToast("Studio logo updated!");
-      } catch (err) {
-        showToast(err.message || "Logo upload failed.");
-      } finally {
-        uploadLogoBtn.disabled = false;
-        uploadLogoBtn.textContent = "Upload Logo";
-      }
-    });
-  }
-
+  // Cloudinary Media Uploads (Cover, Portfolio) & KYC Submission
   const uploadCoverBtn = document.getElementById("vd-upload-cover-btn");
-  if (uploadCoverBtn) {
-    uploadCoverBtn.addEventListener("click", async () => {
-      const file = document.getElementById("vd-cover-file")?.files?.[0];
-      if (!file) return showToast("Please choose a cover photo first.");
+  const coverFileInput = document.getElementById("vd-cover-file");
+  if (uploadCoverBtn && coverFileInput) {
+    const coverBtnLabel = uploadCoverBtn.querySelector("span") || uploadCoverBtn;
+    uploadCoverBtn.addEventListener("click", () => coverFileInput.click());
+    coverFileInput.addEventListener("change", async () => {
+      const file = coverFileInput.files?.[0];
+      if (!file) return;
       uploadCoverBtn.disabled = true;
-      uploadCoverBtn.textContent = "Uploading...";
+      coverBtnLabel.textContent = "Uploading...";
       try {
         const fd = new FormData();
         fd.append("file", file);
         const up = await api.post("/uploads/image", fd, true);
         await api.put("/vendor/studio", { cover_photo_url: up.data.image_url });
+        renderMediaPreview("vd-cover-preview", up.data.image_url, "Studio cover photo", "No cover photo uploaded yet");
         showToast("Studio cover photo updated!");
       } catch (err) {
         showToast(err.message || "Cover upload failed.");
       } finally {
+        coverFileInput.value = "";
         uploadCoverBtn.disabled = false;
-        uploadCoverBtn.textContent = "Upload Cover";
+        coverBtnLabel.textContent = "Change Cover";
       }
     });
   }
@@ -2172,7 +2166,8 @@
     if (!portfolioGalleryEl || !studioId) return;
     try {
       const detailRes = await api.get(`/marketplace/studios/${studioId}`);
-      const items = Array.isArray(detailRes.data?.portfolio) ? detailRes.data.portfolio : [];
+      const rawItems = detailRes.data?.portfolio_images || detailRes.data?.portfolio;
+      const items = Array.isArray(rawItems) ? rawItems : [];
       if (items.length === 0) {
         portfolioGalleryEl.innerHTML = `<p class="vd-muted" style="grid-column:1/-1;margin:0;">No portfolio photos uploaded yet.</p>`;
         return;
@@ -2194,19 +2189,49 @@
         .join("");
 
       portfolioGalleryEl.querySelectorAll("[data-del-public-id]").forEach((btn) => {
-        btn.addEventListener("click", async () => {
+        btn.addEventListener("click", () => {
           const publicId = btn.dataset.delPublicId;
-          if (!publicId || !window.confirm("Delete this photo from Cloudinary and your studio portfolio?")) return;
-          btn.disabled = true;
-          btn.textContent = "Deleting...";
-          try {
-            await api.delete("/uploads/image", { public_id: publicId });
-            showToast("Portfolio photo deleted from Cloudinary.");
-            await loadPortfolioGallery(studioId);
-          } catch (err) {
-            showToast(err.message || "Failed to delete photo.");
-            btn.disabled = false;
-            btn.textContent = "Remove";
+          if (!publicId) return;
+          const imgSrc = btn.closest("div")?.querySelector("img")?.getAttribute("src") || "";
+          openModal({
+            eyebrow: "Portfolio Gallery",
+            title: "Remove Portfolio Photo?",
+            html: `
+              <div class="vd-modal-form">
+                ${
+                  imgSrc
+                    ? `<div class="vd-media-preview vd-media-preview--cover" style="height:160px;">
+                         <img src="${escapeHtml(imgSrc)}" alt="Photo to remove" />
+                       </div>`
+                    : ""
+                }
+                <p style="margin:0;font-size:13.5px;color:#524e49;line-height:1.5;">
+                  This photo will be permanently removed from your public Studio Details and Package galleries.
+                </p>
+                <div class="vd-modal-actions">
+                  <button type="button" class="vd-btn vd-btn--ghost" data-modal-cancel>Cancel</button>
+                  <button type="button" class="vd-btn vd-btn--danger" id="vd-confirm-del-photo-btn">Remove Photo</button>
+                </div>
+              </div>
+            `,
+          });
+
+          const confirmBtn = document.getElementById("vd-confirm-del-photo-btn");
+          if (confirmBtn) {
+            confirmBtn.addEventListener("click", async () => {
+              confirmBtn.disabled = true;
+              confirmBtn.textContent = "Removing...";
+              try {
+                await api.delete("/uploads/image", { public_id: publicId });
+                closeModal();
+                showToast("Portfolio photo removed.");
+                await loadPortfolioGallery(studioId);
+              } catch (err) {
+                showToast(err.message || "Failed to remove photo.");
+                confirmBtn.disabled = false;
+                confirmBtn.textContent = "Remove Photo";
+              }
+            });
           }
         });
       });
@@ -2216,10 +2241,12 @@
   }
 
   const uploadPortfolioBtn = document.getElementById("vd-upload-portfolio-btn");
-  if (uploadPortfolioBtn) {
-    uploadPortfolioBtn.addEventListener("click", async () => {
-      const files = document.getElementById("vd-portfolio-files")?.files;
-      if (!files || files.length === 0) return showToast("Please select one or more portfolio images.");
+  const portfolioFileInput = document.getElementById("vd-portfolio-files");
+  if (uploadPortfolioBtn && portfolioFileInput) {
+    uploadPortfolioBtn.addEventListener("click", () => portfolioFileInput.click());
+    portfolioFileInput.addEventListener("change", async () => {
+      const files = portfolioFileInput.files;
+      if (!files || files.length === 0) return;
       uploadPortfolioBtn.disabled = true;
       uploadPortfolioBtn.textContent = "Uploading...";
       try {
@@ -2231,8 +2258,9 @@
       } catch (err) {
         showToast(err.message || "Portfolio upload failed.");
       } finally {
+        portfolioFileInput.value = "";
         uploadPortfolioBtn.disabled = false;
-        uploadPortfolioBtn.textContent = "Upload to Portfolio";
+        uploadPortfolioBtn.textContent = "+ Add Photos";
       }
     });
   }
