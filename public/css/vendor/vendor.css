@@ -2856,3 +2856,222 @@
   justify-content: flex-end;
   gap: 8px;
 }
+
+/* ==========================================================================
+   Vendor Dashboard Modals (Matches App Shell & Slide-Over Drawer Aesthetic)
+   ========================================================================== */
+@keyframes vdModalBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes vdModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.vendor-app-body .vd-modal-backdrop {
+  background-color: rgba(29, 29, 31, 0.34);
+  backdrop-filter: blur(4px);
+  padding: 24px 16px;
+  animation: vdModalBackdropIn 160ms ease both;
+}
+
+.vendor-app-body .vd-modal {
+  max-width: 500px;
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background-color: #ffffff;
+  color: #1d1d1f;
+  border: 1px solid rgba(30, 28, 26, 0.09);
+  border-radius: 16px;
+  box-shadow:
+    0 24px 60px -12px rgba(29, 29, 31, 0.22),
+    0 4px 16px rgba(29, 29, 31, 0.06);
+  animation: vdModalIn 200ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+.vd-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid rgba(30, 28, 26, 0.08);
+  background: #ffffff;
+  flex-shrink: 0;
+}
+
+.vd-modal-title-wrap {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.vendor-app-body .vd-modal-eyebrow {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #8b867e;
+}
+
+.vendor-app-body .vd-modal-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: #1d1d1f;
+}
+
+.vd-modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: #6e6a63;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.vd-modal-close:hover {
+  background: #f5f4f0;
+  color: #1d1d1f;
+}
+
+.vendor-app-body .vd-modal-body {
+  padding: 20px 24px 24px;
+  overflow-y: auto;
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+  color: #1d1d1f;
+}
+
+.vd-modal-form {
+  display: grid;
+  gap: 14px;
+}
+
+.vd-modal-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.vd-modal-form .vd-field {
+  gap: 6px;
+}
+
+.vd-modal-form .vd-field > span {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #3d3a36;
+}
+
+.vd-field-opt {
+  font-weight: 500;
+  color: #8b867e;
+}
+
+.vd-modal-form .vd-input {
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid #dfdcd6;
+  font-size: 13.5px;
+}
+
+.vd-modal-form .vd-input::placeholder {
+  color: #9b958d;
+}
+
+.vd-modal-form textarea.vd-input {
+  resize: vertical;
+  min-height: 70px;
+  line-height: 1.45;
+}
+
+.vendor-app-body input[type="file"].vd-input {
+  padding: 6px 10px;
+  font-size: 13px;
+  color: #6e6a63;
+  cursor: pointer;
+}
+
+.vendor-app-body input[type="file"].vd-input::file-selector-button {
+  margin-right: 12px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(30, 28, 26, 0.14);
+  background: #f5f4f0;
+  color: #1d1d1f;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.vendor-app-body input[type="file"].vd-input::file-selector-button:hover {
+  background: #eceae4;
+  border-color: rgba(30, 28, 26, 0.22);
+}
+
+.vd-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(30, 28, 26, 0.08);
+}
+
+.vd-modal-actions .vd-btn {
+  padding: 9px 16px;
+  font-size: 13px;
+}
+
+@media (max-width: 520px) {
+  .vd-modal-head {
+    padding: 18px 18px 14px;
+  }
+
+  .vendor-app-body .vd-modal-body {
+    padding: 16px 18px 20px;
+  }
+
+  .vd-modal-row {
+    grid-template-columns: 1fr;
+  }
+
+  .vd-modal-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+}
