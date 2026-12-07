@@ -174,8 +174,8 @@
   function renderStudioCard(studio) {
     const categories = Array.isArray(studio.categories) ? studio.categories.map((c) => c.name) : [];
     const coverImg = api
-      ? api.resolveAssetUrl(studio.cover_photo_url || studio.logo_url || "assets/d12ff.png", "../../")
-      : "../../assets/d12ff.png";
+      ? api.resolveAssetUrl(studio.cover_photo_url || studio.logo_url || "assets/placeholder-image.png", "../../")
+      : "../../assets/placeholder-image.png";
     const ratingVal = Number(studio.average_rating || 0);
     const reviewCount = Number(studio.total_reviews || 0);
     const ratingText = reviewCount > 0 ? `${ratingVal.toFixed(1)} (${reviewCount})` : "5.0 (New)";

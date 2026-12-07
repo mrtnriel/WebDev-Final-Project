@@ -238,7 +238,7 @@
 
     gridEl.innerHTML = savedStudios
       .map((s) => {
-        const bgSrc = api.resolveAssetUrl(s.cover_photo_url || s.logo_url || "assets/29cc6.png", "../../");
+        const bgSrc = api.resolveAssetUrl(s.cover_photo_url || s.logo_url || "assets/placeholder-image.png", "../../");
         const rating = Number(s.average_rating || 5).toFixed(1);
         const reviews = Number(s.total_reviews || 0);
         const tags = (s.categories || [])

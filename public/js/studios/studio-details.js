@@ -227,8 +227,10 @@
     const portfolio = Array.isArray(studio.portfolio_images) ? studio.portfolio_images : [];
     if (portfolio.length > 0) {
       bannerImages = portfolio.map((img) => api.resolveAssetUrl(img.image_url, "../../"));
-    } else if (studio.cover_photo_url) {
-      bannerImages = [api.resolveAssetUrl(studio.cover_photo_url, "../../")];
+    } else if (studio.cover_photo_url || studio.logo_url) {
+      bannerImages = [api.resolveAssetUrl(studio.cover_photo_url || studio.logo_url, "../../")];
+    } else {
+      bannerImages = ["../../assets/placeholder-image.png"];
     }
     setBanner(0);
 
