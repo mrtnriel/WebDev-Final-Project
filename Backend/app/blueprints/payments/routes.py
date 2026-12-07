@@ -139,6 +139,128 @@ def pay_downpayment():
         return error_response(f"Database error during payment: {str(e)}", 500)
 
 # ------------------------------------------------------------
+# 1b. Mark Remaining 70% Balance as Paid (Vendor Only)
+# ------------------------------------------------------------
+@payments_bp.route('/balance', methods=['POST'])
+@token_required
+def mark_balance_paid():
+    user = request.current_user
+    if user['role'] != 'vendor':
+        return error_response("Only studio vendors can mark remaining balances as paid.", 403)
+
+    vendor_id = user['user_id']
+    data = request.get_json() or {}
+
+    booking_id = data.get('booking_id')
+    payment_method = (data.get('payment_method') or 'cash').strip()
+
+    if not booking_id:
+        return error_response("booking_id is required.", 400)
+
+    try:
+        with get_db_cursor(commit=True) as cur:
+            cur.execute("""
+                SELECT b.booking_id, b.client_id, b.studio_id, b.total_amount, b.status,
+                       s.vendor_id, s.studio_name
+                FROM bookings b
+                JOIN studios s ON b.studio_id = s.studio_id
+                WHERE b.booking_id = %s;
+            """, (booking_id,))
+            booking = cur.fetchone()
+
+            if not booking:
+                return error_response("Booking not found.", 404)
+            if booking['vendor_id'] != vendor_id:
+                return error_response("Unauthorized: You do not own this studio booking.", 403)
+            if booking['status'] not in ('confirmed', 'dispatched', 'on_site', 'completed'):
+                return error_response(
+                    f"Remaining balance can only be recorded after the 30% downpayment is confirmed. Current status: '{booking['status']}'.",
+                    400
+                )
+
+            # Check existing completed payments for this booking
+            cur.execute("""
+                SELECT payment_type, amount
+                FROM payments
+                WHERE booking_id = %s AND status = 'completed';
+            """, (booking_id,))
+            existing_payments = cur.fetchall()
+
+            paid_types = {p['payment_type'] for p in existing_payments}
+            if 'balance' in paid_types or 'full' in paid_types:
+                return error_response("The remaining balance has already been marked as paid for this booking.", 409)
+
+            total_amount = Decimal(str(booking['total_amount']))
+            already_paid = sum((Decimal(str(p['amount'])) for p in existing_payments), Decimal('0.00'))
+            if already_paid <= Decimal('0.00'):
+                return error_response("Cannot mark balance paid before the 30% downpayment is recorded.", 400)
+
+            balance_amount = round(total_amount - already_paid, 2)
+            if balance_amount <= Decimal('0.00'):
+                return error_response("Booking is already fully paid.", 409)
+
+            # 90 / 10 Direct Split on the 70% remaining balance
+            commission_rate = Decimal('10.00')
+            balance_commission = round(balance_amount * Decimal('0.10'), 2)
+            balance_net = balance_amount - balance_commission
+
+            ref_code = f"FLK-BAL-{uuid.uuid4().hex[:8].upper()}"
+            receipt_url = f"/api/v1/payments/receipt/{booking_id}"
+
+            cur.execute("""
+                INSERT INTO payments (booking_id, amount, payment_type, payment_method, reference_number, status, paid_at)
+                VALUES (%s, %s, 'balance', %s, %s, 'completed', NOW())
+                RETURNING *;
+            """, (booking_id, balance_amount, payment_method, ref_code))
+            payment_record = cur.fetchone()
+
+            # Update cumulative commission record for the whole booking (90/10 split across 100%)
+            cur.execute("SELECT commission_id FROM commissions WHERE booking_id = %s;", (booking_id,))
+            if cur.fetchone():
+                cur.execute("""
+                    UPDATE commissions
+                    SET commission_amount = commission_amount + %s,
+                        net_vendor_earnings = net_vendor_earnings + %s,
+                        settlement_status = 'settled',
+                        settled_at = NOW()
+                    WHERE booking_id = %s;
+                """, (balance_commission, balance_net, booking_id))
+            else:
+                cur.execute("""
+                    INSERT INTO commissions (
+                        booking_id, vendor_id, commission_rate, commission_amount,
+                        net_vendor_earnings, settlement_status, settlement_receipt_url, settled_at
+                    )
+                    VALUES (%s, %s, %s, %s, %s, 'settled', %s, NOW());
+                """, (booking_id, vendor_id, commission_rate, balance_commission, balance_net, receipt_url))
+
+            # Notify client
+            cur.execute("""
+                INSERT INTO notifications (user_id, type, message, reference_id, action_url)
+                VALUES (%s, 'payment', %s, %s, %s);
+            """, (
+                booking['client_id'],
+                f"Your remaining 70% balance (₱{float(balance_amount):,.2f}) for Booking #{booking_id} has been marked as paid by {booking['studio_name']}.",
+                booking_id,
+                f"/client/bookings/{booking_id}"
+            ))
+
+        return success_response({
+            "booking_id": booking_id,
+            "payment_status": "fully_paid",
+            "payment": _format_row(payment_record),
+            "split_breakdown": {
+                "contract_total": float(total_amount),
+                "balance_paid_70_percent": float(balance_amount),
+                "platform_commission_10_percent": float(balance_commission),
+                "net_vendor_allocation_90_percent": float(balance_net)
+            }
+        }, "Remaining 70% balance marked as paid!", 200)
+
+    except Exception as e:
+        return error_response(f"Database error recording balance payment: {str(e)}", 500)
+
+# ------------------------------------------------------------
 # 2. Payment & Commission History (Role-Aware)
 # ------------------------------------------------------------
 @payments_bp.route('/history', methods=['GET'])
@@ -161,10 +283,10 @@ def get_payment_history():
             b.total_amount AS booking_total,
             b.event_date,
             s.studio_name,
-            c.commission_rate,
-            c.commission_amount,
-            c.net_vendor_earnings,
-            c.settlement_status,
+            COALESCE(c.commission_rate, 10.00) AS commission_rate,
+            ROUND(p.amount * (COALESCE(c.commission_rate, 10.00) / 100.0), 2) AS commission_amount,
+            ROUND(p.amount - ROUND(p.amount * (COALESCE(c.commission_rate, 10.00) / 100.0), 2), 2) AS net_vendor_earnings,
+            COALESCE(c.settlement_status, 'settled') AS settlement_status,
             c.settlement_receipt_url
         FROM payments p
         JOIN bookings b ON p.booking_id = b.booking_id

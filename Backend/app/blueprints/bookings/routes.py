@@ -257,16 +257,29 @@ def list_bookings():
             b.total_amount,
             b.status,
             b.created_at,
+            CASE
+                WHEN EXISTS (
+                    SELECT 1 FROM payments pay
+                    WHERE pay.booking_id = b.booking_id
+                      AND pay.status = 'completed'
+                      AND pay.payment_type IN ('balance', 'full')
+                ) THEN 'fully_paid'
+                WHEN EXISTS (
+                    SELECT 1 FROM payments pay
+                    WHERE pay.booking_id = b.booking_id
+                      AND pay.status = 'completed'
+                      AND pay.payment_type = 'downpayment'
+                ) THEN 'downpayment_paid'
+                ELSE 'unpaid'
+            END AS payment_status,
             COALESCE(
                 (
-                    SELECT pay.status
+                    SELECT SUM(pay.amount)
                     FROM payments pay
                     WHERE pay.booking_id = b.booking_id AND pay.status = 'completed'
-                    ORDER BY pay.paid_at DESC
-                    LIMIT 1
                 ),
-                'unpaid'
-            ) AS payment_status
+                0
+            ) AS amount_paid
         FROM bookings b
         JOIN users u ON b.client_id = u.user_id
         JOIN studios s ON b.studio_id = s.studio_id

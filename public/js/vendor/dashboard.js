@@ -545,7 +545,56 @@
             <span class="vd-pay-pill vd-pay-pill--${pay.tone}">${pay.label}</span>
           </div>
         </div>
+        ${
+          pay.tone === "partial" && ["confirmed", "dispatched", "on_site", "completed"].includes(b.status)
+            ? `
+          <form class="vd-balance-action" id="vd-mark-balance-form" data-booking-id="${b.booking_id}">
+            <div class="vd-balance-action-info">
+              <strong>Collect 70% Remaining Balance</strong>
+              <span>Records ${formatPeso(balance)} with automatic 90/10 platform split.</span>
+            </div>
+            <div class="vd-balance-action-controls">
+              <select id="vd-balance-method" class="vd-input vd-balance-select" aria-label="Payment method">
+                <option value="cash">Cash</option>
+                <option value="bank_transfer">Bank Transfer</option>
+                <option value="gcash_maya">GCash / Maya</option>
+                <option value="card">Card</option>
+              </select>
+              <button type="submit" class="vd-btn vd-btn--primary vd-btn--sm" id="vd-mark-balance-btn">Mark 70% Paid</button>
+            </div>
+          </form>`
+            : ""
+        }
       </section>`;
+
+    const balanceForm = document.getElementById("vd-mark-balance-form");
+    if (balanceForm) {
+      balanceForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const bid = Number(balanceForm.dataset.bookingId);
+        const method = document.getElementById("vd-balance-method")?.value || "cash";
+        const btn = document.getElementById("vd-mark-balance-btn");
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = "Recording...";
+        }
+        try {
+          await api.post("/payments/balance", { booking_id: bid, payment_method: method });
+          showToast(`Remaining 70% balance for Booking #${bid} marked as paid!`);
+          await loadBookingsAndKpis();
+          const updated = allBookings.find((item) => Number(item.booking_id) === bid);
+          if (updated && activeDrawerBookingId === bid) {
+            renderBookingDrawerContent(updated);
+          }
+        } catch (err) {
+          showToast(err.message || "Failed to record balance payment.");
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = "Mark 70% Paid";
+          }
+        }
+      });
+    }
 
     const msgBtn = document.getElementById("vd-drawer-message-btn");
     if (msgBtn) {
@@ -706,13 +755,6 @@
             <div class="vd-bk-inline-actions">
               <button type="button" class="vd-btn vd-btn--primary vd-btn--sm" data-action="accept" data-id="${b.booking_id}">Accept</button>
               <button type="button" class="vd-btn vd-btn--danger vd-btn--sm" data-action="decline" data-id="${b.booking_id}">Decline</button>
-            </div>`;
-        } else if (tracker) {
-          inlineActionHtml = `
-            <div class="vd-bk-inline-actions">
-              <button type="button" class="vd-btn vd-btn--primary vd-btn--sm" data-action="tracker" data-stage="${tracker.nextStage}" data-id="${b.booking_id}">
-                ${tracker.label}
-              </button>
             </div>`;
         }
 
@@ -1159,14 +1201,12 @@
   if (openAddAddonBtn) openAddAddonBtn.addEventListener("click", openNewAddonModal);
 
   /* ------------------------------------------------------------------------
-     3. Interactive Monthly Calendar Availability & Blackouts
+     3. Interactive Monthly Calendar Availability & Side Day Inspector
      ------------------------------------------------------------------------ */
   const calGridEl = document.getElementById("vd-calendar-grid");
   const calMonthLabelEl = document.getElementById("vd-cal-month-label");
-  const calSelectedBarEl = document.getElementById("vd-cal-selected-bar");
-  const calSelectedDateEl = document.getElementById("vd-cal-selected-date");
-  const calSelectedInfoEl = document.getElementById("vd-cal-selected-info");
-  const calToggleBtn = document.getElementById("vd-cal-toggle-btn");
+  const calMonthSummaryEl = document.getElementById("vd-cal-month-summary");
+  const calInspectorEl = document.getElementById("vd-cal-inspector");
   const calPrevBtn = document.getElementById("vd-cal-prev");
   const calNextBtn = document.getElementById("vd-cal-next");
   const calTodayBtn = document.getElementById("vd-cal-today");
@@ -1175,43 +1215,174 @@
     return `${y}-${String(mZeroIndexed + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
   }
 
-  function updateSelectedDateDrawer(iso) {
+  function formatReadableIsoDate(iso) {
+    const parts = String(iso || "").split("-").map(Number);
+    if (parts.length !== 3 || parts.some(Number.isNaN)) return iso || "";
+    const d = new Date(parts[0], parts[1] - 1, parts[2]);
+    return d.toLocaleDateString("en-US", {
+      weekday: "long",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+  }
+
+  function getTodayIso() {
+    return toIsoDate(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate());
+  }
+
+  function formatBlockReasonLabel(reason) {
+    const clean = String(reason || "").trim();
+    if (!clean || /^manual vendor blackout$/i.test(clean) || /^blocked by studio$/i.test(clean)) {
+      return "Unavailable";
+    }
+    return clean;
+  }
+
+  async function toggleCalendarBlock(isoDate, reasonText, btnEl) {
+    if (!isoDate) return;
+    if (btnEl) btnEl.disabled = true;
+    try {
+      const res = await api.post("/vendor/availability/toggle-block", {
+        date: isoDate,
+        reason: reasonText || "Manual vendor blackout",
+      });
+      showToast(res.message || "Calendar updated.");
+      await loadAvailability();
+    } catch (err) {
+      showToast(err.message || "Could not update calendar.");
+      if (btnEl) btnEl.disabled = false;
+    }
+  }
+
+  function renderDayInspector(iso) {
+    if (!calInspectorEl) return;
     selectedCalDate = iso;
-    if (!calSelectedBarEl) return;
+    const todayIso = getTodayIso();
+    const isPast = iso < todayIso;
+
     const entries = availabilityBlocks.filter((b) => String(b.date).slice(0, 10) === iso);
     const manualBlock = entries.find((e) => !e.booking_id);
     const bookedEntries = entries.filter((e) => e.booking_id);
 
-    calSelectedBarEl.hidden = false;
-    if (calSelectedDateEl) calSelectedDateEl.textContent = iso;
-    document.getElementById("vd-block-date").value = iso;
-
-    const reasonInput = document.getElementById("vd-block-reason");
-    if (manualBlock) {
-      calSelectedInfoEl.textContent = `Manual Blackout: ${manualBlock.reason || "Blocked by studio"}`;
-      if (reasonInput) {
-        reasonInput.value = manualBlock.reason || "";
-        reasonInput.hidden = true;
-      }
-      if (calToggleBtn) calToggleBtn.textContent = "Unblock Date";
-    } else if (bookedEntries.length > 0) {
-      calSelectedInfoEl.textContent = bookedEntries
-        .map((e) => e.reason || `Reserved for Booking #${e.booking_id}`)
-        .join(" · ");
-      if (reasonInput) {
-        reasonInput.value = "";
-        reasonInput.hidden = false;
-      }
-      if (calToggleBtn) calToggleBtn.textContent = "Add Manual Blackout";
-    } else {
-      calSelectedInfoEl.textContent = "Open date — available for client bookings.";
-      if (reasonInput) {
-        reasonInput.value = "";
-        reasonInput.hidden = false;
-      }
-      if (calToggleBtn) calToggleBtn.textContent = "Block Date";
+    let statusPill = `<span class="vd-cal-status-pill vd-cal-status-pill--open">Available</span>`;
+    if (bookedEntries.length > 0) {
+      statusPill = `<span class="vd-cal-status-pill vd-cal-status-pill--booked">Booked</span>`;
+    } else if (manualBlock) {
+      statusPill = `<span class="vd-cal-status-pill vd-cal-status-pill--blocked">Unavailable</span>`;
+    } else if (isPast) {
+      statusPill = `<span class="vd-cal-status-pill vd-cal-status-pill--past">Past Date</span>`;
     }
 
+    let bookingsHtml = "";
+    if (bookedEntries.length > 0) {
+      bookingsHtml = `
+        <div class="vd-cal-ins-section">
+          <h3 class="vd-cal-ins-heading">Scheduled Booking${bookedEntries.length > 1 ? "s" : ""}</h3>
+          <div class="vd-cal-ins-bookings">
+            ${bookedEntries
+              .map((entry) => {
+                const bk = allBookings.find((x) => Number(x.booking_id) === Number(entry.booking_id));
+                if (!bk) {
+                  return `
+                    <div class="vd-cal-ins-bk-card">
+                      <strong>Booking #${entry.booking_id}</strong>
+                      <p>${escapeHtml(entry.reason || "Confirmed studio reservation")}</p>
+                    </div>`;
+                }
+                const dt = formatBookingDateParts(bk.event_date, bk.event_time);
+                const client = parseClientDisplay(bk.contact_name || bk.client_name);
+                const statusMeta = getStatusMeta(bk.status);
+                return `
+                  <div class="vd-cal-ins-bk-card">
+                    <div class="vd-cal-ins-bk-top">
+                      <strong>${escapeHtml(bk.package_name || `Booking #${bk.booking_id}`)}</strong>
+                      <span class="vd-bk-id">#${bk.booking_id}</span>
+                    </div>
+                    <p class="vd-cal-ins-bk-meta">${escapeHtml(client.name)} · ${escapeHtml(dt.time || "Time TBD")}</p>
+                    ${bk.event_location ? `<p class="vd-cal-ins-bk-venue">${escapeHtml(bk.event_location)}</p>` : ""}
+                    <div class="vd-cal-ins-bk-foot">
+                      <span class="vd-status-inline vd-status-inline--${escapeHtml(bk.status)}"><span class="vd-status-dot"></span>${escapeHtml(statusMeta.label)}</span>
+                      <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm" data-cal-open-booking="${bk.booking_id}">View Details</button>
+                    </div>
+                  </div>`;
+              })
+              .join("")}
+          </div>
+        </div>`;
+    }
+
+    let actionHtml = "";
+    if (manualBlock) {
+      actionHtml = `
+        <div class="vd-cal-ins-section">
+          <h3 class="vd-cal-ins-heading">Unavailability Note</h3>
+          <p class="vd-cal-ins-note">${escapeHtml(formatBlockReasonLabel(manualBlock.reason))}</p>
+          <p class="vd-cal-ins-desc">Clients cannot request bookings on this date while it is marked unavailable.</p>
+          <button type="button" class="vd-btn vd-btn--ghost vd-cal-ins-full-btn" id="vd-cal-reopen-btn">Reopen Date</button>
+        </div>`;
+    } else if (isPast) {
+      actionHtml = `
+        <div class="vd-cal-ins-section">
+          <p class="vd-cal-ins-desc">This date has already passed and cannot be booked by clients.</p>
+        </div>`;
+    } else {
+      actionHtml = `
+        <div class="vd-cal-ins-section">
+          <h3 class="vd-cal-ins-heading">${bookedEntries.length > 0 ? "Additional Block" : "Mark Unavailable"}</h3>
+          <p class="vd-cal-ins-desc">${
+            bookedEntries.length > 0
+              ? "This date is already locked by an accepted booking. You can also add a manual note if needed."
+              : "Clients can book this date on your public storefront."
+          }</p>
+          <form class="vd-cal-ins-form" id="vd-block-date-form">
+            <label class="vd-cal-ins-label" for="vd-block-reason">Reason (optional)</label>
+            <input type="text" id="vd-block-reason" class="vd-input" placeholder="e.g. Holiday, Equipment maintenance" />
+            <button type="submit" class="vd-btn vd-btn--primary vd-cal-ins-full-btn" id="vd-cal-toggle-btn">Mark Unavailable</button>
+          </form>
+        </div>`;
+    }
+
+    calInspectorEl.innerHTML = `
+      <div class="vd-cal-ins-head">
+        <div class="vd-cal-ins-date-row">
+          <strong class="vd-cal-ins-date">${escapeHtml(formatReadableIsoDate(iso))}</strong>
+          ${statusPill}
+        </div>
+      </div>
+      ${bookingsHtml}
+      ${actionHtml}`;
+
+    calInspectorEl.querySelectorAll("[data-cal-open-booking]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const bk = allBookings.find((x) => Number(x.booking_id) === Number(btn.dataset.calOpenBooking));
+        if (bk) openBookingDrawer(bk);
+      });
+    });
+
+    const reopenBtn = document.getElementById("vd-cal-reopen-btn");
+    if (reopenBtn) {
+      reopenBtn.addEventListener("click", () => {
+        reopenBtn.textContent = "Reopening...";
+        toggleCalendarBlock(iso, manualBlock.reason || "Manual vendor blackout", reopenBtn);
+      });
+    }
+
+    const blockForm = document.getElementById("vd-block-date-form");
+    if (blockForm) {
+      blockForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const reasonVal = document.getElementById("vd-block-reason")?.value.trim() || "Manual vendor blackout";
+        const submitBtn = document.getElementById("vd-cal-toggle-btn");
+        if (submitBtn) submitBtn.textContent = "Updating...";
+        toggleCalendarBlock(iso, reasonVal, submitBtn);
+      });
+    }
+  }
+
+  function updateSelectedDateDrawer(iso) {
+    selectedCalDate = iso;
+    renderDayInspector(iso);
     renderCalendarGrid();
   }
 
@@ -1225,7 +1396,7 @@
 
     const firstWeekday = new Date(calYear, calMonth, 1).getDay();
     const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
-    const todayIso = toIsoDate(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate());
+    const todayIso = getTodayIso();
 
     const byDate = {};
     availabilityBlocks.forEach((b) => {
@@ -1233,6 +1404,9 @@
       if (!byDate[key]) byDate[key] = [];
       byDate[key].push(b);
     });
+
+    let monthBookedCount = 0;
+    let monthBlockedCount = 0;
 
     const cells = [];
     for (let i = 0; i < firstWeekday; i++) {
@@ -1242,29 +1416,48 @@
     for (let day = 1; day <= daysInMonth; day++) {
       const iso = toIsoDate(calYear, calMonth, day);
       const entries = byDate[iso] || [];
-      const hasManual = entries.some((e) => !e.booking_id);
+      const manualBlock = entries.find((e) => !e.booking_id);
       const bookedEntries = entries.filter((e) => e.booking_id);
+      const isPast = iso < todayIso;
+
+      if (bookedEntries.length > 0) monthBookedCount += 1;
+      if (manualBlock) monthBlockedCount += 1;
 
       const classes = ["vd-cal-cell"];
+      if (isPast) classes.push("is-past");
       if (iso === todayIso) classes.push("is-today");
       if (iso === selectedCalDate) classes.push("is-selected");
-      if (hasManual) classes.push("is-blocked");
+      if (manualBlock) classes.push("is-blocked");
       else if (bookedEntries.length > 0) classes.push("is-booked");
 
       const chips = [];
       bookedEntries.slice(0, 2).forEach((e) => {
-        chips.push(`<span class="vd-cal-chip vd-cal-chip--booked">Booked #${e.booking_id}</span>`);
+        const bk = allBookings.find((x) => Number(x.booking_id) === Number(e.booking_id));
+        let label = `Booking #${e.booking_id}`;
+        if (bk) {
+          const dt = formatBookingDateParts(bk.event_date, bk.event_time);
+          label = dt.time ? `${bk.package_name} · ${dt.time}` : bk.package_name;
+        }
+        chips.push(`<span class="vd-cal-chip vd-cal-chip--booked" title="${escapeHtml(label)}">${escapeHtml(label)}</span>`);
       });
-      if (hasManual) {
-        chips.push(`<span class="vd-cal-chip vd-cal-chip--blocked">Blackout</span>`);
+      if (manualBlock) {
+        const blockLabel = formatBlockReasonLabel(manualBlock.reason);
+        chips.push(`<span class="vd-cal-chip vd-cal-chip--blocked" title="${escapeHtml(blockLabel)}">${escapeHtml(blockLabel)}</span>`);
       }
 
       cells.push(`
-        <button type="button" class="${classes.join(" ")}" data-cal-date="${iso}" aria-label="${iso}">
+        <button type="button" class="${classes.join(" ")}" data-cal-date="${iso}" aria-label="${formatReadableIsoDate(iso)}">
           <span class="vd-cal-day-num">${day}</span>
           ${chips.join("")}
         </button>
       `);
+    }
+
+    if (calMonthSummaryEl) {
+      const parts = [];
+      if (monthBookedCount > 0) parts.push(`${monthBookedCount} Booked`);
+      if (monthBlockedCount > 0) parts.push(`${monthBlockedCount} Unavailable`);
+      calMonthSummaryEl.textContent = parts.length > 0 ? parts.join(" · ") : "All dates open";
     }
 
     calGridEl.innerHTML = cells.join("");
@@ -1297,7 +1490,7 @@
     calTodayBtn.addEventListener("click", () => {
       calYear = nowDate.getFullYear();
       calMonth = nowDate.getMonth();
-      renderCalendarGrid();
+      updateSelectedDateDrawer(getTodayIso());
     });
   }
 
@@ -1305,33 +1498,14 @@
     try {
       const res = await api.get("/vendor/availability");
       availabilityBlocks = Array.isArray(res.data) ? res.data : [];
-      renderCalendarGrid();
-      if (selectedCalDate) {
-        updateSelectedDateDrawer(selectedCalDate);
+      if (!selectedCalDate) {
+        selectedCalDate = getTodayIso();
       }
+      renderCalendarGrid();
+      renderDayInspector(selectedCalDate);
     } catch (err) {
       showToast(err.message || "Failed to load availability.");
     }
-  }
-
-  const blockForm = document.getElementById("vd-block-date-form");
-  if (blockForm) {
-    blockForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const dateVal = document.getElementById("vd-block-date").value;
-      const reasonVal = document.getElementById("vd-block-reason").value.trim() || "Manual vendor blackout";
-      if (!dateVal) return;
-      try {
-        const res = await api.post("/vendor/availability/toggle-block", {
-          date: dateVal,
-          reason: reasonVal,
-        });
-        showToast(res.message || "Calendar updated.");
-        await loadAvailability();
-      } catch (err) {
-        showToast(err.message || "Could not update calendar.");
-      }
-    });
   }
 
   /* ------------------------------------------------------------------------
@@ -1445,11 +1619,17 @@
     }
 
     tbody.innerHTML = allPayments
-      .map(
-        (p) => `
+      .map((p) => {
+        const typeLabel =
+          p.payment_type === "balance"
+            ? "70% Balance"
+            : p.payment_type === "full"
+              ? "Full Payment"
+              : "30% Deposit";
+        return `
         <tr>
           <td>
-            <strong>Booking #${p.booking_id}</strong>
+            <strong>Booking #${p.booking_id}</strong> <span class="vd-ledger-type">${typeLabel}</span>
             <div class="vd-item-meta">${escapeHtml(p.reference_number || "—")}</div>
           </td>
           <td>${escapeHtml(p.event_date || "—")}</td>
@@ -1458,8 +1638,8 @@
           <td>-${formatPeso(p.commission_amount)}</td>
           <td><strong>${formatPeso(p.net_vendor_earnings)}</strong></td>
           <td><span class="vd-badge vd-badge--confirmed">${escapeHtml(p.settlement_status || p.payment_status || "settled")}</span></td>
-        </tr>`
-      )
+        </tr>`;
+      })
       .join("");
   }
 
