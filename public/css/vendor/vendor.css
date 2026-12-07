@@ -1280,14 +1280,8 @@
   grid-column: 1 / -1;
 }
 
-/* Full-Bleed Inbox Mode (Hides Topbar Header & Covers Entire Canvas) */
-.vd-main-canvas.is-messages-view .vd-topbar {
-  display: none;
-}
-
+/* Messages Panel: Contained Soft Surface Filling Remaining Viewport Height */
 .vd-main-canvas.is-messages-view .vd-content {
-  padding: 0;
-  gap: 0;
   overflow: hidden;
 }
 
@@ -1296,8 +1290,6 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  border: none;
-  border-radius: 0;
 }
 
 #panel-messages > .vd-surface-body {
@@ -1585,12 +1577,46 @@
 
 .vd-msg-row {
   display: flex;
+  align-items: center;
+  gap: 8px;
   width: 100%;
   flex-shrink: 0;
 }
 
 .vd-msg-row--mine {
   justify-content: flex-end;
+}
+
+.vd-msg-delete-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #8b867e;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  flex-shrink: 0;
+}
+
+.vd-msg-row:hover .vd-msg-delete-btn,
+.vd-msg-row:focus-within .vd-msg-delete-btn {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .vd-msg-delete-btn {
+    opacity: 0.7;
+  }
+}
+
+.vd-msg-delete-btn:hover {
+  color: #b91c1c;
+  background: rgba(185, 28, 28, 0.08);
 }
 
 .vd-msg-bubble {

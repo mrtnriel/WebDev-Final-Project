@@ -233,3 +233,54 @@ def send_message(conversation_id):
         return success_response(new_msg, "Message sent successfully.", 201)
     except Exception as e:
         return error_response(f"Database error: {str(e)}", 500)
+
+
+# ------------------------------------------------------------
+# 5. Delete Own Message
+# ------------------------------------------------------------
+@chat_bp.route('/<int:conversation_id>/messages/<int:message_id>', methods=['DELETE'])
+@token_required
+def delete_message(conversation_id, message_id):
+    user = request.current_user
+    user_id = user['user_id']
+    role = user['role']
+
+    try:
+        with get_db_cursor(commit=True) as cur:
+            cur.execute("""
+                SELECT c.conversation_id, c.client_id, s.vendor_id
+                FROM conversations c
+                JOIN studios s ON c.studio_id = s.studio_id
+                WHERE c.conversation_id = %s;
+            """, (conversation_id,))
+            conv = cur.fetchone()
+
+            if not conv:
+                return error_response("Conversation not found.", 404)
+
+            if role == 'client' and conv['client_id'] != user_id:
+                return error_response("Unauthorized.", 403)
+            if role == 'vendor' and conv['vendor_id'] != user_id:
+                return error_response("Unauthorized.", 403)
+
+            cur.execute("""
+                SELECT message_id, sender_id
+                FROM messages
+                WHERE message_id = %s AND conversation_id = %s;
+            """, (message_id, conversation_id))
+            msg = cur.fetchone()
+
+            if not msg:
+                return error_response("Message not found.", 404)
+            if msg['sender_id'] != user_id:
+                return error_response("You can only delete your own messages.", 403)
+
+            cur.execute("""
+                DELETE FROM messages
+                WHERE message_id = %s AND conversation_id = %s AND sender_id = %s
+                RETURNING message_id;
+            """, (message_id, conversation_id, user_id))
+
+        return success_response({"message_id": message_id}, "Message deleted successfully.")
+    except Exception as e:
+        return error_response(f"Database error: {str(e)}", 500)
