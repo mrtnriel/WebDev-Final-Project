@@ -90,18 +90,19 @@
 
   function renderBookingsSkeleton(count = 4, label = "Loading studio bookings...") {
     const widths = [
-      { d: 92, t: 56, p: "46%", v: "74%", c: 104, a: 68, s: 96 },
-      { d: 88, t: 52, p: "52%", v: "68%", c: 96, a: 64, s: 76 },
-      { d: 96, t: 54, p: "42%", v: "70%", c: 110, a: 72, s: 80 },
-      { d: 86, t: 50, p: "48%", v: "62%", c: 92, a: 66, s: 74 },
+      { d: 92, t: 56, p: "68%", o: "48%", v: "82%", c: 104, e: 120, a: 68, s: 96 },
+      { d: 88, t: 52, p: "74%", o: "42%", v: "76%", c: 96, e: 112, a: 64, s: 76 },
+      { d: 96, t: 54, p: "62%", o: "52%", v: "86%", c: 110, e: 124, a: 72, s: 80 },
+      { d: 86, t: 50, p: "70%", o: "44%", v: "70%", c: 92, e: 108, a: 66, s: 74 },
     ];
     const rows = Array.from({ length: count }, (_, idx) => {
       const w = widths[idx % widths.length];
       return `
         <div class="vd-bk-row vd-bk-row--skeleton">
           <div class="vd-bk-date"><span class="vd-skel" style="width:${w.d}px;height:13px;"></span><span class="vd-skel vd-skel--sub" style="width:${w.t}px;height:11px;"></span></div>
-          <div class="vd-bk-info"><span class="vd-skel" style="width:${w.p};height:14px;"></span><span class="vd-skel vd-skel--sub" style="width:${w.v};height:11px;"></span></div>
-          <div class="vd-bk-client"><span class="vd-skel" style="width:${w.c}px;height:13px;"></span></div>
+          <div class="vd-bk-info"><span class="vd-skel" style="width:${w.p};height:14px;"></span><span class="vd-skel vd-skel--sub" style="width:${w.o};height:11px;"></span></div>
+          <div class="vd-bk-venue-col"><span class="vd-skel" style="width:${w.v};height:13px;"></span></div>
+          <div class="vd-bk-client"><span class="vd-skel" style="width:${w.c}px;height:13px;"></span><span class="vd-skel vd-skel--sub" style="width:${w.e}px;height:11px;"></span></div>
           <div class="vd-bk-amount"><span class="vd-skel" style="width:${w.a}px;height:14px;"></span><span class="vd-skel vd-skel--sub" style="width:38px;height:11px;"></span></div>
           <div class="vd-bk-status-col"><span class="vd-skel" style="width:${w.s}px;height:13px;"></span></div>
           <div class="vd-bk-chevron-col"></div>
@@ -113,7 +114,8 @@
       <div class="vd-bk-table vd-bk-table--skeleton" aria-hidden="true">
         <div class="vd-bk-header">
           <span>Event Date</span>
-          <span>Booking &amp; Venue</span>
+          <span>Package</span>
+          <span>Venue</span>
           <span>Client</span>
           <span class="vd-bk-col-right">Amount</span>
           <span class="vd-bk-col-right">Status &amp; Action</span>
@@ -180,7 +182,6 @@
   const breadcrumbCurrentEl = document.getElementById("vd-breadcrumb-current");
   const pageTitleEl = document.getElementById("vd-page-title");
   const globalSearchInput = document.getElementById("vd-global-search");
-  const primaryCtaBtn = document.getElementById("vd-primary-cta-btn");
 
   const tabBtns = Array.from(document.querySelectorAll(".vd-side-link[data-tab]"));
   const panels = Array.from(document.querySelectorAll(".vd-surface[data-panel]"));
@@ -218,7 +219,6 @@
     if (kpiStrip) kpiStrip.hidden = tabName !== "bookings";
     const searchWrap = document.getElementById("vd-search-wrap");
     if (searchWrap) searchWrap.hidden = tabName !== "bookings";
-    if (primaryCtaBtn) primaryCtaBtn.hidden = tabName !== "packages";
     if (breadcrumbCurrentEl) breadcrumbCurrentEl.textContent = activeTitle;
     if (pageTitleEl) pageTitleEl.textContent = activeTitle;
     closeMobileSidebar();
@@ -256,7 +256,7 @@
     { key: "pending", label: "Requested" },
     { key: "approved", label: "Approved" },
     { key: "confirmed", label: "Confirmed" },
-    { key: "dispatched", label: "Dispatched" },
+    { key: "dispatched", label: "En Route" },
     { key: "on_site", label: "On-Site" },
     { key: "completed", label: "Completed" },
   ];
@@ -321,11 +321,11 @@
 
   function getStatusMeta(status) {
     const map = {
-      pending: { label: "Pending", hint: "Needs your approval" },
+      pending: { label: "Needs Approval", hint: "New booking request waiting for your approval" },
       approved: { label: "Awaiting Deposit", hint: "Waiting for client's 30% downpayment" },
-      confirmed: { label: "Confirmed", hint: "Ready for event dispatch" },
-      dispatched: { label: "Dispatched", hint: "Crew is on the way" },
-      on_site: { label: "On-Site", hint: "Event currently live" },
+      confirmed: { label: "Confirmed", hint: "Deposit paid — ready for event day" },
+      dispatched: { label: "En Route", hint: "Crew is on the way to the venue" },
+      on_site: { label: "On-Site", hint: "Photobooth is live at the venue" },
       completed: { label: "Completed", hint: "Event fulfilled" },
       cancelled: { label: "Cancelled", hint: "Booking cancelled" },
       rejected: { label: "Declined", hint: "Booking declined" },
@@ -429,20 +429,45 @@
     const isTerminalBad = b.status === "cancelled" || b.status === "rejected";
     const currentStepIdx = TRACKER_STEPS.findIndex((s) => s.key === b.status);
 
+    const STEP_ICONS = {
+      pending: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M14 2v6h6M9 13h6M9 17h4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>`,
+      approved: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="2" y="5" width="20" height="14" rx="2.5" stroke="currentColor" stroke-width="1.9"/><path d="M2 10h20M6 15h4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>`,
+      confirmed: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      dispatched: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M1 3h15v13H1zM16 8h4l3 3v5h-7V8z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="5.5" cy="18.5" r="2.2" stroke="currentColor" stroke-width="1.8"/><circle cx="18.5" cy="18.5" r="2.2" stroke="currentColor" stroke-width="1.8"/></svg>`,
+      on_site: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" stroke="currentColor" stroke-width="1.8"/></svg>`,
+      completed: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="17" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M16 2v4M8 2v4M3 10h18M9 15l2 2 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      done: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    };
+
     const stepperHtml = isTerminalBad
       ? `<div class="vd-drawer-alert">This booking was <strong>${escapeHtml(statusMeta.label.toLowerCase())}</strong>.</div>`
       : `
-        <ol class="vd-stepper" aria-label="Booking fulfillment progress">
-          ${TRACKER_STEPS.map((step, idx) => {
-            const state =
-              idx < currentStepIdx ? "is-done" : idx === currentStepIdx ? "is-current" : "is-upcoming";
-            return `
-              <li class="vd-step ${state}">
-                <span class="vd-step-bar" aria-hidden="true"></span>
-                <span class="vd-step-label">${step.label}</span>
-              </li>`;
-          }).join("")}
-        </ol>`;
+        <div class="vd-stepper-card">
+          <ol class="vd-stepper" aria-label="Booking fulfillment progress">
+            ${TRACKER_STEPS.map((step, idx) => {
+              const isAllDone = b.status === "completed";
+              const state =
+                isAllDone || idx < currentStepIdx
+                  ? "is-done"
+                  : idx === currentStepIdx
+                    ? "is-current"
+                    : "is-upcoming";
+              const subText =
+                state === "is-done" ? "Done" : state === "is-current" ? "Current" : "Upcoming";
+              const iconSvg = state === "is-done" ? STEP_ICONS.done : STEP_ICONS[step.key] || "";
+              const lineDone = isAllDone || idx < currentStepIdx;
+              return `
+                <li class="vd-step ${state}">
+                  <div class="vd-step-node-wrap">
+                    <span class="vd-step-circle" aria-hidden="true">${iconSvg}</span>
+                    ${idx < TRACKER_STEPS.length - 1 ? `<span class="vd-step-line ${lineDone ? "is-done" : ""}" aria-hidden="true"></span>` : ""}
+                  </div>
+                  <span class="vd-step-label">${step.label}</span>
+                  <span class="vd-step-sub">${subText}</span>
+                </li>`;
+            }).join("")}
+          </ol>
+        </div>`;
 
     drawerTitleEl.textContent = b.package_name || "Photobooth Package";
     drawerEyebrowEl.innerHTML = `
@@ -654,7 +679,8 @@
     const headerHtml = `
       <div class="vd-bk-header" aria-hidden="true">
         <span>Event Date</span>
-        <span>Booking &amp; Venue</span>
+        <span>Package</span>
+        <span>Venue</span>
         <span>Client</span>
         <span class="vd-bk-col-right">Amount</span>
         <span class="vd-bk-col-right">Status &amp; Action</span>
@@ -665,13 +691,14 @@
       .map((b) => {
         const dt = formatBookingDateParts(b.event_date, b.event_time);
         const client = parseClientDisplay(b.contact_name || b.client_name);
+        const clientEmail = b.contact_email || b.client_email || "";
         const statusMeta = getStatusMeta(b.status);
         const pay = getPaymentSummary(b.payment_status);
         const tracker = getNextTrackerAction(b.status);
         const isCompletedOrClosed = ["completed", "cancelled", "rejected"].includes(b.status);
 
-        const venueParts = [b.event_type, b.event_location].filter(Boolean);
-        const venueLine = venueParts.join(" · ") || "Venue TBD";
+        const occasionLabel = b.event_type || "General Event";
+        const venueLabel = b.event_location || "Venue TBD";
 
         let inlineActionHtml = "";
         if (b.status === "pending") {
@@ -713,12 +740,16 @@
                 <strong class="vd-bk-pkg">${escapeHtml(b.package_name || "Photobooth Package")}</strong>
                 <span class="vd-bk-id">#${b.booking_id}</span>
               </div>
-              <p class="vd-bk-venue" title="${escapeHtml(venueLine)}">${escapeHtml(venueLine)}</p>
+              <p class="vd-bk-venue">${escapeHtml(occasionLabel)}</p>
+            </div>
+
+            <div class="vd-bk-venue-col">
+              <p class="vd-bk-venue-text" title="${escapeHtml(venueLabel)}">${escapeHtml(venueLabel)}</p>
             </div>
 
             <div class="vd-bk-client">
               <span class="vd-bk-client-name">${escapeHtml(client.name)}${verifiedSvg}</span>
-              ${client.isDemo ? `<span class="vd-bk-client-sub">Demo</span>` : ""}
+              ${clientEmail ? `<span class="vd-bk-client-sub" title="${escapeHtml(clientEmail)}">${escapeHtml(clientEmail)}</span>` : ""}
             </div>
 
             <div class="vd-bk-amount">
@@ -1032,7 +1063,6 @@
   }
 
   if (openAddPkgBtn) openAddPkgBtn.addEventListener("click", openNewPackageModal);
-  if (primaryCtaBtn) primaryCtaBtn.addEventListener("click", openNewPackageModal);
 
   async function loadAddons() {
     setLoading(addonsListEl, "Loading add-ons...");
@@ -1088,25 +1118,45 @@
     }
   }
 
-  const addonForm = document.getElementById("vd-addon-form");
-  if (addonForm) {
-    addonForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const nameEl = document.getElementById("vd-addon-name");
-      const priceEl = document.getElementById("vd-addon-price");
-      try {
-        await api.post("/vendor/addons", {
-          name: nameEl.value.trim(),
-          price: Number(priceEl.value),
-        });
-        addonForm.reset();
-        showToast("Add-on added!");
-        await loadAddons();
-      } catch (err) {
-        showToast(err.message || "Could not add add-on.");
-      }
+  function openNewAddonModal() {
+    openModal({
+      eyebrow: "NEW ADD-ON",
+      title: "Add Studio Add-on",
+      html: `
+        <form id="vd-new-addon-form" style="display:grid;gap:12px;">
+          <input type="text" id="na-name" class="vd-input" placeholder="Add-on name (e.g. Extra Hour)" required />
+          <input type="number" id="na-price" class="vd-input" placeholder="Price (₱)" min="0" step="50" required />
+          <button type="submit" class="modal-action-btn" id="na-submit">Add Add-on</button>
+        </form>
+      `,
     });
+
+    const form = document.getElementById("vd-new-addon-form");
+    if (form) {
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const submitBtn = document.getElementById("na-submit");
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Adding...";
+        try {
+          await api.post("/vendor/addons", {
+            name: document.getElementById("na-name").value.trim(),
+            price: Number(document.getElementById("na-price").value),
+          });
+          closeModal();
+          showToast("Add-on added!");
+          await loadAddons();
+        } catch (err) {
+          showToast(err.message || "Could not add add-on.");
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Add Add-on";
+        }
+      });
+    }
   }
+
+  const openAddAddonBtn = document.getElementById("vd-open-add-addon");
+  if (openAddAddonBtn) openAddAddonBtn.addEventListener("click", openNewAddonModal);
 
   /* ------------------------------------------------------------------------
      3. Interactive Monthly Calendar Availability & Blackouts
@@ -1413,62 +1463,224 @@
       .join("");
   }
 
+  let allReviews = [];
+  let activeReviewFilter = "all";
+  let editingReviewId = null;
+
+  const reviewFilterBtns = Array.from(document.querySelectorAll("#vd-review-filters .vd-subtab"));
+  const reviewKpiFilterBtns = Array.from(document.querySelectorAll("[data-rev-filter]"));
+
+  function setReviewFilter(status) {
+    activeReviewFilter = status || "all";
+    reviewFilterBtns.forEach((b) => {
+      b.classList.toggle("is-active", b.dataset.revStatus === activeReviewFilter);
+    });
+    reviewKpiFilterBtns.forEach((c) => {
+      c.classList.toggle("is-active", c.dataset.revFilter === activeReviewFilter);
+    });
+    renderStudioReviews();
+  }
+
+  reviewFilterBtns.forEach((btn) => {
+    btn.addEventListener("click", () => setReviewFilter(btn.dataset.revStatus || "all"));
+  });
+
+  reviewKpiFilterBtns.forEach((card) => {
+    card.addEventListener("click", () => {
+      const target = card.dataset.revFilter;
+      setReviewFilter(activeReviewFilter === target ? "all" : target);
+    });
+  });
+
+  function formatReviewDate(isoStr) {
+    if (!isoStr) return "";
+    const d = new Date(isoStr);
+    if (Number.isNaN(d.getTime())) return String(isoStr).slice(0, 10);
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  }
+
+  function renderStudioReviews() {
+    const listEl = document.getElementById("vd-reviews-list");
+    if (!listEl) return;
+    listEl.setAttribute("aria-busy", "false");
+
+    const filtered = allReviews.filter((r) => {
+      const hasReply = Boolean(r.vendor_reply && String(r.vendor_reply).trim());
+      if (activeReviewFilter === "unanswered") return !hasReply;
+      if (activeReviewFilter === "replied") return hasReply;
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = `
+        <div class="vd-empty-state">
+          <p class="vd-empty-title">${
+            allReviews.length === 0 ? "No verified client reviews yet" : "No reviews in this view"
+          }</p>
+          <p class="vd-empty-sub">${
+            allReviews.length === 0
+              ? "Client reviews will appear here after completed bookings."
+              : "Switch tabs to see your other reviews."
+          }</p>
+        </div>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered
+      .map((r) => {
+        const rid = Number(r.review_id);
+        const rating = Number(r.rating || 5);
+        const client = parseClientDisplay(r.client_name || "Verified Client");
+        const dateLabel = formatReviewDate(r.created_at);
+        const hasReply = Boolean(r.vendor_reply && String(r.vendor_reply).trim());
+        const isEditing = editingReviewId === rid;
+
+        const verifiedSvg = client.isVerified
+          ? `<svg class="vd-verified-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-label="Verified client" title="Verified client">
+              <circle cx="12" cy="12" r="10" fill="#137333" fill-opacity="0.14"/>
+              <path d="M8.5 12.5l2.2 2.2 4.8-5.2" stroke="#137333" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>`
+          : "";
+
+        let replySectionHtml = "";
+        if (hasReply && !isEditing) {
+          replySectionHtml = `
+            <div class="vd-review-reply">
+              <div class="vd-review-reply-head">
+                <span class="vd-review-reply-label">Your Public Reply</span>
+                <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm" data-edit-reply="${rid}">Edit Reply</button>
+              </div>
+              <p class="vd-review-reply-text">${escapeHtml(r.vendor_reply)}</p>
+            </div>`;
+        } else if (hasReply && isEditing) {
+          replySectionHtml = `
+            <form class="vd-review-form" data-reply-form="${rid}" data-is-edit="true">
+              <label class="vd-review-form-label" for="vd-reply-input-${rid}">Edit your public reply</label>
+              <textarea id="vd-reply-input-${rid}" class="vd-input vd-review-textarea" rows="3" required>${escapeHtml(r.vendor_reply)}</textarea>
+              <div class="vd-review-form-actions">
+                <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm" data-cancel-edit="${rid}">Cancel</button>
+                <button type="submit" class="vd-btn vd-btn--primary vd-btn--sm">Save Changes</button>
+              </div>
+            </form>`;
+        } else {
+          replySectionHtml = `
+            <form class="vd-review-form" data-reply-form="${rid}" data-is-edit="false">
+              <textarea class="vd-input vd-review-textarea" rows="2" placeholder="Write a public reply to this review..." required></textarea>
+              <div class="vd-review-form-actions">
+                <button type="submit" class="vd-btn vd-btn--primary vd-btn--sm">Post Reply</button>
+              </div>
+            </form>`;
+        }
+
+        return `
+          <article class="vd-review-card">
+            <div class="vd-review-head">
+              <div class="vd-review-author">
+                <strong class="vd-review-name">${escapeHtml(client.name)}${verifiedSvg}</strong>
+                <span class="vd-review-stars" aria-label="${rating} out of 5 stars">${"★".repeat(rating)}${"☆".repeat(Math.max(0, 5 - rating))}</span>
+                <span class="vd-review-score">${rating.toFixed(1)}</span>
+              </div>
+              <div class="vd-review-meta">
+                ${r.booking_id ? `<span>Booking #${r.booking_id}</span>` : ""}
+                ${dateLabel ? `<span>${escapeHtml(dateLabel)}</span>` : ""}
+              </div>
+            </div>
+            <p class="vd-review-comment">${escapeHtml(r.comment || "No written comment provided.")}</p>
+            ${replySectionHtml}
+          </article>`;
+      })
+      .join("");
+
+    listEl.querySelectorAll("[data-edit-reply]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        editingReviewId = Number(btn.dataset.editReply);
+        renderStudioReviews();
+        const textarea = document.getElementById(`vd-reply-input-${editingReviewId}`);
+        if (textarea) {
+          textarea.focus();
+          textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+        }
+      });
+    });
+
+    listEl.querySelectorAll("[data-cancel-edit]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        editingReviewId = null;
+        renderStudioReviews();
+      });
+    });
+
+    listEl.querySelectorAll("[data-reply-form]").forEach((form) => {
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const rid = Number(form.dataset.replyForm);
+        const isEdit = form.dataset.isEdit === "true";
+        const textarea = form.querySelector("textarea");
+        const submitBtn = form.querySelector('button[type="submit"]');
+        const reply = (textarea?.value || "").trim();
+        if (!reply) return;
+
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = isEdit ? "Saving..." : "Posting...";
+        }
+
+        try {
+          await api.post(`/reviews/${rid}/reply`, { reply });
+          editingReviewId = null;
+          showToast(isEdit ? "Public reply updated!" : "Public reply posted!");
+          await loadStudioReviews();
+        } catch (err) {
+          showToast(err.message || "Failed to save reply.");
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = isEdit ? "Save Changes" : "Post Reply";
+          }
+        }
+      });
+    });
+  }
+
   async function loadStudioReviews() {
     const listEl = document.getElementById("vd-reviews-list");
     if (!listEl || !currentStudioId) return;
     try {
       const res = await api.get(`/reviews/studio/${currentStudioId}`);
-      const reviews = Array.isArray(res.data) ? res.data : [];
+      allReviews = Array.isArray(res.data) ? res.data : [];
 
-      if (reviews.length === 0) {
-        listEl.innerHTML = `<p class="vd-muted">No verified client reviews yet.</p>`;
-        return;
+      const total = allReviews.length;
+      const repliedCount = allReviews.filter((r) => r.vendor_reply && String(r.vendor_reply).trim()).length;
+      const unansweredCount = total - repliedCount;
+      const avgRating =
+        total > 0
+          ? (allReviews.reduce((sum, r) => sum + Number(r.rating || 0), 0) / total).toFixed(1)
+          : "—";
+
+      const avgEl = document.getElementById("vd-rev-avg");
+      const totalEl = document.getElementById("vd-rev-total");
+      const unansweredEl = document.getElementById("vd-rev-unanswered");
+      const repliedEl = document.getElementById("vd-rev-replied");
+      if (avgEl) avgEl.textContent = total > 0 ? `${avgRating} ★` : "—";
+      if (totalEl) totalEl.textContent = String(total);
+      if (unansweredEl) unansweredEl.textContent = String(unansweredCount);
+      if (repliedEl) repliedEl.textContent = String(repliedCount);
+
+      const navBadge = document.getElementById("vd-nav-reviews-badge");
+      if (navBadge) {
+        navBadge.textContent = String(unansweredCount);
+        navBadge.hidden = unansweredCount === 0;
       }
 
-      listEl.innerHTML = reviews
-        .map(
-          (r) => `
-          <article class="vd-item-card" style="flex-direction:column;align-items:stretch;">
-            <div class="vd-item-main">
-              <h3 class="vd-item-title">
-                ${escapeHtml(r.client_name || "Verified Client")} · ${"★".repeat(Number(r.rating || 5))} (${Number(r.rating || 5).toFixed(1)})
-              </h3>
-              <p class="vd-item-meta">${escapeHtml(r.comment || "")}</p>
-              ${
-                r.vendor_reply
-                  ? `<p class="vd-item-meta" style="margin-top:8px;padding-left:10px;border-left:3px solid var(--maroon-deep);"><strong>Your Reply:</strong> ${escapeHtml(r.vendor_reply)}</p>`
-                  : `<form class="vd-inline-form" style="margin-top:10px;" data-reply-form="${r.review_id}">
-                      <input type="text" class="vd-input" placeholder="Write a public reply to this review..." required />
-                      <button type="submit" class="vd-btn vd-btn--primary vd-btn--sm">Post Reply</button>
-                    </form>`
-              }
-            </div>
-          </article>`
-        )
-        .join("");
-
-      listEl.querySelectorAll("[data-reply-form]").forEach((form) => {
-        form.addEventListener("submit", async (e) => {
-          e.preventDefault();
-          const rid = Number(form.dataset.replyForm);
-          const input = form.querySelector("input");
-          const btn = form.querySelector("button");
-          const reply = (input?.value || "").trim();
-          if (!reply) return;
-          btn.disabled = true;
-          btn.textContent = "Posting...";
-          try {
-            await api.post(`/reviews/${rid}/reply`, { reply });
-            showToast("Public reply posted!");
-            await loadStudioReviews();
-          } catch (err) {
-            showToast(err.message || "Failed to post reply.");
-            btn.disabled = false;
-            btn.textContent = "Post Reply";
-          }
-        });
+      const revCounts = { all: total, unanswered: unansweredCount, replied: repliedCount };
+      document.querySelectorAll("[data-rev-count]").forEach((el) => {
+        const val = revCounts[el.dataset.revCount] ?? 0;
+        el.textContent = String(val);
+        el.classList.toggle("is-zero", val === 0);
       });
+
+      renderStudioReviews();
     } catch (err) {
+      listEl.setAttribute("aria-busy", "false");
       listEl.innerHTML = `<p class="vd-muted">${escapeHtml(err.message || "Could not load reviews.")}</p>`;
     }
   }

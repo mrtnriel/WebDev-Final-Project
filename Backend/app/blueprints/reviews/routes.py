@@ -155,9 +155,9 @@ def edit_review(review_id):
         return error_response(f"Database error: {str(e)}", 500)
 
 # ------------------------------------------------------------
-# 4. Vendor Reply to Review
+# 4. Vendor Reply to Review (Create or Edit)
 # ------------------------------------------------------------
-@reviews_bp.route('/<int:review_id>/reply', methods=['POST'])
+@reviews_bp.route('/<int:review_id>/reply', methods=['POST', 'PATCH', 'PUT'])
 @require_role('vendor')
 def reply_to_review(review_id):
     vendor_id = request.current_user['user_id']
@@ -170,7 +170,7 @@ def reply_to_review(review_id):
     try:
         with get_db_cursor(commit=True) as cur:
             cur.execute("""
-                SELECT r.review_id, r.client_id, s.vendor_id 
+                SELECT r.review_id, r.client_id, r.vendor_reply, s.vendor_id 
                 FROM reviews r
                 JOIN studios s ON r.studio_id = s.studio_id
                 WHERE r.review_id = %s;
@@ -182,6 +182,8 @@ def reply_to_review(review_id):
             if rev['vendor_id'] != vendor_id:
                 return error_response("Unauthorized: You do not own the reviewed studio.", 403)
 
+            is_edit = bool(rev.get('vendor_reply'))
+
             cur.execute("""
                 UPDATE reviews 
                 SET vendor_reply = %s, updated_at = NOW() 
@@ -190,12 +192,14 @@ def reply_to_review(review_id):
             """, (reply, review_id))
             updated = _format_row(cur.fetchone())
 
-            # Notify client that vendor replied
-            cur.execute("""
-                INSERT INTO notifications (user_id, type, message, reference_id, action_url)
-                VALUES (%s, 'booking', 'The studio operator replied to your review!', %s, '/client/reviews');
-            """, (rev['client_id'], review_id))
+            # Notify client only on initial reply (not on subsequent edits)
+            if not is_edit:
+                cur.execute("""
+                    INSERT INTO notifications (user_id, type, message, reference_id, action_url)
+                    VALUES (%s, 'booking', 'The studio operator replied to your review!', %s, '/client/reviews');
+                """, (rev['client_id'], review_id))
 
-        return success_response(updated, "Vendor reply posted successfully.")
+        msg = "Vendor reply updated successfully." if is_edit else "Vendor reply posted successfully."
+        return success_response(updated, msg)
     except Exception as e:
         return error_response(f"Database error: {str(e)}", 500)

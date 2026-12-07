@@ -14,12 +14,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Gothic+A1:wght@400;500;600;700;800&family=Libre+Franklin:wght@400;600;700;800;900&family=Special+Gothic+Condensed+One&family=Special+Gothic+Expanded+One&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
 
   <link rel="stylesheet" href="../../css/styles.css?v=2" />
-  <link rel="stylesheet" href="../../css/vendor/vendor.css" />
+  <link rel="stylesheet" href="../../css/vendor/vendor.css?v=3" />
 </head>
 <body class="vendor-app-body">
   <!-- Full-Viewport App Shell (No Public Navbar / No Public Footer) -->
@@ -29,31 +29,26 @@
 
     <!-- LEFT SIDEBAR -->
     <aside class="vd-sidebar" id="vd-sidebar" aria-label="Vendor navigation">
-      <!-- Brand + Studio Workspace Switcher -->
+      <!-- Brand Logo -->
       <div class="vd-sidebar-brand">
         <a href="../../index.html" class="vd-brand-logo" aria-label="Flicksy Marketplace">
           <img src="../../assets/8c15c.svg" alt="Flicksy" width="136" height="39" />
         </a>
-        <div class="vd-workspace-switcher">
-          <div class="vd-workspace-info">
-            <strong class="vd-workspace-name" id="vd-sidebar-studio-name"><span class="flicksy-skeleton flicksy-skeleton--text" style="width:120px;" aria-hidden="true"></span></strong>
-            <span class="vd-workspace-role">Vendor Portal</span>
-          </div>
-        </div>
+        <span id="vd-sidebar-studio-name" hidden></span>
       </div>
 
       <!-- Primary Sidebar Navigation -->
       <div class="vd-sidebar-scroll">
-        <p class="vd-nav-section-label">MAIN</p>
+        <p class="vd-nav-section-label">OPERATIONS</p>
         <nav class="vd-side-nav" role="tablist" aria-orientation="vertical" aria-label="Dashboard sections">
-          <button type="button" class="vd-side-link is-active" role="tab" aria-selected="true" data-tab="bookings" data-title="Bookings &amp; Tracker">
+          <button type="button" class="vd-side-link is-active" role="tab" aria-selected="true" data-tab="bookings" data-title="Bookings">
             <svg class="vd-side-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8" />
               <rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8" />
               <rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8" />
               <rect x="14" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8" />
             </svg>
-            <span>Bookings &amp; Tracker</span>
+            <span>Bookings</span>
             <span class="vd-side-badge" id="vd-nav-pending-badge" hidden>0</span>
           </button>
 
@@ -64,6 +59,9 @@
             </svg>
             <span>Calendar</span>
           </button>
+
+          <hr class="vd-nav-divider" aria-hidden="true" />
+          <p class="vd-nav-section-label">CATALOG</p>
 
           <button type="button" class="vd-side-link" role="tab" aria-selected="false" data-tab="packages" data-title="Packages &amp; Add-ons">
             <svg class="vd-side-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -81,12 +79,8 @@
             <span>Templates</span>
           </button>
 
-          <button type="button" class="vd-side-link" role="tab" aria-selected="false" data-tab="earnings" data-title="Earnings &amp; Reviews">
-            <svg class="vd-side-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-            <span>Earnings &amp; Reviews</span>
-          </button>
+          <hr class="vd-nav-divider" aria-hidden="true" />
+          <p class="vd-nav-section-label">CLIENTS</p>
 
           <button type="button" class="vd-side-link" role="tab" aria-selected="false" data-tab="messages" data-title="Client Inbox">
             <svg class="vd-side-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -94,8 +88,27 @@
             </svg>
             <span>Messages</span>
           </button>
+
+          <button type="button" class="vd-side-link" role="tab" aria-selected="false" data-tab="reviews" data-title="Client Reviews">
+            <svg class="vd-side-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5L2.6 9.8l6.5-.9L12 3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+            </svg>
+            <span>Reviews</span>
+            <span class="vd-side-badge" id="vd-nav-reviews-badge" hidden>0</span>
+          </button>
+
+          <hr class="vd-nav-divider" aria-hidden="true" />
+          <p class="vd-nav-section-label">FINANCE</p>
+
+          <button type="button" class="vd-side-link" role="tab" aria-selected="false" data-tab="earnings" data-title="Earnings">
+            <svg class="vd-side-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Earnings</span>
+          </button>
         </nav>
 
+        <hr class="vd-nav-divider" aria-hidden="true" />
         <p class="vd-nav-section-label">STUDIO</p>
         <div class="vd-side-nav">
           <button type="button" class="vd-side-link" role="tab" aria-selected="false" data-tab="studio" data-title="Studio Profile &amp; KYC">
@@ -145,8 +158,8 @@
             </button>
             <div>
               <span id="vd-studio-heading" hidden></span>
-              <span id="vd-breadcrumb-current" hidden>Bookings &amp; Tracker</span>
-              <h1 class="vd-page-title" id="vd-page-title">Bookings &amp; Tracker</h1>
+              <span id="vd-breadcrumb-current" hidden>Bookings</span>
+              <h1 class="vd-page-title" id="vd-page-title">Bookings</h1>
               <p class="vd-page-sub" id="vd-studio-meta"><span class="flicksy-skeleton flicksy-skeleton--text" style="width:160px;" aria-hidden="true"></span></p>
             </div>
           </div>
@@ -159,7 +172,6 @@
               </svg>
               <input type="search" id="vd-global-search" class="vd-search-input" placeholder="Search bookings" autocomplete="off" />
             </div>
-            <button type="button" class="vd-btn vd-btn--primary" id="vd-primary-cta-btn" hidden>+ Add Package</button>
           </div>
         </div>
       </header>
@@ -168,16 +180,16 @@
       <div class="vd-content">
         <!-- Unified Minimal Metric Strip (Shown ONLY on Bookings & Tracker tab) -->
         <section class="vd-kpi-grid" id="vd-kpi-strip" aria-label="Studio performance summary">
-          <button type="button" class="vd-kpi-card vd-kpi-card--interactive" data-kpi-filter="pending">
-            <span class="vd-kpi-label">Pending</span>
-            <strong class="vd-kpi-value" id="vd-kpi-pending"><span class="vd-skel vd-skel--kpi" style="width:32px;" aria-hidden="true"></span></strong>
-          </button>
           <button type="button" class="vd-kpi-card vd-kpi-card--interactive" data-kpi-filter="active">
-            <span class="vd-kpi-label">Active</span>
+            <span class="vd-kpi-label">Upcoming Events</span>
             <strong class="vd-kpi-value" id="vd-kpi-active"><span class="vd-skel vd-skel--kpi" style="width:32px;" aria-hidden="true"></span></strong>
           </button>
+          <button type="button" class="vd-kpi-card vd-kpi-card--interactive" data-kpi-filter="pending">
+            <span class="vd-kpi-label">New Requests</span>
+            <strong class="vd-kpi-value" id="vd-kpi-pending"><span class="vd-skel vd-skel--kpi" style="width:32px;" aria-hidden="true"></span></strong>
+          </button>
           <button type="button" class="vd-kpi-card vd-kpi-card--interactive" data-kpi-filter="completed">
-            <span class="vd-kpi-label">Completed</span>
+            <span class="vd-kpi-label">Completed Events</span>
             <strong class="vd-kpi-value" id="vd-kpi-completed"><span class="vd-skel vd-skel--kpi" style="width:36px;" aria-hidden="true"></span></strong>
           </button>
           <div class="vd-kpi-card vd-kpi-card--accent">
@@ -187,15 +199,15 @@
         </section>
 
         <!-- TAB 1: Bookings & 5-Step Fulfillment -->
-        <section class="vd-surface vd-surface--seamless" id="panel-bookings" data-panel="bookings">
+        <section class="vd-surface" id="panel-bookings" data-panel="bookings">
           <div class="vd-subtabs" id="vd-booking-filters" role="tablist" aria-label="Filter bookings by status">
-            <button type="button" class="vd-subtab is-active" data-status="all">All <span class="vd-subtab-count" data-count-for="all">0</span></button>
-            <button type="button" class="vd-subtab" data-status="active">Active <span class="vd-subtab-count" data-count-for="active">0</span></button>
-            <button type="button" class="vd-subtab" data-status="pending">Pending <span class="vd-subtab-count" data-count-for="pending">0</span></button>
+            <button type="button" class="vd-subtab" data-status="active">Upcoming <span class="vd-subtab-count" data-count-for="active">0</span></button>
+            <button type="button" class="vd-subtab" data-status="pending">New Requests <span class="vd-subtab-count" data-count-for="pending">0</span></button>
             <button type="button" class="vd-subtab" data-status="approved">Awaiting Deposit <span class="vd-subtab-count" data-count-for="approved">0</span></button>
             <button type="button" class="vd-subtab" data-status="confirmed">Confirmed <span class="vd-subtab-count" data-count-for="confirmed">0</span></button>
-            <button type="button" class="vd-subtab" data-status="in_progress">On-Site <span class="vd-subtab-count" data-count-for="in_progress">0</span></button>
+            <button type="button" class="vd-subtab" data-status="in_progress">Event Day <span class="vd-subtab-count" data-count-for="in_progress">0</span></button>
             <button type="button" class="vd-subtab" data-status="completed">Completed <span class="vd-subtab-count" data-count-for="completed">0</span></button>
+            <button type="button" class="vd-subtab vd-subtab--end is-active" data-status="all">All Bookings <span class="vd-subtab-count" data-count-for="all">0</span></button>
           </div>
 
           <div class="vd-surface-body vd-surface-body--table">
@@ -204,7 +216,8 @@
               <div class="vd-bk-table vd-bk-table--skeleton" aria-hidden="true">
                 <div class="vd-bk-header">
                   <span>Event Date</span>
-                  <span>Booking &amp; Venue</span>
+                  <span>Package</span>
+                  <span>Venue</span>
                   <span>Client</span>
                   <span class="vd-bk-col-right">Amount</span>
                   <span class="vd-bk-col-right">Status &amp; Action</span>
@@ -212,32 +225,36 @@
                 </div>
                 <div class="vd-bk-row vd-bk-row--skeleton">
                   <div class="vd-bk-date"><span class="vd-skel" style="width:92px;height:13px;"></span><span class="vd-skel vd-skel--sub" style="width:56px;height:11px;"></span></div>
-                  <div class="vd-bk-info"><span class="vd-skel" style="width:46%;height:14px;"></span><span class="vd-skel vd-skel--sub" style="width:74%;height:11px;"></span></div>
-                  <div class="vd-bk-client"><span class="vd-skel" style="width:104px;height:13px;"></span></div>
+                  <div class="vd-bk-info"><span class="vd-skel" style="width:68%;height:14px;"></span><span class="vd-skel vd-skel--sub" style="width:48%;height:11px;"></span></div>
+                  <div class="vd-bk-venue-col"><span class="vd-skel" style="width:82%;height:13px;"></span></div>
+                  <div class="vd-bk-client"><span class="vd-skel" style="width:104px;height:13px;"></span><span class="vd-skel vd-skel--sub" style="width:120px;height:11px;"></span></div>
                   <div class="vd-bk-amount"><span class="vd-skel" style="width:68px;height:14px;"></span><span class="vd-skel vd-skel--sub" style="width:42px;height:11px;"></span></div>
                   <div class="vd-bk-status-col"><span class="vd-skel" style="width:96px;height:13px;"></span></div>
                   <div class="vd-bk-chevron-col"></div>
                 </div>
                 <div class="vd-bk-row vd-bk-row--skeleton">
                   <div class="vd-bk-date"><span class="vd-skel" style="width:88px;height:13px;"></span><span class="vd-skel vd-skel--sub" style="width:52px;height:11px;"></span></div>
-                  <div class="vd-bk-info"><span class="vd-skel" style="width:52%;height:14px;"></span><span class="vd-skel vd-skel--sub" style="width:68%;height:11px;"></span></div>
-                  <div class="vd-bk-client"><span class="vd-skel" style="width:96px;height:13px;"></span></div>
+                  <div class="vd-bk-info"><span class="vd-skel" style="width:74%;height:14px;"></span><span class="vd-skel vd-skel--sub" style="width:42%;height:11px;"></span></div>
+                  <div class="vd-bk-venue-col"><span class="vd-skel" style="width:76%;height:13px;"></span></div>
+                  <div class="vd-bk-client"><span class="vd-skel" style="width:96px;height:13px;"></span><span class="vd-skel vd-skel--sub" style="width:112px;height:11px;"></span></div>
                   <div class="vd-bk-amount"><span class="vd-skel" style="width:64px;height:14px;"></span><span class="vd-skel vd-skel--sub" style="width:36px;height:11px;"></span></div>
                   <div class="vd-bk-status-col"><span class="vd-skel" style="width:76px;height:13px;"></span></div>
                   <div class="vd-bk-chevron-col"></div>
                 </div>
                 <div class="vd-bk-row vd-bk-row--skeleton">
                   <div class="vd-bk-date"><span class="vd-skel" style="width:96px;height:13px;"></span><span class="vd-skel vd-skel--sub" style="width:54px;height:11px;"></span></div>
-                  <div class="vd-bk-info"><span class="vd-skel" style="width:42%;height:14px;"></span><span class="vd-skel vd-skel--sub" style="width:70%;height:11px;"></span></div>
-                  <div class="vd-bk-client"><span class="vd-skel" style="width:110px;height:13px;"></span></div>
+                  <div class="vd-bk-info"><span class="vd-skel" style="width:62%;height:14px;"></span><span class="vd-skel vd-skel--sub" style="width:52%;height:11px;"></span></div>
+                  <div class="vd-bk-venue-col"><span class="vd-skel" style="width:86%;height:13px;"></span></div>
+                  <div class="vd-bk-client"><span class="vd-skel" style="width:110px;height:13px;"></span><span class="vd-skel vd-skel--sub" style="width:124px;height:11px;"></span></div>
                   <div class="vd-bk-amount"><span class="vd-skel" style="width:72px;height:14px;"></span><span class="vd-skel vd-skel--sub" style="width:38px;height:11px;"></span></div>
                   <div class="vd-bk-status-col"><span class="vd-skel" style="width:80px;height:13px;"></span></div>
                   <div class="vd-bk-chevron-col"></div>
                 </div>
                 <div class="vd-bk-row vd-bk-row--skeleton">
                   <div class="vd-bk-date"><span class="vd-skel" style="width:86px;height:13px;"></span><span class="vd-skel vd-skel--sub" style="width:50px;height:11px;"></span></div>
-                  <div class="vd-bk-info"><span class="vd-skel" style="width:48%;height:14px;"></span><span class="vd-skel vd-skel--sub" style="width:62%;height:11px;"></span></div>
-                  <div class="vd-bk-client"><span class="vd-skel" style="width:92px;height:13px;"></span></div>
+                  <div class="vd-bk-info"><span class="vd-skel" style="width:70%;height:14px;"></span><span class="vd-skel vd-skel--sub" style="width:44%;height:11px;"></span></div>
+                  <div class="vd-bk-venue-col"><span class="vd-skel" style="width:70%;height:13px;"></span></div>
+                  <div class="vd-bk-client"><span class="vd-skel" style="width:92px;height:13px;"></span><span class="vd-skel vd-skel--sub" style="width:108px;height:11px;"></span></div>
                   <div class="vd-bk-amount"><span class="vd-skel" style="width:66px;height:14px;"></span><span class="vd-skel vd-skel--sub" style="width:36px;height:11px;"></span></div>
                   <div class="vd-bk-status-col"><span class="vd-skel" style="width:74px;height:13px;"></span></div>
                   <div class="vd-bk-chevron-col"></div>
@@ -326,14 +343,8 @@
               <aside class="vd-addons-col">
                 <div class="vd-panel-head">
                   <h2 class="vd-panel-title">Add-ons</h2>
+                  <button type="button" class="vd-btn vd-btn--primary vd-btn--sm" id="vd-open-add-addon">+ Add</button>
                 </div>
-                <form class="vd-addon-compact-form" id="vd-addon-form">
-                  <input type="text" id="vd-addon-name" class="vd-input" placeholder="Add-on name (e.g. Extra Hour)" required />
-                  <div class="vd-addon-compact-row">
-                    <input type="number" id="vd-addon-price" class="vd-input" placeholder="Price (₱)" min="0" step="100" required />
-                    <button type="submit" class="vd-btn vd-btn--primary vd-btn--sm">Add</button>
-                  </div>
-                </form>
                 <div class="vd-list vd-list--compact" id="vd-addons-list" aria-busy="true">
                   <span class="flicksy-skeleton-sr" role="status">Loading add-ons...</span>
                   <div class="flicksy-skeleton--stack">
@@ -418,7 +429,7 @@
               </article>
             </div>
 
-            <div class="vd-table-wrap" style="margin-bottom:32px;">
+            <div class="vd-table-wrap">
               <table class="vd-table">
                 <thead>
                   <tr>
@@ -453,27 +464,49 @@
                 </tbody>
               </table>
             </div>
+          </div>
+        </section>
 
-            <div class="vd-panel-head">
-              <div>
-                <h2 class="vd-panel-title">Verified Client Reviews</h2>
-                <p class="vd-panel-sub">Respond publicly to client reviews displayed on your studio storefront.</p>
-              </div>
+        <!-- TAB 3d: Verified Client Reviews -->
+        <section class="vd-surface vd-surface--seamless" id="panel-reviews" data-panel="reviews" hidden>
+          <div class="vd-kpi-grid vd-kpi-grid--reviews" aria-label="Reviews summary">
+            <div class="vd-kpi-card vd-kpi-card--accent">
+              <span class="vd-kpi-label">Average Rating</span>
+              <strong class="vd-kpi-value" id="vd-rev-avg"><span class="vd-skel vd-skel--kpi" style="width:52px;" aria-hidden="true"></span></strong>
             </div>
-            <div class="vd-list" id="vd-reviews-list" aria-busy="true">
-              <span class="flicksy-skeleton-sr" role="status">Loading studio reviews...</span>
-              <div class="flicksy-skeleton--stack">
-                <div class="flicksy-skeleton--row-card" aria-hidden="true">
-                  <div class="flicksy-skeleton--row-body">
-                    <div class="flicksy-skeleton flicksy-skeleton--text" style="width:32%;"></div>
-                    <div class="flicksy-skeleton flicksy-skeleton--text" style="width:85%;"></div>
-                  </div>
+            <button type="button" class="vd-kpi-card vd-kpi-card--interactive" data-rev-filter="all">
+              <span class="vd-kpi-label">Total Reviews</span>
+              <strong class="vd-kpi-value" id="vd-rev-total"><span class="vd-skel vd-skel--kpi" style="width:32px;" aria-hidden="true"></span></strong>
+            </button>
+            <button type="button" class="vd-kpi-card vd-kpi-card--interactive" data-rev-filter="unanswered">
+              <span class="vd-kpi-label">Needs Reply</span>
+              <strong class="vd-kpi-value" id="vd-rev-unanswered"><span class="vd-skel vd-skel--kpi" style="width:32px;" aria-hidden="true"></span></strong>
+            </button>
+            <button type="button" class="vd-kpi-card vd-kpi-card--interactive" data-rev-filter="replied">
+              <span class="vd-kpi-label">Replied</span>
+              <strong class="vd-kpi-value" id="vd-rev-replied"><span class="vd-skel vd-skel--kpi" style="width:32px;" aria-hidden="true"></span></strong>
+            </button>
+          </div>
+
+          <div class="vd-surface" style="margin-top:24px;">
+            <div class="vd-subtabs" id="vd-review-filters" role="tablist" aria-label="Filter client reviews">
+              <button type="button" class="vd-subtab is-active" data-rev-status="all">All <span class="vd-subtab-count" data-rev-count="all">0</span></button>
+              <button type="button" class="vd-subtab" data-rev-status="unanswered">Needs Reply <span class="vd-subtab-count" data-rev-count="unanswered">0</span></button>
+              <button type="button" class="vd-subtab" data-rev-status="replied">Replied <span class="vd-subtab-count" data-rev-count="replied">0</span></button>
+            </div>
+
+            <div class="vd-surface-body vd-surface-body--table">
+              <div class="vd-reviews-stack" id="vd-reviews-list" aria-busy="true">
+                <span class="flicksy-skeleton-sr" role="status">Loading studio reviews...</span>
+                <div class="vd-review-card vd-review-card--skeleton" aria-hidden="true">
+                  <span class="vd-skel" style="width:180px;height:14px;"></span>
+                  <span class="vd-skel vd-skel--sub" style="width:76%;height:13px;margin-top:10px;"></span>
+                  <span class="vd-skel vd-skel--sub" style="width:48%;height:12px;margin-top:12px;"></span>
                 </div>
-                <div class="flicksy-skeleton--row-card" aria-hidden="true">
-                  <div class="flicksy-skeleton--row-body">
-                    <div class="flicksy-skeleton flicksy-skeleton--text" style="width:28%;"></div>
-                    <div class="flicksy-skeleton flicksy-skeleton--text" style="width:76%;"></div>
-                  </div>
+                <div class="vd-review-card vd-review-card--skeleton" aria-hidden="true">
+                  <span class="vd-skel" style="width:160px;height:14px;"></span>
+                  <span class="vd-skel vd-skel--sub" style="width:68%;height:13px;margin-top:10px;"></span>
+                  <span class="vd-skel vd-skel--sub" style="width:52%;height:12px;margin-top:12px;"></span>
                 </div>
               </div>
             </div>
