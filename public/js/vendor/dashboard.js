@@ -229,6 +229,7 @@
     if (mainCanvas) mainCanvas.classList.toggle("is-messages-view", tabName === "messages");
     if (tabName === "messages") {
       scrollChatToBottom(chatMessagesEl);
+      pollVendorChatSilently();
     }
     if (breadcrumbCurrentEl) breadcrumbCurrentEl.textContent = activeTitle;
     if (pageTitleEl) pageTitleEl.textContent = activeTitle;
@@ -2345,6 +2346,146 @@
   let chatSearchQuery = "";
   let pendingChatAttachmentUrl = null;
   let activeChatClientName = "";
+  let lastChatThreadsSig = "";
+  let lastChatMessagesSig = "";
+  let isChatPollInFlight = false;
+  let chatPollTimer = null;
+
+  function getThreadsSignature(list) {
+    return (list || [])
+      .map((t) => `${t.conversation_id}:${t.last_message || ""}:${t.unread_count || 0}`)
+      .join("|");
+  }
+
+  function getMessagesSignature(list) {
+    return (list || [])
+      .map((m) => `${m.message_id}:${m.body || ""}:${m.attachment_url || ""}`)
+      .join("|");
+  }
+
+  function isNearBottom(el, threshold = 80) {
+    if (!el) return true;
+    return el.scrollHeight - el.scrollTop - el.clientHeight < threshold;
+  }
+
+  function renderChatMessagesDom(convId, msgs, { autoScroll = true } = {}) {
+    if (!chatMessagesEl) return;
+    chatMessagesEl.setAttribute("aria-busy", "false");
+
+    if (msgs.length === 0) {
+      chatMessagesEl.innerHTML = `<p class="vd-chat-empty-hint">No messages yet. Say hello to ${escapeHtml(activeChatClientName)}!</p>`;
+      return;
+    }
+
+    let lastDayKey = "";
+    chatMessagesEl.innerHTML = msgs
+      .map((m) => {
+        const isMine = Number(m.sender_id) === Number(currentUser?.user_id);
+        const d = m.sent_at ? new Date(m.sent_at) : null;
+        const dayKey = d && !Number.isNaN(d.getTime())
+          ? `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+          : "";
+        let dayDividerHtml = "";
+        if (dayKey && dayKey !== lastDayKey) {
+          lastDayKey = dayKey;
+          dayDividerHtml = `<p class="vd-chat-timestamp">${escapeHtml(formatChatDayLabel(m.sent_at))}</p>`;
+        }
+        const timeStr = formatChatTimeOnly(m.sent_at);
+        const fullTimeStr = formatChatTimestamp(m.sent_at);
+        const imgUrl = m.attachment_url ? api.resolveAssetUrl(m.attachment_url, "../../") : "";
+        const imgHtml = imgUrl
+          ? `<button type="button" class="vd-msg-attachment-btn" data-lightbox-src="${escapeHtml(imgUrl)}" data-lightbox-alt="Shared photo" aria-label="View shared photo"><img src="${escapeHtml(imgUrl)}" alt="Shared photo" class="vd-msg-attachment" loading="lazy" /></button>`
+          : "";
+        const bodyHtml = m.body ? `<div>${escapeHtml(m.body)}</div>` : "";
+        const mediaOnlyClass = imgHtml && !m.body ? " vd-msg-bubble--media-only" : "";
+        const deleteBtnHtml = isMine
+          ? `<button type="button" class="vd-msg-delete-btn" data-delete-msg="${m.message_id}" title="Delete message" aria-label="Delete message">${TRASH_ICON_SVG}</button>`
+          : "";
+        return `
+          ${dayDividerHtml}
+          <div class="vd-msg-row${isMine ? " vd-msg-row--mine" : ""}">
+            ${deleteBtnHtml}
+            <div class="vd-msg-stack">
+              <div class="vd-msg-bubble${mediaOnlyClass}">
+                ${bodyHtml}
+                ${imgHtml}
+              </div>
+              ${timeStr ? `<span class="vd-msg-time" title="${escapeHtml(fullTimeStr)}">${escapeHtml(timeStr)}</span>` : ""}
+            </div>
+          </div>`;
+      })
+      .join("");
+
+    chatMessagesEl.querySelectorAll("[data-delete-msg]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const msgId = Number(btn.dataset.deleteMsg);
+        openDeleteMessageModal(convId, msgId);
+      });
+    });
+
+    if (autoScroll) {
+      scrollChatToBottom(chatMessagesEl);
+    }
+  }
+
+  async function pollVendorChatSilently() {
+    if (isChatPollInFlight || document.visibilityState !== "visible") return;
+    const messagesPanel = document.getElementById("panel-messages");
+    if (!messagesPanel || messagesPanel.hidden) return;
+    if (!api || !api.isAuthenticated()) return;
+
+    isChatPollInFlight = true;
+    try {
+      const targetConvId = activeConversationId;
+      const [convRes, msgRes] = await Promise.all([
+        api.get("/conversations"),
+        targetConvId ? api.get(`/conversations/${targetConvId}/messages`) : Promise.resolve(null),
+      ]);
+
+      const nextThreads = Array.isArray(convRes?.data) ? convRes.data : [];
+      const nextThreadsSig = getThreadsSignature(nextThreads);
+      if (nextThreadsSig !== lastChatThreadsSig) {
+        allConversations = nextThreads;
+        if (targetConvId) {
+          const activeConv = allConversations.find((c) => Number(c.conversation_id) === Number(targetConvId));
+          if (activeConv) activeConv.unread_count = 0;
+        }
+        lastChatThreadsSig = getThreadsSignature(allConversations);
+        renderChatThreads();
+      }
+
+      if (msgRes && Number(targetConvId) === Number(activeConversationId)) {
+        const nextMsgs = Array.isArray(msgRes.data) ? msgRes.data : [];
+        const nextMsgsSig = getMessagesSignature(nextMsgs);
+        if (nextMsgsSig !== lastChatMessagesSig) {
+          const shouldAutoScroll = isNearBottom(chatMessagesEl);
+          lastChatMessagesSig = nextMsgsSig;
+          renderChatMessagesDom(targetConvId, nextMsgs, { autoScroll: shouldAutoScroll });
+          const conv = allConversations.find((c) => Number(c.conversation_id) === Number(targetConvId));
+          if (conv) {
+            const lastMsg = nextMsgs[nextMsgs.length - 1];
+            conv.last_message = lastMsg ? (lastMsg.body || "[Attachment]") : "";
+            renderChatThreads();
+            renderChatBookingContext(conv, nextMsgs);
+          }
+        }
+      }
+    } catch {
+      // Ignore transient polling errors
+    } finally {
+      isChatPollInFlight = false;
+    }
+  }
+
+  function startVendorChatPolling() {
+    if (chatPollTimer) return;
+    chatPollTimer = setInterval(pollVendorChatSilently, 4000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        pollVendorChatSilently();
+      }
+    });
+  }
 
   function openChatImageLightbox(imgUrl, altText = "Shared photo") {
     if (!imgUrl) return;
@@ -2419,6 +2560,29 @@
       return `<img src="${escapeHtml(src)}" alt="${escapeHtml(name)}" />`;
     }
     return escapeHtml((name || "C").charAt(0).toUpperCase());
+  }
+
+  function formatChatDayLabel(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    const today = new Date();
+    const sameDay = (a, b) =>
+      a.getFullYear() === b.getFullYear() &&
+      a.getMonth() === b.getMonth() &&
+      a.getDate() === b.getDate();
+    if (sameDay(d, today)) return "Today";
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+    if (sameDay(d, yesterday)) return "Yesterday";
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  }
+
+  function formatChatTimeOnly(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
   }
 
   function formatChatTimestamp(iso) {
@@ -2670,50 +2834,13 @@
     try {
       const res = await api.get(`/conversations/${convId}/messages`);
       const msgs = Array.isArray(res.data) ? res.data : [];
-      chatMessagesEl.setAttribute("aria-busy", "false");
-
-      if (msgs.length === 0) {
-        chatMessagesEl.innerHTML = `<p class="vd-chat-empty-hint">No messages yet. Say hello to ${escapeHtml(activeChatClientName)}!</p>`;
-      } else {
-        const firstTime = formatChatTimestamp(msgs[0].sent_at);
-        chatMessagesEl.innerHTML =
-          (firstTime ? `<p class="vd-chat-timestamp">${escapeHtml(firstTime)}</p>` : "") +
-          msgs
-            .map((m) => {
-              const isMine = Number(m.sender_id) === Number(currentUser?.user_id);
-              const imgUrl = m.attachment_url ? api.resolveAssetUrl(m.attachment_url, "../../") : "";
-              const imgHtml = imgUrl
-                ? `<button type="button" class="vd-msg-attachment-btn" data-lightbox-src="${escapeHtml(imgUrl)}" data-lightbox-alt="Shared photo" aria-label="View shared photo"><img src="${escapeHtml(imgUrl)}" alt="Shared photo" class="vd-msg-attachment" loading="lazy" /></button>`
-                : "";
-              const bodyHtml = m.body ? `<div>${escapeHtml(m.body)}</div>` : "";
-              const mediaOnlyClass = imgHtml && !m.body ? " vd-msg-bubble--media-only" : "";
-              const deleteBtnHtml = isMine
-                ? `<button type="button" class="vd-msg-delete-btn" data-delete-msg="${m.message_id}" title="Delete message" aria-label="Delete message">${TRASH_ICON_SVG}</button>`
-                : "";
-              return `
-                <div class="vd-msg-row${isMine ? " vd-msg-row--mine" : ""}">
-                  ${deleteBtnHtml}
-                  <div class="vd-msg-bubble${mediaOnlyClass}">
-                    ${bodyHtml}
-                    ${imgHtml}
-                  </div>
-                </div>`;
-            })
-            .join("");
-
-        chatMessagesEl.querySelectorAll("[data-delete-msg]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const msgId = Number(btn.dataset.deleteMsg);
-            openDeleteMessageModal(convId, msgId);
-          });
-        });
-
-        scrollChatToBottom(chatMessagesEl);
-      }
+      lastChatMessagesSig = getMessagesSignature(msgs);
+      renderChatMessagesDom(convId, msgs, { autoScroll: true });
 
       if (conv) {
         const lastMsg = msgs[msgs.length - 1];
         conv.last_message = lastMsg ? (lastMsg.body || "[Attachment]") : "";
+        lastChatThreadsSig = getThreadsSignature(allConversations);
         renderChatThreads();
         renderChatBookingContext(conv, msgs);
       }
@@ -2763,7 +2890,9 @@
     try {
       const res = await api.get("/conversations");
       allConversations = Array.isArray(res.data) ? res.data : [];
+      lastChatThreadsSig = getThreadsSignature(allConversations);
       chatThreadsEl.setAttribute("aria-busy", "false");
+      startVendorChatPolling();
 
       if (allConversations.length === 0) {
         updateChatUnreadCounters();

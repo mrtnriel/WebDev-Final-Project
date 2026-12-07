@@ -1148,13 +1148,36 @@ body.client-messages-page {
 
 .cp-msg-row {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 8px;
   width: 100%;
 }
 
 .cp-msg-row--client {
   justify-content: flex-end;
+}
+
+.cp-msg-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 78%;
+  gap: 4px;
+}
+
+.cp-msg-row--client .cp-msg-stack {
+  align-items: flex-end;
+}
+
+.cp-msg-stack .cp-msg-bubble {
+  max-width: 100%;
+}
+
+.cp-msg-time {
+  font-size: 11px;
+  color: var(--ink-muted);
+  padding: 0 4px;
+  line-height: 1.2;
 }
 
 .cp-msg-delete-btn {
