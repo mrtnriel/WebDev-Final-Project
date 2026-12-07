@@ -227,6 +227,9 @@
     if (searchWrap) searchWrap.hidden = tabName !== "bookings";
     const mainCanvas = document.querySelector(".vd-main-canvas");
     if (mainCanvas) mainCanvas.classList.toggle("is-messages-view", tabName === "messages");
+    if (tabName === "messages") {
+      scrollChatToBottom(chatMessagesEl);
+    }
     if (breadcrumbCurrentEl) breadcrumbCurrentEl.textContent = activeTitle;
     if (pageTitleEl) pageTitleEl.textContent = activeTitle;
     closeMobileSidebar();
@@ -2396,6 +2399,20 @@
     openChatImageLightbox(trigger.dataset.lightboxSrc, trigger.dataset.lightboxAlt || "Shared photo");
   });
 
+  function scrollChatToBottom(el) {
+    if (!el) return;
+    const snap = () => {
+      el.scrollTop = el.scrollHeight;
+    };
+    snap();
+    requestAnimationFrame(snap);
+    el.querySelectorAll("img").forEach((img) => {
+      if (!img.complete) {
+        img.addEventListener("load", snap, { once: true });
+      }
+    });
+  }
+
   function renderChatAvatarHtml(avatarUrl, name) {
     if (avatarUrl) {
       const src = api.resolveAssetUrl(avatarUrl, "../../");
@@ -2670,8 +2687,12 @@
                 : "";
               const bodyHtml = m.body ? `<div>${escapeHtml(m.body)}</div>` : "";
               const mediaOnlyClass = imgHtml && !m.body ? " vd-msg-bubble--media-only" : "";
+              const deleteBtnHtml = isMine
+                ? `<button type="button" class="vd-msg-delete-btn" data-delete-msg="${m.message_id}" title="Delete message" aria-label="Delete message">${TRASH_ICON_SVG}</button>`
+                : "";
               return `
                 <div class="vd-msg-row${isMine ? " vd-msg-row--mine" : ""}">
+                  ${deleteBtnHtml}
                   <div class="vd-msg-bubble${mediaOnlyClass}">
                     ${bodyHtml}
                     ${imgHtml}
@@ -2679,12 +2700,61 @@
                 </div>`;
             })
             .join("");
-        chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+
+        chatMessagesEl.querySelectorAll("[data-delete-msg]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const msgId = Number(btn.dataset.deleteMsg);
+            openDeleteMessageModal(convId, msgId);
+          });
+        });
+
+        scrollChatToBottom(chatMessagesEl);
       }
 
-      if (conv) renderChatBookingContext(conv, msgs);
+      if (conv) {
+        const lastMsg = msgs[msgs.length - 1];
+        conv.last_message = lastMsg ? (lastMsg.body || "[Attachment]") : "";
+        renderChatThreads();
+        renderChatBookingContext(conv, msgs);
+      }
     } catch (err) {
       setError(chatMessagesEl, err.message || "Failed to load messages.");
+    }
+  }
+
+  function openDeleteMessageModal(convId, messageId) {
+    openModal({
+      eyebrow: "Messages",
+      title: "Delete Message?",
+      html: `
+        <div class="vd-modal-form">
+          <p style="margin:0;font-size:13.5px;color:#524e49;line-height:1.5;">
+            Are you sure you want to delete this message? It will be permanently removed from the conversation.
+          </p>
+          <div class="vd-modal-actions">
+            <button type="button" class="vd-btn vd-btn--ghost" data-modal-cancel>Cancel</button>
+            <button type="button" class="vd-btn vd-btn--danger-solid" id="vd-confirm-del-msg-btn">Delete</button>
+          </div>
+        </div>
+      `,
+    });
+
+    const confirmBtn = document.getElementById("vd-confirm-del-msg-btn");
+    if (confirmBtn) {
+      confirmBtn.addEventListener("click", async () => {
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = "Deleting...";
+        try {
+          await api.delete(`/conversations/${convId}/messages/${messageId}`);
+          closeModal();
+          showToast("Message deleted.");
+          await loadConversationMessages(convId, activeChatClientName);
+        } catch (err) {
+          showToast(err.message || "Could not delete message.");
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = "Delete";
+        }
+      });
     }
   }
 

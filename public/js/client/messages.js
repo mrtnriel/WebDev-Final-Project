@@ -34,6 +34,22 @@
   let activeConvId = null;
   let pendingAttachmentUrl = null;
 
+  const TRASH_ICON_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6h14Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 11v6M14 11v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+
+  function scrollChatToBottom(el) {
+    if (!el) return;
+    const snap = () => {
+      el.scrollTop = el.scrollHeight;
+    };
+    snap();
+    requestAnimationFrame(snap);
+    el.querySelectorAll("img").forEach((img) => {
+      if (!img.complete) {
+        img.addEventListener("load", snap, { once: true });
+      }
+    });
+  }
+
   function escapeHtml(val) {
     return String(val ?? "")
       .replace(/&/g, "&amp;")
@@ -95,6 +111,65 @@
     e.preventDefault();
     openImageLightbox(trigger.dataset.lightboxSrc, trigger.dataset.lightboxAlt || "Shared photo");
   });
+
+  function openDeleteMessageConfirm(convId, messageId) {
+    let backdrop = document.getElementById("cp-delete-msg-modal");
+    if (!backdrop) {
+      backdrop = document.createElement("div");
+      backdrop.id = "cp-delete-msg-modal";
+      backdrop.className = "cp-confirm-backdrop";
+      backdrop.setAttribute("role", "dialog");
+      backdrop.setAttribute("aria-modal", "true");
+      backdrop.setAttribute("aria-labelledby", "cp-del-msg-title");
+      backdrop.hidden = true;
+      backdrop.innerHTML = `
+        <div class="cp-confirm-card">
+          <h3 class="cp-confirm-title" id="cp-del-msg-title">Delete Message?</h3>
+          <p class="cp-confirm-text">Are you sure you want to delete this message? It will be permanently removed from the conversation.</p>
+          <div class="cp-confirm-actions">
+            <button type="button" class="cp-confirm-cancel" id="cp-del-msg-cancel">Cancel</button>
+            <button type="button" class="cp-confirm-danger" id="cp-del-msg-confirm">Delete</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(backdrop);
+
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop || e.target.id === "cp-del-msg-cancel") {
+          backdrop.hidden = true;
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !backdrop.hidden) {
+          backdrop.hidden = true;
+        }
+      });
+    }
+
+    const oldConfirmBtn = document.getElementById("cp-del-msg-confirm");
+    const confirmBtn = oldConfirmBtn.cloneNode(true);
+    oldConfirmBtn.parentNode.replaceChild(confirmBtn, oldConfirmBtn);
+    confirmBtn.disabled = false;
+    confirmBtn.textContent = "Delete";
+
+    confirmBtn.addEventListener("click", async () => {
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = "Deleting...";
+      try {
+        await api.delete(`/conversations/${convId}/messages/${messageId}`);
+        backdrop.hidden = true;
+        showToast("Message deleted.");
+        await selectConversation(convId);
+      } catch (err) {
+        showToast(err.message || "Could not delete message.");
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = "Delete";
+      }
+    });
+
+    backdrop.hidden = false;
+  }
 
   function showToast(msg) {
     if (!toastEl) return;
@@ -278,8 +353,12 @@
               const imgHtml = m.attachment_url
                 ? `<button type="button" class="cp-msg-attachment-btn" data-lightbox-src="${escapeHtml(m.attachment_url)}" data-lightbox-alt="Attachment" aria-label="View shared photo"><img src="${escapeHtml(m.attachment_url)}" alt="Attachment" class="cp-msg-attachment" /></button>`
                 : "";
+              const deleteBtnHtml = isMine
+                ? `<button type="button" class="cp-msg-delete-btn" data-delete-msg="${m.message_id}" title="Delete message" aria-label="Delete message">${TRASH_ICON_SVG}</button>`
+                : "";
               return `
                 <div class="cp-msg-row${isMine ? " cp-msg-row--client" : ""}">
+                  ${deleteBtnHtml}
                   <div class="cp-msg-bubble">
                     ${m.body ? `<div>${escapeHtml(m.body)}</div>` : ""}
                     ${imgHtml}
@@ -287,9 +366,19 @@
                 </div>`;
             })
             .join("");
-        historyEl.scrollTop = historyEl.scrollHeight;
+
+        historyEl.querySelectorAll("[data-delete-msg]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            openDeleteMessageConfirm(convId, Number(btn.dataset.deleteMsg));
+          });
+        });
+
+        scrollChatToBottom(historyEl);
       }
 
+      const lastMsg = msgs[msgs.length - 1];
+      conv.last_message = lastMsg ? (lastMsg.body || "[Attachment]") : "";
+      renderThreads();
       renderBookingContext(conv, msgs);
     } catch (err) {
       historyEl.innerHTML = `<p style="margin:auto;color:#a61b1b;font-size:14px;">${escapeHtml(err.message || "Could not load messages.")}</p>`;
