@@ -9,11 +9,24 @@
   const FILTER_STORAGE_KEY = "flicksy_saved_package_filters";
   const api = window.FlicksyAPI;
 
-  function formatPeso(amount) {
-    return `₱${Number(amount || 0).toLocaleString("en-PH", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
+  function formatPeso(amount, { compact = false } = {}) {
+    const num = Number(amount || 0);
+    const hasCents = Math.round(num * 100) % 100 !== 0;
+    const digits = compact && !hasCents ? 0 : 2;
+    return `₱${num.toLocaleString("en-PH", {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
     })}`;
+  }
+
+  function formatServiceAreas(rawAreas) {
+    const parts = String(rawAreas || "Metro Manila")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (parts.length <= 2) return parts.join(", ") || "Metro Manila";
+    const extra = parts.length - 2;
+    return `${parts.slice(0, 2).join(", ")} +${extra} ${extra === 1 ? "area" : "areas"}`;
   }
 
   function escapeHtml(str) {
@@ -95,6 +108,8 @@
     const reviewCount = Number(studioMeta?.total_reviews || 0);
     const reviewLabel = reviewCount > 0 ? `(${reviewCount} Review${reviewCount === 1 ? "" : "s"})` : "(New)";
     const serviceAreas = studioMeta?.service_areas || pkg.studio_location || "Metro Manila";
+    const serviceAreasShort = formatServiceAreas(serviceAreas);
+    const detailsHref = `package-details.html?id=${pkg.package_id}`;
     const imgUrl = api
       ? api.resolveAssetUrl(pkg.image_url || "assets/d0f7a.png", "../../")
       : "../../assets/d0f7a.png";
@@ -110,35 +125,49 @@
         data-locations="${escapeHtml(serviceAreas)}"
         data-keywords="${escapeHtml(`${pkg.package_name} ${pkg.studio_name} ${pkg.description || ""}`)}"
       >
-        <div class="pkg-card-top">
-          <span class="pkg-occasion-badge">${escapeHtml(badgeText)}</span>
-          <p class="pkg-rating" aria-label="${ratingScore} out of 5 stars">
-            <span class="pkg-rating-star" aria-hidden="true">★</span>
-            <span class="pkg-rating-score">${ratingScore}</span>
-            <span class="pkg-rating-count"> ${reviewLabel}</span>
-          </p>
-        </div>
-
-        <div class="pkg-card-media">
+        <a href="${detailsHref}" class="pkg-card-media" aria-label="View ${escapeHtml(pkg.package_name)}">
           <img
             src="${escapeHtml(imgUrl)}"
             alt="${escapeHtml(pkg.package_name)} photobooth"
             class="pkg-card-img"
+            loading="lazy"
           />
-        </div>
+          <span class="pkg-occasion-badge">${escapeHtml(badgeText)}</span>
+        </a>
 
-        <h3 class="pkg-card-title">${escapeHtml(pkg.package_name)}</h3>
-        <p class="pkg-card-studio">${escapeHtml(pkg.studio_name)}</p>
-        <p class="pkg-card-price">${formatPeso(pkg.price)}</p>
+        <div class="pkg-card-body">
+          <div class="pkg-card-meta">
+            <p class="pkg-card-studio">${escapeHtml(pkg.studio_name)}</p>
+            <p class="pkg-rating" aria-label="${ratingScore} out of 5 stars">
+              <span class="pkg-rating-star" aria-hidden="true">★</span>
+              <span class="pkg-rating-score">${ratingScore}</span>
+              <span class="pkg-rating-count">${reviewLabel}</span>
+            </p>
+          </div>
 
-        <p class="pkg-card-desc">${escapeHtml(pkg.description || "")}</p>
+          <h3 class="pkg-card-title">
+            <a href="${detailsHref}">${escapeHtml(pkg.package_name)}</a>
+          </h3>
 
-        <p class="pkg-card-area">Service Area: ${escapeHtml(serviceAreas)}</p>
+          <p class="pkg-card-desc">${escapeHtml(pkg.description || "")}</p>
 
-        <div class="pkg-card-footer">
-          <a href="package-details.html?id=${pkg.package_id}" class="pkg-configure-btn" data-package-id="${pkg.package_id}">
-            <span>View More</span>
-          </a>
+          <p class="pkg-card-area" title="${escapeHtml(serviceAreas)}">
+            <svg class="pkg-area-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 21s-6.5-5.35-6.5-11A6.5 6.5 0 1 1 18.5 10c0 5.65-6.5 11-6.5 11Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <circle cx="12" cy="10" r="2.25" stroke="currentColor" stroke-width="2"/>
+            </svg>
+            <span>${escapeHtml(serviceAreasShort)}</span>
+          </p>
+
+          <div class="pkg-card-footer">
+            <p class="pkg-card-price">${formatPeso(pkg.price, { compact: true })}</p>
+            <a href="${detailsHref}" class="pkg-configure-btn" data-package-id="${pkg.package_id}">
+              <span>View More</span>
+              <svg class="pkg-btn-arrow" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M3.5 8h9m0 0-3.5-3.5M12.5 8 9 11.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </a>
+          </div>
         </div>
       </article>`;
   }
