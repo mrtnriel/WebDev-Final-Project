@@ -88,7 +88,7 @@
       } finally {
         if (submitBtn) {
           submitBtn.disabled = false;
-          submitBtn.textContent = "Sign In to Admin Portal";
+          submitBtn.textContent = "Sign in";
         }
       }
     });

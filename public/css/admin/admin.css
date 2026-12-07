@@ -21,47 +21,109 @@ body.admin-app-body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: 32px 20px;
   background-color: var(--bg-canvas);
+  background-image: radial-gradient(
+    ellipse 80% 50% at 50% 0%,
+    rgba(92, 13, 16, 0.045),
+    transparent 65%
+  );
+}
+
+.ad-gate-shell {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ad-gate-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  text-decoration: none;
+  padding: 4px 2px;
+  transition: color 0.15s ease;
+}
+
+.ad-gate-back svg {
+  transition: transform 0.18s var(--ease-out-expo, ease);
+}
+
+.ad-gate-back:hover {
+  color: var(--maroon-deep);
+}
+
+.ad-gate-back:hover svg {
+  transform: translateX(-2px);
 }
 
 .ad-gate-card {
   width: 100%;
-  max-width: 500px;
-  padding: 36px;
   border-radius: var(--radius-lg);
   background-color: var(--bg-surface);
-  border: 1.5px solid var(--border-subtle);
-  text-align: center;
-  box-shadow: 0 12px 32px rgba(92, 13, 16, 0.06);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+  box-shadow:
+    0 1px 2px rgba(30, 28, 26, 0.04),
+    0 16px 40px -12px rgba(92, 13, 16, 0.09);
+}
+
+.ad-gate-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 28px;
+  background: var(--grad-maroon-nav);
 }
 
 .ad-gate-logo {
-  display: inline-block;
-  margin-bottom: 18px;
+  display: inline-flex;
+  align-items: center;
 }
 
-.ad-eyebrow {
-  margin: 0 0 6px;
+.ad-gate-logo img {
+  height: 36px;
+  width: auto;
+}
+
+.ad-gate-badge {
   font-family: var(--font-heading);
-  font-size: 12px;
+  font-size: 10.5px;
   font-weight: 800;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--rust);
+  color: var(--cream);
+  background: rgba(252, 255, 212, 0.12);
+  border: 1px solid rgba(252, 255, 212, 0.24);
+  padding: 5px 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.ad-gate-body {
+  padding: 28px;
+  text-align: left;
 }
 
 .ad-gate-title {
-  margin: 0 0 8px;
+  margin: 0 0 6px;
   font-family: var(--font-heading);
-  font-size: 26px;
+  font-size: 22px;
   font-weight: 800;
-  color: var(--maroon-deep);
+  letter-spacing: -0.02em;
+  color: var(--ink-dark);
 }
 
 .ad-gate-sub {
   margin: 0 0 22px;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--ink-muted);
   line-height: 1.5;
 }
@@ -70,8 +132,8 @@ body.admin-app-body {
   margin: 0 0 18px;
   padding: 12px 14px;
   border-radius: var(--radius-md);
-  background-color: var(--bg-subtle);
-  border: 1px solid var(--border-subtle);
+  background-color: #fff6f3;
+  border: 1px solid #e7c6be;
   color: var(--maroon-deep);
   font-size: 13px;
   line-height: 1.45;
@@ -80,8 +142,26 @@ body.admin-app-body {
 
 .ad-gate-form {
   display: grid;
-  gap: 14px;
+  gap: 16px;
   text-align: left;
+}
+
+.ad-gate-form .ad-input {
+  height: 44px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ad-gate-form .ad-input::placeholder {
+  color: #9b9488;
+}
+
+.ad-gate-form .ad-input:focus {
+  outline: none;
+  border-color: var(--maroon-deep);
+  box-shadow: 0 0 0 3px rgba(92, 13, 16, 0.1);
 }
 
 .ad-password-wrap {
@@ -100,31 +180,56 @@ body.admin-app-body {
   right: 10px;
   border: 0;
   background: transparent;
-  color: var(--maroon-deep);
+  color: var(--ink-muted);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  padding: 4px 6px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.ad-password-toggle:hover {
+  color: var(--ink-dark);
+  background-color: var(--bg-subtle);
 }
 
 .ad-login-error {
   margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--error-bg);
+  border: 1px solid rgba(179, 38, 30, 0.22);
   color: var(--error);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
-.ad-gate-actions {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 4px;
+.ad-gate-submit {
+  width: 100%;
+  height: 44px;
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: var(--radius-md);
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.ad-gate-submit:hover:not(:disabled) {
+  opacity: 1;
+  background: #48090c;
+}
+
+.ad-gate-submit:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .ad-gate-footer {
-  margin: 20px 0 0;
-  padding-top: 16px;
-  border-top: 1px solid var(--border-subtle);
+  margin: 22px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid #ece8df;
+  text-align: center;
   font-size: 13px;
   color: var(--ink-muted);
 }
@@ -133,6 +238,77 @@ body.admin-app-body {
   color: var(--maroon-deep);
   font-weight: 700;
   text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ad-gate-footer a:hover {
+  color: var(--maroon-mid);
+}
+
+.ad-demo-strip {
+  padding-top: 4px;
+}
+
+.ad-demo-strip-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+  font-family: var(--font-heading);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.ad-demo-strip-label::before,
+.ad-demo-strip-label::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border-subtle);
+}
+
+.ad-demo-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.ad-demo-btn {
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--ink-dark);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.ad-demo-btn:hover:not(:disabled) {
+  border-color: var(--maroon-deep);
+  color: var(--maroon-deep);
+  background: #fffaf8;
+}
+
+.ad-demo-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 460px) {
+  .ad-gate-banner {
+    padding: 16px 20px;
+  }
+
+  .ad-gate-body {
+    padding: 22px 20px;
+  }
 }
 
 /* --------------------------------------------------------------------------

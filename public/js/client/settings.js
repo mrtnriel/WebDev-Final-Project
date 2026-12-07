@@ -172,8 +172,8 @@
 
       const showIcon = btn.querySelector(".cp-eye-icon--show");
       const hideIcon = btn.querySelector(".cp-eye-icon--hide");
-      if (showIcon) showIcon.hidden = isCurrentlyHidden;
-      if (hideIcon) hideIcon.hidden = !isCurrentlyHidden;
+      if (showIcon) showIcon.toggleAttribute("hidden", isCurrentlyHidden);
+      if (hideIcon) hideIcon.toggleAttribute("hidden", !isCurrentlyHidden);
     });
   });
 

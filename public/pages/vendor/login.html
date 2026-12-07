@@ -23,78 +23,89 @@
 </head>
 <body class="vendor-app-body">
   <main class="vd-gate-screen" aria-labelledby="vd-gate-title">
-    <section class="vd-gate-card">
-      <a href="../../index.html" class="vd-gate-logo" aria-label="Flicksy Home">
-        <img src="../../assets/8c15c.svg" alt="Flicksy Photobooth Rentals" width="170" height="49" />
+    <div class="vd-gate-shell">
+      <a href="../../index.html" class="vd-gate-back">
+        <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 3.5 5.5 8 10 12.5" />
+        </svg>
+        Back to Marketplace
       </a>
-      <p class="vd-eyebrow">VENDOR STUDIO PORTAL</p>
-      <h1 class="vd-gate-title" id="vd-gate-title">Sign in to your Studio Dashboard</h1>
-      <p class="vd-gate-sub" id="vd-gate-sub">
-        Log in with a vendor account to manage bookings, packages, blackout dates, and client inquiries.
-      </p>
 
-      <div class="vd-gate-notice" id="vd-session-notice" role="status" hidden></div>
+      <section class="vd-gate-card">
+        <header class="vd-gate-banner">
+          <a href="../../index.html" class="vd-gate-logo" aria-label="Flicksy Home">
+            <img src="../../assets/8c15c.svg" alt="Flicksy Photobooth Rentals" width="136" height="39" />
+          </a>
+          <span class="vd-gate-badge">Vendor Portal</span>
+        </header>
 
-      <form class="vd-gate-form" id="vd-login-form" novalidate>
-        <label class="vd-field">
-          <span>Vendor Email</span>
-          <input
-            type="email"
-            id="vd-login-email"
-            class="vd-input"
-            placeholder="pbj@flicksy.com"
-            autocomplete="email"
-            required
-          />
-        </label>
+        <div class="vd-gate-body">
+          <h1 class="vd-gate-title" id="vd-gate-title">Sign in to your studio</h1>
+          <p class="vd-gate-sub" id="vd-gate-sub">
+            Manage bookings, packages, availability, and client messages.
+          </p>
 
-        <label class="vd-field">
-          <span>Password</span>
-          <div class="vd-password-wrap">
-            <input
-              type="password"
-              id="vd-login-password"
-              class="vd-input"
-              placeholder="Enter your password"
-              autocomplete="current-password"
-              required
-            />
-            <button
-              type="button"
-              class="vd-password-toggle"
-              id="vd-password-toggle"
-              aria-label="Show password"
-              aria-pressed="false"
-            >
-              Show
+          <div class="vd-gate-notice" id="vd-session-notice" role="status" hidden></div>
+
+          <form class="vd-gate-form" id="vd-login-form" novalidate>
+            <label class="vd-field">
+              <span>Vendor Email</span>
+              <input
+                type="email"
+                id="vd-login-email"
+                class="vd-input"
+                placeholder="you@studio.com"
+                autocomplete="email"
+                required
+              />
+            </label>
+
+            <label class="vd-field">
+              <span>Password</span>
+              <div class="vd-password-wrap">
+                <input
+                  type="password"
+                  id="vd-login-password"
+                  class="vd-input"
+                  placeholder="Enter your password"
+                  autocomplete="current-password"
+                  required
+                />
+                <button
+                  type="button"
+                  class="vd-password-toggle"
+                  id="vd-password-toggle"
+                  aria-label="Show password"
+                  aria-pressed="false"
+                >
+                  Show
+                </button>
+              </div>
+            </label>
+
+            <p class="vd-login-error" id="vd-login-error" role="alert" hidden></p>
+
+            <button type="submit" class="vd-btn vd-btn--primary vd-gate-submit" id="vd-login-submit">
+              Sign in
             </button>
-          </div>
-        </label>
+          </form>
 
-        <p class="vd-login-error" id="vd-login-error" role="alert" hidden></p>
-
-        <div class="vd-gate-actions">
-          <button type="submit" class="vd-btn vd-btn--primary vd-gate-submit" id="vd-login-submit">
-            Sign In to Vendor Dashboard
-          </button>
-          <a href="../../index.html" class="vd-btn vd-btn--ghost">Back to Marketplace</a>
+          <p class="vd-gate-footer">
+            Booking a photobooth for an event?
+            <a href="../auth/login.html">Sign in as a Client</a>
+          </p>
         </div>
-      </form>
+      </section>
 
-      <div class="demo-switcher-box" aria-label="1-Click Demo Vendor Switcher">
-        <p class="demo-switcher-label">1-Click Demo Studio Sign In</p>
-        <div class="demo-switcher-btns">
-          <button type="button" class="demo-persona-btn" data-demo-persona="pbj">PB&amp;J Studio</button>
-          <button type="button" class="demo-persona-btn" data-demo-persona="mvn">MVN Photostudio</button>
-          <button type="button" class="demo-persona-btn" data-demo-persona="flashbox">The Flashbox</button>
+      <aside class="vd-demo-strip" aria-label="1-Click Demo Vendor Switcher">
+        <p class="vd-demo-strip-label">Quick demo sign in</p>
+        <div class="vd-demo-grid">
+          <button type="button" class="vd-demo-btn" data-demo-persona="pbj">PB&amp;J Studio</button>
+          <button type="button" class="vd-demo-btn" data-demo-persona="mvn">MVN Photostudio</button>
+          <button type="button" class="vd-demo-btn" data-demo-persona="flashbox">The Flashbox</button>
         </div>
-      </div>
-
-      <p class="vd-gate-footer">
-        Booking a photobooth for an event?
-        <a href="../auth/login.html">Sign in as a Client</a>
-      </p>
-    </section>
+      </aside>
+    </div>
   </main>
 
   <div class="flicksy-toast" id="flicksy-toast" role="status" aria-live="polite" hidden></div>

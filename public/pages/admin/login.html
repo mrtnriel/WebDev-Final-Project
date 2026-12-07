@@ -20,71 +20,82 @@
 </head>
 <body class="admin-app-body">
   <main class="ad-gate-screen" aria-labelledby="ad-gate-title">
-    <section class="ad-gate-card">
-      <a href="../../index.html" class="ad-gate-logo" aria-label="Flicksy Home">
-        <img src="../../assets/8c15c.svg" alt="Flicksy Photobooth Rentals" width="170" height="49" />
+    <div class="ad-gate-shell">
+      <a href="../../index.html" class="ad-gate-back">
+        <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 3.5 5.5 8 10 12.5" />
+        </svg>
+        Back to Marketplace
       </a>
-      <p class="ad-eyebrow">HQ GOVERNANCE PORTAL</p>
-      <h1 class="ad-gate-title" id="ad-gate-title">Platform Admin Sign In</h1>
-      <p class="ad-gate-sub">
-        Restricted to Flicksy platform administrators for KYC approvals, user management, moderation, and revenue analytics.
-      </p>
 
-      <div class="ad-gate-notice" id="ad-session-notice" role="status" hidden></div>
+      <section class="ad-gate-card">
+        <header class="ad-gate-banner">
+          <a href="../../index.html" class="ad-gate-logo" aria-label="Flicksy Home">
+            <img src="../../assets/8c15c.svg" alt="Flicksy Photobooth Rentals" width="136" height="39" />
+          </a>
+          <span class="ad-gate-badge">HQ Admin</span>
+        </header>
 
-      <form class="ad-gate-form" id="ad-login-form" novalidate>
-        <label class="ad-field">
-          <span>Admin Email</span>
-          <input
-            type="email"
-            id="ad-login-email"
-            class="ad-input"
-            placeholder="admin@flicksy.com"
-            autocomplete="email"
-            required
-          />
-        </label>
+        <div class="ad-gate-body">
+          <h1 class="ad-gate-title" id="ad-gate-title">Sign in to Flicksy HQ</h1>
+          <p class="ad-gate-sub">
+            Manage KYC approvals, users, moderation, and revenue analytics.
+          </p>
 
-        <label class="ad-field">
-          <span>Password</span>
-          <div class="ad-password-wrap">
-            <input
-              type="password"
-              id="ad-login-password"
-              class="ad-input"
-              placeholder="Enter admin password"
-              autocomplete="current-password"
-              required
-            />
-            <button type="button" class="ad-password-toggle" id="ad-password-toggle" aria-label="Show password" aria-pressed="false">
-              Show
+          <div class="ad-gate-notice" id="ad-session-notice" role="status" hidden></div>
+
+          <form class="ad-gate-form" id="ad-login-form" novalidate>
+            <label class="ad-field">
+              <span>Admin Email</span>
+              <input
+                type="email"
+                id="ad-login-email"
+                class="ad-input"
+                placeholder="admin@flicksy.com"
+                autocomplete="email"
+                required
+              />
+            </label>
+
+            <label class="ad-field">
+              <span>Password</span>
+              <div class="ad-password-wrap">
+                <input
+                  type="password"
+                  id="ad-login-password"
+                  class="ad-input"
+                  placeholder="Enter your password"
+                  autocomplete="current-password"
+                  required
+                />
+                <button type="button" class="ad-password-toggle" id="ad-password-toggle" aria-label="Show password" aria-pressed="false">
+                  Show
+                </button>
+              </div>
+            </label>
+
+            <p class="ad-login-error" id="ad-login-error" role="alert" hidden></p>
+
+            <button type="submit" class="ad-btn ad-btn--primary ad-gate-submit" id="ad-login-submit">
+              Sign in
             </button>
-          </div>
-        </label>
+          </form>
 
-        <p class="ad-login-error" id="ad-login-error" role="alert" hidden></p>
-
-        <div class="ad-gate-actions">
-          <button type="submit" class="ad-btn ad-btn--primary" id="ad-login-submit" style="flex:1;">
-            Sign In to Admin Portal
-          </button>
-          <a href="../../index.html" class="ad-btn ad-btn--ghost">Back to Marketplace</a>
+          <p class="ad-gate-footer">
+            Not an administrator?
+            <a href="../auth/login.html">Client Login</a> ·
+            <a href="../vendor/login.html">Vendor Login</a>
+          </p>
         </div>
-      </form>
+      </section>
 
-      <div class="demo-switcher-box" aria-label="1-Click Demo Admin Login">
-        <p class="demo-switcher-label">1-Click Classroom Demo</p>
-        <div class="demo-switcher-btns">
-          <button type="button" class="demo-persona-btn" data-demo-persona="admin">Sign In as HQ Admin</button>
+      <aside class="ad-demo-strip" aria-label="1-Click Demo Admin Login">
+        <p class="ad-demo-strip-label">Quick demo sign in</p>
+        <div class="ad-demo-grid">
+          <button type="button" class="ad-demo-btn" data-demo-persona="admin">Sign in as HQ Admin</button>
         </div>
-      </div>
-
-      <p class="ad-gate-footer">
-        Not an administrator?
-        <a href="../auth/login.html">Client Login</a> ·
-        <a href="../vendor/login.html">Vendor Login</a>
-      </p>
-    </section>
+      </aside>
+    </div>
   </main>
 
   <div class="flicksy-toast" id="flicksy-toast" role="status" aria-live="polite" hidden></div>
