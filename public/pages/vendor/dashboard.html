@@ -19,7 +19,7 @@
   />
 
   <link rel="stylesheet" href="../../css/styles.css?v=2" />
-  <link rel="stylesheet" href="../../css/vendor/vendor.css?v=9" />
+  <link rel="stylesheet" href="../../css/vendor/vendor.css?v=17" />
 </head>
 <body class="vendor-app-body">
   <!-- Full-Viewport App Shell (No Public Navbar / No Public Footer) -->
@@ -170,7 +170,6 @@
               <span id="vd-studio-heading" hidden></span>
               <span id="vd-breadcrumb-current" hidden>Bookings</span>
               <h1 class="vd-page-title" id="vd-page-title">Bookings</h1>
-              <p class="vd-page-sub" id="vd-studio-meta"><span class="flicksy-skeleton flicksy-skeleton--text" style="width:160px;" aria-hidden="true"></span></p>
             </div>
           </div>
 
@@ -190,7 +189,7 @@
       <div class="vd-content">
         <!-- Unified Minimal Metric Strip (Shown ONLY on Bookings & Tracker tab) -->
         <section class="vd-kpi-grid" id="vd-kpi-strip" aria-label="Studio performance summary">
-          <button type="button" class="vd-kpi-card vd-kpi-card--interactive" data-kpi-filter="active">
+          <button type="button" class="vd-kpi-card vd-kpi-card--interactive is-active" data-kpi-filter="active">
             <span class="vd-kpi-label">Upcoming Events</span>
             <strong class="vd-kpi-value" id="vd-kpi-active"><span class="vd-skel vd-skel--kpi" style="width:32px;" aria-hidden="true"></span></strong>
           </button>
@@ -211,13 +210,13 @@
         <!-- TAB 1: Bookings & 5-Step Fulfillment -->
         <section class="vd-surface" id="panel-bookings" data-panel="bookings">
           <div class="vd-subtabs" id="vd-booking-filters" role="tablist" aria-label="Filter bookings by status">
-            <button type="button" class="vd-subtab" data-status="active">Upcoming <span class="vd-subtab-count" data-count-for="active">0</span></button>
+            <button type="button" class="vd-subtab is-active" data-status="active">Upcoming <span class="vd-subtab-count" data-count-for="active">0</span></button>
             <button type="button" class="vd-subtab" data-status="pending">New Requests <span class="vd-subtab-count" data-count-for="pending">0</span></button>
             <button type="button" class="vd-subtab" data-status="approved">Awaiting Deposit <span class="vd-subtab-count" data-count-for="approved">0</span></button>
             <button type="button" class="vd-subtab" data-status="confirmed">Confirmed <span class="vd-subtab-count" data-count-for="confirmed">0</span></button>
             <button type="button" class="vd-subtab" data-status="in_progress">Event Day <span class="vd-subtab-count" data-count-for="in_progress">0</span></button>
             <button type="button" class="vd-subtab" data-status="completed">Completed <span class="vd-subtab-count" data-count-for="completed">0</span></button>
-            <button type="button" class="vd-subtab vd-subtab--end is-active" data-status="all">All Bookings <span class="vd-subtab-count" data-count-for="all">0</span></button>
+            <button type="button" class="vd-subtab vd-subtab--end" data-status="all">All Bookings <span class="vd-subtab-count" data-count-for="all">0</span></button>
           </div>
 
           <div class="vd-surface-body vd-surface-body--table">
@@ -479,7 +478,7 @@
               <span class="vd-kpi-label">Average Rating</span>
               <strong class="vd-kpi-value" id="vd-rev-avg"><span class="vd-skel vd-skel--kpi" style="width:52px;" aria-hidden="true"></span></strong>
             </div>
-            <button type="button" class="vd-kpi-card vd-kpi-card--interactive" data-rev-filter="unanswered">
+            <button type="button" class="vd-kpi-card vd-kpi-card--interactive is-active" data-rev-filter="unanswered">
               <span class="vd-kpi-label">Needs Reply</span>
               <strong class="vd-kpi-value" id="vd-rev-unanswered"><span class="vd-skel vd-skel--kpi" style="width:32px;" aria-hidden="true"></span></strong>
             </button>
@@ -495,9 +494,9 @@
 
           <div class="vd-surface" style="margin-top:24px;">
             <div class="vd-subtabs" id="vd-review-filters" role="tablist" aria-label="Filter client reviews">
-              <button type="button" class="vd-subtab" data-rev-status="unanswered">Needs Reply <span class="vd-subtab-count" data-rev-count="unanswered">0</span></button>
+              <button type="button" class="vd-subtab is-active" data-rev-status="unanswered">Needs Reply <span class="vd-subtab-count" data-rev-count="unanswered">0</span></button>
               <button type="button" class="vd-subtab" data-rev-status="replied">Replied <span class="vd-subtab-count" data-rev-count="replied">0</span></button>
-              <button type="button" class="vd-subtab vd-subtab--end is-active" data-rev-status="all">All <span class="vd-subtab-count" data-rev-count="all">0</span></button>
+              <button type="button" class="vd-subtab vd-subtab--end" data-rev-status="all">All <span class="vd-subtab-count" data-rev-count="all">0</span></button>
             </div>
 
             <div class="vd-surface-body vd-surface-body--table">
@@ -720,6 +719,6 @@
   <div class="flicksy-toast" id="flicksy-toast" role="status" aria-live="polite" hidden></div>
 
   <script src="../../js/api.js"></script>
-  <script src="../../js/vendor/dashboard.js?v=6"></script>
+  <script src="../../js/vendor/dashboard.js?v=12"></script>
 </body>
 </html>

@@ -302,6 +302,22 @@
     return Boolean(api && api.isAuthenticated() && user && user.role === "vendor");
   }
 
+  const STUDIO_SLUG_TO_ID = {
+    pbj: 1,
+    mvn: 2,
+    flashbox: 3,
+    selfiebooth: 4,
+    goodtake: 5,
+    fotografi: 6,
+  };
+
+  function getVendorStudioId() {
+    const api = window.FlicksyAPI;
+    const user = api ? api.getUser() : null;
+    const id = user?.studio?.studio_id ?? user?.studio_id;
+    return id ? Number(id) : null;
+  }
+
   function isPackagesPagePath(pathname) {
     const p = String(pathname || "").toLowerCase();
     return (
@@ -310,6 +326,70 @@
       p === "packages.html" ||
       p === "package-details.html"
     );
+  }
+
+  function isStudiosListPath(pathname) {
+    const p = String(pathname || "").toLowerCase();
+    return p.endsWith("/studios.html") || p === "studios.html";
+  }
+
+  function isStudioDetailsPath(pathname) {
+    const p = String(pathname || "").toLowerCase();
+    return p.endsWith("/studio-details.html") || p === "studio-details.html";
+  }
+
+  function resolveStudioIdFromUrl(url) {
+    const rawId = url.searchParams.get("id") || "1";
+    return STUDIO_SLUG_TO_ID[rawId.toLowerCase()] || Number(rawId) || 1;
+  }
+
+  function isOtherVendorStorefront(url) {
+    if (!isStudioDetailsPath(url.pathname)) return false;
+    const ownStudioId = getVendorStudioId();
+    if (!ownStudioId) return false;
+    return resolveStudioIdFromUrl(url) !== ownStudioId;
+  }
+
+  function openVendorStudiosModal({ redirectOnClose = false } = {}) {
+    const base = getHeaderBasePath();
+    const dashboardHref = `${base}pages/vendor/dashboard.html`;
+    const ownStudioId = getVendorStudioId();
+    const ownStorefrontHref = ownStudioId
+      ? `${base}pages/studios/studio-details.html?id=${ownStudioId}`
+      : dashboardHref;
+
+    openAccountQuickModal(
+      "CLIENT ACCESS ONLY",
+      "Sign In as a Client to View Studios",
+      `
+        <p style="margin:0;line-height:1.6;">
+          You're currently signed in as a vendor. Vendors can only view their own public storefront — sign in as a client to browse other studios.
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">
+          <a href="${dashboardHref}" class="modal-action-btn" style="text-align:center;text-decoration:none;">Go to Dashboard</a>
+          <button type="button" class="modal-action-btn modal-action-btn--secondary" id="nav-vendor-switch-client-studios-btn">Sign Out &amp; Switch to Client</button>
+        </div>
+      `,
+      {
+        onClose: redirectOnClose
+          ? () => {
+              window.location.href = ownStorefrontHref;
+            }
+          : null,
+      }
+    );
+
+    const switchBtn = document.getElementById("nav-vendor-switch-client-studios-btn");
+    if (switchBtn) {
+      switchBtn.addEventListener("click", async () => {
+        switchBtn.disabled = true;
+        switchBtn.textContent = "Signing out...";
+        accountModalOnClose = null;
+        const api = window.FlicksyAPI;
+        if (api) await api.logout();
+        window.location.href = `${base}pages/auth/login.html`;
+      });
+    }
   }
 
   function openVendorPackagesModal({ redirectOnClose = false } = {}) {
@@ -350,8 +430,18 @@
   }
 
   function enforceVendorPackagesGuard() {
-    if (isPackagesPagePath(window.location.pathname) && isSignedInVendor()) {
+    if (!isSignedInVendor()) return;
+    if (isPackagesPagePath(window.location.pathname)) {
       openVendorPackagesModal({ redirectOnClose: true });
+      return;
+    }
+    try {
+      const currentUrl = new URL(window.location.href);
+      if (isStudiosListPath(currentUrl.pathname) || isOtherVendorStorefront(currentUrl)) {
+        openVendorStudiosModal({ redirectOnClose: true });
+      }
+    } catch {
+      // Ignore malformed URL
     }
   }
 
@@ -870,6 +960,9 @@
       if (isPackagesPagePath(url.pathname)) {
         e.preventDefault();
         openVendorPackagesModal({ redirectOnClose: false });
+      } else if (isStudiosListPath(url.pathname) || isOtherVendorStorefront(url)) {
+        e.preventDefault();
+        openVendorStudiosModal({ redirectOnClose: false });
       }
     } catch {
       // Ignore malformed hrefs

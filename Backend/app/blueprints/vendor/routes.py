@@ -288,9 +288,22 @@ def update_package(package_id):
 def delete_package(package_id):
     user_id = request.current_user['user_id']
     studio_id = _get_vendor_studio_id(user_id)
+    permanent = request.args.get('permanent', '').lower() in ('1', 'true', 'yes')
 
     try:
         with get_db_cursor(commit=True) as cur:
+            if permanent:
+                cur.execute("SELECT package_id FROM packages WHERE package_id = %s AND studio_id = %s;", (package_id, studio_id))
+                if not cur.fetchone():
+                    return error_response("Package not found.", 404)
+
+                cur.execute("SELECT COUNT(*) AS cnt FROM bookings WHERE package_id = %s;", (package_id,))
+                if cur.fetchone()['cnt'] > 0:
+                    return error_response("Cannot permanently delete this package because it is linked to existing bookings. Deactivate it instead.", 409)
+
+                cur.execute("DELETE FROM packages WHERE package_id = %s AND studio_id = %s RETURNING package_id;", (package_id, studio_id))
+                return success_response(None, "Package deleted permanently.")
+
             # Soft deactivate package so historical bookings are unaffected
             cur.execute("UPDATE packages SET is_active = FALSE WHERE package_id = %s AND studio_id = %s RETURNING package_id;", (package_id, studio_id))
             deleted = cur.fetchone()
@@ -369,8 +382,21 @@ def update_addon(addon_id):
 def delete_addon(addon_id):
     user_id = request.current_user['user_id']
     studio_id = _get_vendor_studio_id(user_id)
+    permanent = request.args.get('permanent', '').lower() in ('1', 'true', 'yes')
     try:
         with get_db_cursor(commit=True) as cur:
+            if permanent:
+                cur.execute("SELECT addon_id FROM addons WHERE addon_id = %s AND studio_id = %s;", (addon_id, studio_id))
+                if not cur.fetchone():
+                    return error_response("Add-on not found.", 404)
+
+                cur.execute("SELECT COUNT(*) AS cnt FROM booking_addons WHERE addon_id = %s;", (addon_id,))
+                if cur.fetchone()['cnt'] > 0:
+                    return error_response("Cannot permanently delete this add-on because it is linked to existing bookings. Deactivate it instead.", 409)
+
+                cur.execute("DELETE FROM addons WHERE addon_id = %s AND studio_id = %s RETURNING addon_id;", (addon_id, studio_id))
+                return success_response(None, "Add-on deleted permanently.")
+
             cur.execute("UPDATE addons SET is_active = FALSE WHERE addon_id = %s AND studio_id = %s RETURNING addon_id;", (addon_id, studio_id))
             deleted = cur.fetchone()
             if not deleted:
@@ -449,8 +475,21 @@ def update_template(template_id):
 def delete_template(template_id):
     user_id = request.current_user['user_id']
     studio_id = _get_vendor_studio_id(user_id)
+    permanent = request.args.get('permanent', '').lower() in ('1', 'true', 'yes')
     try:
         with get_db_cursor(commit=True) as cur:
+            if permanent:
+                cur.execute("SELECT template_id FROM photostrip_templates WHERE template_id = %s AND studio_id = %s;", (template_id, studio_id))
+                if not cur.fetchone():
+                    return error_response("Template not found.", 404)
+
+                cur.execute("SELECT COUNT(*) AS cnt FROM bookings WHERE template_id = %s;", (template_id,))
+                if cur.fetchone()['cnt'] > 0:
+                    return error_response("Cannot permanently delete this template because it is linked to existing bookings. Deactivate it instead.", 409)
+
+                cur.execute("DELETE FROM photostrip_templates WHERE template_id = %s AND studio_id = %s RETURNING template_id;", (template_id, studio_id))
+                return success_response(None, "Template deleted permanently.")
+
             cur.execute("UPDATE photostrip_templates SET is_active = FALSE WHERE template_id = %s AND studio_id = %s RETURNING template_id;", (template_id, studio_id))
             deleted = cur.fetchone()
             if not deleted:
