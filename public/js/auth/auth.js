@@ -254,8 +254,8 @@
 
       const hiddenIcon = btn.querySelector(".auth-eye-icon--hidden");
       const visibleIcon = btn.querySelector(".auth-eye-icon--visible");
-      if (hiddenIcon) hiddenIcon.hidden = isCurrentlyPassword;
-      if (visibleIcon) visibleIcon.hidden = !isCurrentlyPassword;
+      if (hiddenIcon) hiddenIcon.toggleAttribute("hidden", isCurrentlyPassword);
+      if (visibleIcon) visibleIcon.toggleAttribute("hidden", !isCurrentlyPassword);
     });
   });
 
