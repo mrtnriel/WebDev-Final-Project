@@ -43,6 +43,59 @@
       .replace(/'/g, "&#39;");
   }
 
+  function openImageLightbox(imgUrl, altText = "Shared photo") {
+    if (!imgUrl) return;
+    let backdrop = document.getElementById("cp-image-lightbox");
+    if (!backdrop) {
+      backdrop = document.createElement("div");
+      backdrop.id = "cp-image-lightbox";
+      backdrop.className = "cp-lightbox-backdrop";
+      backdrop.setAttribute("role", "dialog");
+      backdrop.setAttribute("aria-modal", "true");
+      backdrop.setAttribute("aria-label", "Image preview");
+      backdrop.hidden = true;
+      backdrop.innerHTML = `
+        <button type="button" class="cp-lightbox-close" id="cp-lightbox-close" aria-label="Close image preview">×</button>
+        <div class="cp-lightbox-content">
+          <img class="cp-lightbox-img" id="cp-lightbox-img" src="" alt="" />
+        </div>
+      `;
+      document.body.appendChild(backdrop);
+
+      const closeLightbox = () => {
+        backdrop.hidden = true;
+        const img = document.getElementById("cp-lightbox-img");
+        if (img) img.src = "";
+      };
+
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop || e.target.id === "cp-lightbox-close") {
+          closeLightbox();
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !backdrop.hidden) {
+          closeLightbox();
+        }
+      });
+    }
+
+    const imgEl = document.getElementById("cp-lightbox-img");
+    if (imgEl) {
+      imgEl.src = imgUrl;
+      imgEl.alt = altText;
+    }
+    backdrop.hidden = false;
+  }
+
+  document.addEventListener("click", (e) => {
+    const trigger = e.target?.closest?.("[data-lightbox-src]");
+    if (!trigger) return;
+    e.preventDefault();
+    openImageLightbox(trigger.dataset.lightboxSrc, trigger.dataset.lightboxAlt || "Shared photo");
+  });
+
   function showToast(msg) {
     if (!toastEl) return;
     toastEl.textContent = msg;
@@ -153,7 +206,7 @@
             .slice(0, 6)
             .map(
               (url) =>
-                `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="cp-shared-thumb"><img src="${escapeHtml(url)}" alt="Shared attachment" /></a>`
+                `<button type="button" class="cp-shared-thumb" data-lightbox-src="${escapeHtml(url)}" data-lightbox-alt="Shared attachment" aria-label="View shared photo"><img src="${escapeHtml(url)}" alt="Shared attachment" /></button>`
             )
             .join("")
         : `<p style="grid-column:1/-1;font-size:13px;color:#888;margin:0;">No files shared in this chat yet.</p>`;
@@ -223,7 +276,7 @@
             .map((m) => {
               const isMine = Number(m.sender_id) === Number(currentUser.user_id);
               const imgHtml = m.attachment_url
-                ? `<a href="${escapeHtml(m.attachment_url)}" target="_blank" rel="noopener noreferrer"><img src="${escapeHtml(m.attachment_url)}" alt="Attachment" class="cp-msg-attachment" /></a>`
+                ? `<button type="button" class="cp-msg-attachment-btn" data-lightbox-src="${escapeHtml(m.attachment_url)}" data-lightbox-alt="Attachment" aria-label="View shared photo"><img src="${escapeHtml(m.attachment_url)}" alt="Attachment" class="cp-msg-attachment" /></button>`
                 : "";
               return `
                 <div class="cp-msg-row${isMine ? " cp-msg-row--client" : ""}">

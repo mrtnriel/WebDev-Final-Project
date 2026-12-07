@@ -19,7 +19,7 @@
   />
 
   <link rel="stylesheet" href="../../css/styles.css?v=2" />
-  <link rel="stylesheet" href="../../css/vendor/vendor.css?v=17" />
+  <link rel="stylesheet" href="../../css/vendor/vendor.css?v=20" />
 </head>
 <body class="vendor-app-body">
   <!-- Full-Viewport App Shell (No Public Navbar / No Public Footer) -->
@@ -517,40 +517,100 @@
           </div>
         </section>
 
-        <!-- TAB 4: Client Inbox -->
+        <!-- TAB 4: Client Inbox (3-Column Workspace Matching Client Chat) -->
         <section class="vd-surface" id="panel-messages" data-panel="messages" hidden>
           <div class="vd-surface-body">
-            <div class="vd-chat-layout">
-              <aside class="vd-chat-threads" id="vd-chat-threads" aria-label="Conversation threads" aria-busy="true">
-                <span class="flicksy-skeleton-sr" role="status">Loading inbox...</span>
-                <div class="flicksy-skeleton--stack">
-                  <div class="flicksy-skeleton--thread" aria-hidden="true">
-                    <div class="flicksy-skeleton flicksy-skeleton--circle"></div>
-                    <div class="flicksy-skeleton--row-body">
-                      <div class="flicksy-skeleton flicksy-skeleton--text" style="width:55%;"></div>
-                      <div class="flicksy-skeleton flicksy-skeleton--text" style="width:82%;"></div>
-                    </div>
+            <div class="vd-chat-shell" id="vd-chat-shell">
+              <!-- Left Column: Conversations -->
+              <aside class="vd-inbox-col" aria-label="Conversations">
+                <div class="vd-inbox-controls">
+                  <input
+                    type="search"
+                    id="vd-chat-search"
+                    class="vd-chat-search-input"
+                    placeholder="Search conversations"
+                    aria-label="Search conversations"
+                    autocomplete="off"
+                  />
+                  <div class="vd-chat-filter-pills" role="tablist" aria-label="Filter conversations">
+                    <button type="button" class="vd-chat-filter-pill is-active" data-chat-filter="all" role="tab" aria-selected="true">All</button>
+                    <button type="button" class="vd-chat-filter-pill" data-chat-filter="unread" id="vd-chat-unread-tab" role="tab" aria-selected="false">Unread (0)</button>
                   </div>
-                  <div class="flicksy-skeleton--thread" aria-hidden="true">
-                    <div class="flicksy-skeleton flicksy-skeleton--circle"></div>
-                    <div class="flicksy-skeleton--row-body">
-                      <div class="flicksy-skeleton flicksy-skeleton--text" style="width:48%;"></div>
-                      <div class="flicksy-skeleton flicksy-skeleton--text" style="width:76%;"></div>
+                </div>
+
+                <div class="vd-chat-threads" id="vd-chat-threads" aria-live="polite" aria-busy="true">
+                  <span class="flicksy-skeleton-sr" role="status">Loading chats...</span>
+                  <div class="flicksy-skeleton--stack" style="padding:8px;">
+                    <div class="flicksy-skeleton--thread" aria-hidden="true">
+                      <div class="flicksy-skeleton flicksy-skeleton--circle"></div>
+                      <div class="flicksy-skeleton--row-body">
+                        <div class="flicksy-skeleton flicksy-skeleton--text" style="width:55%;"></div>
+                        <div class="flicksy-skeleton flicksy-skeleton--text" style="width:82%;"></div>
+                      </div>
+                    </div>
+                    <div class="flicksy-skeleton--thread" aria-hidden="true">
+                      <div class="flicksy-skeleton flicksy-skeleton--circle"></div>
+                      <div class="flicksy-skeleton--row-body">
+                        <div class="flicksy-skeleton flicksy-skeleton--text" style="width:48%;"></div>
+                        <div class="flicksy-skeleton flicksy-skeleton--text" style="width:76%;"></div>
+                      </div>
                     </div>
                   </div>
                 </div>
               </aside>
 
-              <div class="vd-chat-thread-view">
-                <div class="vd-chat-header" id="vd-chat-header">Select a conversation to view messages</div>
-                <div class="vd-chat-messages" id="vd-chat-messages">
-                  <p class="vd-muted">No conversation selected.</p>
+              <!-- Center Column: Active Chat Workspace -->
+              <div class="vd-chat-col">
+                <header class="vd-chat-header">
+                  <button type="button" class="vd-chat-back-btn" id="vd-chat-mobile-back" aria-label="Back to conversations">
+                    ← Chats
+                  </button>
+                  <div class="vd-chat-avatar" id="vd-chat-active-avatar">C</div>
+                  <div class="vd-chat-header-meta">
+                    <h2 class="vd-chat-header__name" id="vd-chat-header">Select a conversation</h2>
+                    <p class="vd-chat-header__sub" id="vd-chat-sub">Choose a client thread from the left to read or reply</p>
+                  </div>
+                </header>
+
+                <div class="vd-chat-messages" id="vd-chat-messages" aria-live="polite">
+                  <p class="vd-chat-empty-hint">Select a conversation to view messages.</p>
                 </div>
-                <form class="vd-chat-compose" id="vd-chat-form" hidden>
-                  <input type="text" id="vd-chat-input" class="vd-input" placeholder="Type a reply to the client..." autocomplete="off" required />
-                  <button type="submit" class="vd-btn vd-btn--primary">Send</button>
+
+                <form class="vd-chat-compose" id="vd-chat-form">
+                  <div class="vd-chat-attachment-preview" id="vd-chat-attachment-preview" hidden>
+                    <img id="vd-chat-attachment-thumb" src="" alt="Photo preview" />
+                    <span class="vd-chat-attachment-name" id="vd-chat-attachment-name">Photo attached</span>
+                    <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm" id="vd-chat-attachment-clear" aria-label="Remove attached photo">×</button>
+                  </div>
+                  <textarea
+                    id="vd-chat-input"
+                    class="vd-chat-composer-input"
+                    placeholder="Write a message..."
+                    rows="2"
+                    disabled
+                  ></textarea>
+                  <div class="vd-chat-composer-actions">
+                    <div>
+                      <input type="file" id="vd-chat-file" accept="image/*" hidden />
+                      <button type="button" class="vd-chat-attach-btn" id="vd-chat-attach-btn" disabled>
+                        <span>＋</span>
+                        <span id="vd-chat-attach-label">Attach file</span>
+                      </button>
+                    </div>
+                    <button type="submit" class="vd-chat-send-btn" id="vd-chat-send-btn" disabled>Send</button>
+                  </div>
                 </form>
               </div>
+
+              <!-- Right Column: About the Booking -->
+              <aside class="vd-booking-side" aria-label="About the Booking">
+                <div class="vd-booking-side__head">About the Booking</div>
+                <div class="vd-booking-side__body" id="vd-chat-booking-side">
+                  <p style="color:#6b6b6b;font-size:14px;margin:0;">
+                    Select a client conversation to see their related booking summary and shared files.
+                  </p>
+                </div>
+              </aside>
             </div>
           </div>
         </section>
@@ -719,6 +779,6 @@
   <div class="flicksy-toast" id="flicksy-toast" role="status" aria-live="polite" hidden></div>
 
   <script src="../../js/api.js"></script>
-  <script src="../../js/vendor/dashboard.js?v=12"></script>
+  <script src="../../js/vendor/dashboard.js?v=15"></script>
 </body>
 </html>
