@@ -33,6 +33,27 @@
   let searchQuery = "";
   let activeConvId = null;
   let pendingAttachmentUrl = null;
+  let lastThreadsSig = "";
+  let lastMessagesSig = "";
+  let isPollInFlight = false;
+  let pollTimer = null;
+
+  function getThreadsSignature(list) {
+    return (list || [])
+      .map((c) => `${c.conversation_id}:${c.last_message || ""}:${c.unread_count || 0}`)
+      .join("|");
+  }
+
+  function getMessagesSignature(list) {
+    return (list || [])
+      .map((m) => `${m.message_id}:${m.body || ""}:${m.attachment_url || ""}`)
+      .join("|");
+  }
+
+  function isNearBottom(el, threshold = 80) {
+    if (!el) return true;
+    return el.scrollHeight - el.scrollTop - el.clientHeight < threshold;
+  }
 
   const TRASH_ICON_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6h14Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 11v6M14 11v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
 
@@ -188,6 +209,29 @@
     return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   }
 
+  function formatDayLabel(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    const today = new Date();
+    const sameDay = (a, b) =>
+      a.getFullYear() === b.getFullYear() &&
+      a.getMonth() === b.getMonth() &&
+      a.getDate() === b.getDate();
+    if (sameDay(d, today)) return "Today";
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+    if (sameDay(d, yesterday)) return "Yesterday";
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  }
+
+  function formatTimeOnly(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  }
+
   function formatTimestamp(iso) {
     if (!iso) return "";
     const d = new Date(iso);
@@ -314,6 +358,116 @@
     });
   }
 
+  function renderMessagesHistory(convId, conv, msgs, { autoScroll = true } = {}) {
+    if (msgs.length === 0) {
+      historyEl.innerHTML = `<p style="margin:auto;color:#6b6b6b;font-size:14px;">No messages yet. Say hello to ${escapeHtml(conv.studio_name)}!</p>`;
+      return;
+    }
+
+    let lastDayKey = "";
+    historyEl.innerHTML = msgs
+      .map((m) => {
+        const isMine = Number(m.sender_id) === Number(currentUser.user_id);
+        const d = m.sent_at ? new Date(m.sent_at) : null;
+        const dayKey = d && !Number.isNaN(d.getTime())
+          ? `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+          : "";
+        let dayDividerHtml = "";
+        if (dayKey && dayKey !== lastDayKey) {
+          lastDayKey = dayKey;
+          dayDividerHtml = `<p class="cp-chat-timestamp">${escapeHtml(formatDayLabel(m.sent_at))}</p>`;
+        }
+        const timeStr = formatTimeOnly(m.sent_at);
+        const fullTimeStr = formatTimestamp(m.sent_at);
+        const imgHtml = m.attachment_url
+          ? `<button type="button" class="cp-msg-attachment-btn" data-lightbox-src="${escapeHtml(m.attachment_url)}" data-lightbox-alt="Attachment" aria-label="View shared photo"><img src="${escapeHtml(m.attachment_url)}" alt="Attachment" class="cp-msg-attachment" /></button>`
+          : "";
+        const deleteBtnHtml = isMine
+          ? `<button type="button" class="cp-msg-delete-btn" data-delete-msg="${m.message_id}" title="Delete message" aria-label="Delete message">${TRASH_ICON_SVG}</button>`
+          : "";
+        return `
+          ${dayDividerHtml}
+          <div class="cp-msg-row${isMine ? " cp-msg-row--client" : ""}">
+            ${deleteBtnHtml}
+            <div class="cp-msg-stack">
+              <div class="cp-msg-bubble">
+                ${m.body ? `<div>${escapeHtml(m.body)}</div>` : ""}
+                ${imgHtml}
+              </div>
+              ${timeStr ? `<span class="cp-msg-time" title="${escapeHtml(fullTimeStr)}">${escapeHtml(timeStr)}</span>` : ""}
+            </div>
+          </div>`;
+      })
+      .join("");
+
+    historyEl.querySelectorAll("[data-delete-msg]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        openDeleteMessageConfirm(convId, Number(btn.dataset.deleteMsg));
+      });
+    });
+
+    if (autoScroll) {
+      scrollChatToBottom(historyEl);
+    }
+  }
+
+  async function pollChatSilently() {
+    if (isPollInFlight || document.visibilityState !== "visible") return;
+    if (!api || !api.isAuthenticated()) return;
+
+    isPollInFlight = true;
+    try {
+      const targetConvId = activeConvId;
+      const [convRes, msgRes] = await Promise.all([
+        api.get("/conversations"),
+        targetConvId ? api.get(`/conversations/${targetConvId}/messages`) : Promise.resolve(null),
+      ]);
+
+      const nextThreads = Array.isArray(convRes?.data) ? convRes.data : [];
+      const nextThreadsSig = getThreadsSignature(nextThreads);
+      if (nextThreadsSig !== lastThreadsSig) {
+        conversations = nextThreads;
+        if (targetConvId) {
+          const activeConv = conversations.find((c) => Number(c.conversation_id) === Number(targetConvId));
+          if (activeConv) activeConv.unread_count = 0;
+        }
+        lastThreadsSig = getThreadsSignature(conversations);
+        renderThreads();
+      }
+
+      if (msgRes && Number(targetConvId) === Number(activeConvId)) {
+        const nextMsgs = Array.isArray(msgRes.data) ? msgRes.data : [];
+        const nextMsgsSig = getMessagesSignature(nextMsgs);
+        if (nextMsgsSig !== lastMessagesSig) {
+          const shouldAutoScroll = isNearBottom(historyEl);
+          lastMessagesSig = nextMsgsSig;
+          const conv = conversations.find((c) => Number(c.conversation_id) === Number(targetConvId));
+          if (conv) {
+            renderMessagesHistory(targetConvId, conv, nextMsgs, { autoScroll: shouldAutoScroll });
+            const lastMsg = nextMsgs[nextMsgs.length - 1];
+            conv.last_message = lastMsg ? (lastMsg.body || "[Attachment]") : "";
+            renderThreads();
+            renderBookingContext(conv, nextMsgs);
+          }
+        }
+      }
+    } catch {
+      // Ignore transient polling errors
+    } finally {
+      isPollInFlight = false;
+    }
+  }
+
+  function startChatPolling() {
+    if (pollTimer) return;
+    pollTimer = setInterval(pollChatSilently, 4000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        pollChatSilently();
+      }
+    });
+  }
+
   async function selectConversation(convId) {
     activeConvId = convId;
     const conv = conversations.find((c) => Number(c.conversation_id) === Number(convId));
@@ -340,44 +494,12 @@
     try {
       const res = await api.get(`/conversations/${convId}/messages`);
       const msgs = Array.isArray(res.data) ? res.data : [];
-
-      if (msgs.length === 0) {
-        historyEl.innerHTML = `<p style="margin:auto;color:#6b6b6b;font-size:14px;">No messages yet. Say hello to ${escapeHtml(conv.studio_name)}!</p>`;
-      } else {
-        const firstTime = formatTimestamp(msgs[0].sent_at);
-        historyEl.innerHTML =
-          (firstTime ? `<p class="cp-chat-timestamp">${escapeHtml(firstTime)}</p>` : "") +
-          msgs
-            .map((m) => {
-              const isMine = Number(m.sender_id) === Number(currentUser.user_id);
-              const imgHtml = m.attachment_url
-                ? `<button type="button" class="cp-msg-attachment-btn" data-lightbox-src="${escapeHtml(m.attachment_url)}" data-lightbox-alt="Attachment" aria-label="View shared photo"><img src="${escapeHtml(m.attachment_url)}" alt="Attachment" class="cp-msg-attachment" /></button>`
-                : "";
-              const deleteBtnHtml = isMine
-                ? `<button type="button" class="cp-msg-delete-btn" data-delete-msg="${m.message_id}" title="Delete message" aria-label="Delete message">${TRASH_ICON_SVG}</button>`
-                : "";
-              return `
-                <div class="cp-msg-row${isMine ? " cp-msg-row--client" : ""}">
-                  ${deleteBtnHtml}
-                  <div class="cp-msg-bubble">
-                    ${m.body ? `<div>${escapeHtml(m.body)}</div>` : ""}
-                    ${imgHtml}
-                  </div>
-                </div>`;
-            })
-            .join("");
-
-        historyEl.querySelectorAll("[data-delete-msg]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            openDeleteMessageConfirm(convId, Number(btn.dataset.deleteMsg));
-          });
-        });
-
-        scrollChatToBottom(historyEl);
-      }
+      lastMessagesSig = getMessagesSignature(msgs);
+      renderMessagesHistory(convId, conv, msgs, { autoScroll: true });
 
       const lastMsg = msgs[msgs.length - 1];
       conv.last_message = lastMsg ? (lastMsg.body || "[Attachment]") : "";
+      lastThreadsSig = getThreadsSignature(conversations);
       renderThreads();
       renderBookingContext(conv, msgs);
     } catch (err) {
@@ -486,10 +608,12 @@
       ]);
 
       conversations = Array.isArray(convRes.data) ? convRes.data : [];
+      lastThreadsSig = getThreadsSignature(conversations);
       bookings = Array.isArray(bookingsRes.data) ? bookingsRes.data : [];
       (pkgRes.data || []).forEach((p) => {
         if (p.package_id && p.image_url) packagesById[p.package_id] = p.image_url;
       });
+      startChatPolling();
 
       if (targetStudioId) {
         let existing = conversations.find((c) => Number(c.studio_id) === targetStudioId);
