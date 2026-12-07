@@ -630,8 +630,8 @@
       menu.classList.add("nav-account-dropdown--signed-in");
       menu.classList.remove("nav-account-dropdown--signed-out");
 
-      const isVendor = user.role === "vendor";
-      const menuItemsHtml = isVendor
+      const isDashboardOnlyRole = user.role === "vendor" || user.role === "admin";
+      const menuItemsHtml = isDashboardOnlyRole
         ? `
           <button type="button" class="nav-dd-row" role="menuitem" data-dd-action="dashboard">
             <span class="nav-dd-icon" aria-hidden="true">
