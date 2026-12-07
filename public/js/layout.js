@@ -341,7 +341,7 @@
 
     if (action === "bookings") {
       openAccountQuickModal(
-        "MY BOOKINGS",
+        "BOOKINGS",
         "Your Photobooth Reservations",
         window.FlicksySkeleton
           ? window.FlicksySkeleton.rows(3, { label: "Loading your bookings..." })
@@ -352,7 +352,7 @@
         const list = Array.isArray(res.data) ? res.data : [];
         if (list.length === 0) {
           openAccountQuickModal(
-            "MY BOOKINGS",
+            "BOOKINGS",
             "No Bookings Yet",
             `<p>You haven't submitted a booking request yet.</p><a href="${base}pages/packages/packages.html" class="modal-action-btn" style="text-align:center;">Browse Packages</a>`
           );
@@ -374,9 +374,9 @@
             </div>`
           )
           .join("");
-        openAccountQuickModal("MY BOOKINGS", `Your Reservations (${list.length})`, `<div>${rows}</div>`);
+        openAccountQuickModal("BOOKINGS", `Your Reservations (${list.length})`, `<div>${rows}</div>`);
       } catch (err) {
-        openAccountQuickModal("MY BOOKINGS", "Unable to Load Bookings", `<p>${escapeHtml(err.message)}</p>`);
+        openAccountQuickModal("BOOKINGS", "Unable to Load Bookings", `<p>${escapeHtml(err.message)}</p>`);
       }
       return;
     }
@@ -477,7 +477,7 @@
         <div class="nav-dd-divider" role="separator"></div>
         <button type="button" class="nav-dd-row" role="menuitem" data-dd-action="bookings">
           <span class="nav-dd-icon"><img src="${base}assets/013b2.svg" alt="" /></span>
-          <span class="nav-dd-label">My Bookings</span>
+          <span class="nav-dd-label">Bookings</span>
         </button>
         <button type="button" class="nav-dd-row" role="menuitem" data-dd-action="messages">
           <span class="nav-dd-icon"><img src="${base}assets/2f297.svg" alt="" /></span>
