@@ -16,7 +16,7 @@
   />
 
   <link rel="stylesheet" href="../../css/styles.css?v=2" />
-  <link rel="stylesheet" href="../../css/client/client.css" />
+  <link rel="stylesheet" href="../../css/client/client.css?v=6" />
 </head>
 <body class="client-page">
   <header class="site-header" id="top" data-shared-header data-base-path="../../" data-active-nav="client"></header>
@@ -58,26 +58,38 @@
 
         <div id="cs-grid" class="cp-saved-grid" role="tabpanel" aria-labelledby="tab-packages" aria-live="polite" aria-busy="true">
           <span class="flicksy-skeleton-sr" role="status">Loading your favorites...</span>
-          <div class="flicksy-skeleton--card" aria-hidden="true">
-            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:45%;"></div>
-            <div class="flicksy-skeleton flicksy-skeleton--media"></div>
-            <div class="flicksy-skeleton flicksy-skeleton--title"></div>
-            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:40%;"></div>
-            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:85%;"></div>
+          <div class="cp-fav-skeleton" aria-hidden="true">
+            <div class="flicksy-skeleton cp-fav-skeleton__media"></div>
+            <div class="cp-fav-skeleton__body">
+              <div class="flicksy-skeleton cp-fav-skeleton__title"></div>
+              <div class="flicksy-skeleton cp-fav-skeleton__sub"></div>
+              <div class="cp-fav-skeleton__bottom">
+                <div class="flicksy-skeleton cp-fav-skeleton__price"></div>
+                <div class="flicksy-skeleton cp-fav-skeleton__rating"></div>
+              </div>
+            </div>
           </div>
-          <div class="flicksy-skeleton--card" aria-hidden="true">
-            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:45%;"></div>
-            <div class="flicksy-skeleton flicksy-skeleton--media"></div>
-            <div class="flicksy-skeleton flicksy-skeleton--title"></div>
-            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:40%;"></div>
-            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:85%;"></div>
+          <div class="cp-fav-skeleton" aria-hidden="true">
+            <div class="flicksy-skeleton cp-fav-skeleton__media"></div>
+            <div class="cp-fav-skeleton__body">
+              <div class="flicksy-skeleton cp-fav-skeleton__title"></div>
+              <div class="flicksy-skeleton cp-fav-skeleton__sub"></div>
+              <div class="cp-fav-skeleton__bottom">
+                <div class="flicksy-skeleton cp-fav-skeleton__price"></div>
+                <div class="flicksy-skeleton cp-fav-skeleton__rating"></div>
+              </div>
+            </div>
           </div>
-          <div class="flicksy-skeleton--card" aria-hidden="true">
-            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:45%;"></div>
-            <div class="flicksy-skeleton flicksy-skeleton--media"></div>
-            <div class="flicksy-skeleton flicksy-skeleton--title"></div>
-            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:40%;"></div>
-            <div class="flicksy-skeleton flicksy-skeleton--text" style="width:85%;"></div>
+          <div class="cp-fav-skeleton" aria-hidden="true">
+            <div class="flicksy-skeleton cp-fav-skeleton__media"></div>
+            <div class="cp-fav-skeleton__body">
+              <div class="flicksy-skeleton cp-fav-skeleton__title"></div>
+              <div class="flicksy-skeleton cp-fav-skeleton__sub"></div>
+              <div class="cp-fav-skeleton__bottom">
+                <div class="flicksy-skeleton cp-fav-skeleton__price"></div>
+                <div class="flicksy-skeleton cp-fav-skeleton__rating"></div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -90,6 +102,6 @@
 
   <script src="../../js/api.js"></script>
   <script src="../../js/layout.js"></script>
-  <script src="../../js/client/saved.js"></script>
+  <script src="../../js/client/saved.js?v=4"></script>
 </body>
 </html>

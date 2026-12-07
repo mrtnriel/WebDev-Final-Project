@@ -24,9 +24,8 @@
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean);
-    if (parts.length <= 2) return parts.join(", ") || "Metro Manila";
-    const extra = parts.length - 2;
-    return `${parts.slice(0, 2).join(", ")} +${extra} ${extra === 1 ? "area" : "areas"}`;
+    if (parts.length <= 1) return parts[0] || "Metro Manila";
+    return `${parts[0]} +${parts.length - 1}`;
   }
 
   function escapeHtml(str) {
@@ -124,67 +123,55 @@
         data-locations="${escapeHtml(serviceAreas)}"
         data-keywords="${escapeHtml(`${pkg.package_name} ${pkg.studio_name} ${pkg.description || ""}`)}"
       >
-        <a href="${detailsHref}" class="pkg-card-media" aria-label="View ${escapeHtml(pkg.package_name)}">
-          <img
-            src="${escapeHtml(imgUrl)}"
-            alt="${escapeHtml(pkg.package_name)} photobooth"
-            class="pkg-card-img"
-            loading="lazy"
-          />
-          <span class="pkg-rating" aria-label="${ratingScore} out of 5 stars">
-            <span class="pkg-rating-star" aria-hidden="true">★</span>
-            <span class="pkg-rating-score">${ratingScore}</span>
-            <span class="pkg-rating-count">${reviewLabel}</span>
-          </span>
-        </a>
-
-        <div class="pkg-card-body">
-          <p class="pkg-card-studio">${escapeHtml(pkg.studio_name)}</p>
-
-          <h3 class="pkg-card-title">
-            <a href="${detailsHref}">${escapeHtml(pkg.package_name)}</a>
-          </h3>
-
-          <p class="pkg-card-desc">${escapeHtml(pkg.description || "")}</p>
-
-          <p class="pkg-card-area" title="${escapeHtml(serviceAreas)}">
-            <svg class="pkg-area-icon" width="12" height="14" viewBox="4.5 2.5 15 19.5" fill="none" aria-hidden="true">
-              <path d="M12 21s-6.5-5.35-6.5-11A6.5 6.5 0 1 1 18.5 10c0 5.65-6.5 11-6.5 11Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-              <circle cx="12" cy="10" r="2.25" stroke="currentColor" stroke-width="2"/>
-            </svg>
-            <span>${escapeHtml(serviceAreasShort)}</span>
-          </p>
-
-          <div class="pkg-card-footer">
-            <p class="pkg-card-price">${formatPeso(pkg.price, { compact: true })}</p>
-            <a href="${detailsHref}" class="pkg-configure-btn" data-package-id="${pkg.package_id}">
-              <span>View More</span>
-              <svg class="pkg-btn-arrow" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path d="M3.5 8h9m0 0-3.5-3.5M12.5 8 9 11.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </a>
+        <a href="${detailsHref}" class="pkg-card-link" data-package-id="${pkg.package_id}">
+          <div class="pkg-card-media">
+            <img
+              src="${escapeHtml(imgUrl)}"
+              alt="${escapeHtml(pkg.package_name)} photobooth"
+              class="pkg-card-img"
+              loading="lazy"
+            />
           </div>
-        </div>
+
+          <div class="pkg-card-body">
+            <h3 class="pkg-card-title">${escapeHtml(pkg.package_name)}</h3>
+            <p class="pkg-card-sub" title="${escapeHtml(`${pkg.studio_name} · ${serviceAreas}`)}">
+              ${escapeHtml(pkg.studio_name)} · ${escapeHtml(serviceAreasShort)}
+            </p>
+
+            <div class="pkg-card-bottom">
+              <p class="pkg-card-price">${formatPeso(pkg.price, { compact: true })}</p>
+              <p class="pkg-rating" aria-label="${ratingScore} out of 5 stars">
+                <span class="pkg-rating-star" aria-hidden="true">★</span>
+                <span class="pkg-rating-score">${ratingScore}</span>
+                <span class="pkg-rating-count">${reviewLabel}</span>
+              </p>
+            </div>
+          </div>
+        </a>
       </article>`;
   }
 
   function renderLoadingSkeletons() {
     if (!gridEl) return;
     gridEl.setAttribute("aria-busy", "true");
-    gridEl.innerHTML = window.FlicksySkeleton
-      ? window.FlicksySkeleton.cards(6, { label: "Loading photobooth packages..." })
-      : Array.from({ length: 6 })
-          .map(
-            () => `
-        <div class="flicksy-skeleton--card" aria-hidden="true">
-          <div class="flicksy-skeleton flicksy-skeleton--text" style="width:45%;"></div>
-          <div class="flicksy-skeleton flicksy-skeleton--media"></div>
-          <div class="flicksy-skeleton flicksy-skeleton--title"></div>
-          <div class="flicksy-skeleton flicksy-skeleton--text" style="width:40%;"></div>
-          <div class="flicksy-skeleton flicksy-skeleton--text" style="width:85%;"></div>
+    const cardsHtml = Array.from({ length: 6 })
+      .map(
+        () => `
+        <div class="pkg-skeleton-card" aria-hidden="true">
+          <div class="flicksy-skeleton pkg-skeleton-media"></div>
+          <div class="pkg-skeleton-body">
+            <div class="flicksy-skeleton pkg-skeleton-title"></div>
+            <div class="flicksy-skeleton pkg-skeleton-sub"></div>
+            <div class="pkg-skeleton-bottom">
+              <div class="flicksy-skeleton pkg-skeleton-price"></div>
+              <div class="flicksy-skeleton pkg-skeleton-rating"></div>
+            </div>
+          </div>
         </div>`
-          )
-          .join("");
+      )
+      .join("");
+    gridEl.innerHTML = `<span class="flicksy-skeleton-sr" role="status">Loading photobooth packages...</span>${cardsHtml}`;
   }
 
   function renderErrorState(message) {

@@ -20,7 +20,7 @@
   />
 
   <link rel="stylesheet" href="../../css/styles.css?v=2" />
-  <link rel="stylesheet" href="../../css/packages/packages.css?v=6" />
+  <link rel="stylesheet" href="../../css/packages/packages.css?v=9" />
 </head>
 <body class="packages-page">
   <!-- Shared Sticky Top Navigation Bar (rendered by js/layout.js) -->
@@ -157,26 +157,38 @@
         <div class="pkg-grid-column">
           <div class="pkg-grid" id="packages-grid" aria-busy="true">
             <span class="flicksy-skeleton-sr" role="status">Loading photobooth packages...</span>
-            <div class="flicksy-skeleton--card" aria-hidden="true">
-              <div class="flicksy-skeleton flicksy-skeleton--text" style="width:45%;"></div>
-              <div class="flicksy-skeleton flicksy-skeleton--media"></div>
-              <div class="flicksy-skeleton flicksy-skeleton--title"></div>
-              <div class="flicksy-skeleton flicksy-skeleton--text" style="width:40%;"></div>
-              <div class="flicksy-skeleton flicksy-skeleton--text" style="width:85%;"></div>
+            <div class="pkg-skeleton-card" aria-hidden="true">
+              <div class="flicksy-skeleton pkg-skeleton-media"></div>
+              <div class="pkg-skeleton-body">
+                <div class="flicksy-skeleton pkg-skeleton-title"></div>
+                <div class="flicksy-skeleton pkg-skeleton-sub"></div>
+                <div class="pkg-skeleton-bottom">
+                  <div class="flicksy-skeleton pkg-skeleton-price"></div>
+                  <div class="flicksy-skeleton pkg-skeleton-rating"></div>
+                </div>
+              </div>
             </div>
-            <div class="flicksy-skeleton--card" aria-hidden="true">
-              <div class="flicksy-skeleton flicksy-skeleton--text" style="width:45%;"></div>
-              <div class="flicksy-skeleton flicksy-skeleton--media"></div>
-              <div class="flicksy-skeleton flicksy-skeleton--title"></div>
-              <div class="flicksy-skeleton flicksy-skeleton--text" style="width:40%;"></div>
-              <div class="flicksy-skeleton flicksy-skeleton--text" style="width:85%;"></div>
+            <div class="pkg-skeleton-card" aria-hidden="true">
+              <div class="flicksy-skeleton pkg-skeleton-media"></div>
+              <div class="pkg-skeleton-body">
+                <div class="flicksy-skeleton pkg-skeleton-title"></div>
+                <div class="flicksy-skeleton pkg-skeleton-sub"></div>
+                <div class="pkg-skeleton-bottom">
+                  <div class="flicksy-skeleton pkg-skeleton-price"></div>
+                  <div class="flicksy-skeleton pkg-skeleton-rating"></div>
+                </div>
+              </div>
             </div>
-            <div class="flicksy-skeleton--card" aria-hidden="true">
-              <div class="flicksy-skeleton flicksy-skeleton--text" style="width:45%;"></div>
-              <div class="flicksy-skeleton flicksy-skeleton--media"></div>
-              <div class="flicksy-skeleton flicksy-skeleton--title"></div>
-              <div class="flicksy-skeleton flicksy-skeleton--text" style="width:40%;"></div>
-              <div class="flicksy-skeleton flicksy-skeleton--text" style="width:85%;"></div>
+            <div class="pkg-skeleton-card" aria-hidden="true">
+              <div class="flicksy-skeleton pkg-skeleton-media"></div>
+              <div class="pkg-skeleton-body">
+                <div class="flicksy-skeleton pkg-skeleton-title"></div>
+                <div class="flicksy-skeleton pkg-skeleton-sub"></div>
+                <div class="pkg-skeleton-bottom">
+                  <div class="flicksy-skeleton pkg-skeleton-price"></div>
+                  <div class="flicksy-skeleton pkg-skeleton-rating"></div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -209,6 +221,6 @@
 
   <script src="../../js/api.js"></script>
   <script src="../../js/layout.js"></script>
-  <script src="../../js/packages/packages.js?v=6"></script>
+  <script src="../../js/packages/packages.js?v=8"></script>
 </body>
 </html>
