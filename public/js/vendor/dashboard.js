@@ -88,9 +88,48 @@
     if (e.key === "Escape" && modalBackdrop && !modalBackdrop.hidden) closeModal();
   });
 
+  function renderBookingsSkeleton(count = 4, label = "Loading studio bookings...") {
+    const widths = [
+      { d: 92, t: 56, p: "46%", v: "74%", c: 104, a: 68, s: 96 },
+      { d: 88, t: 52, p: "52%", v: "68%", c: 96, a: 64, s: 76 },
+      { d: 96, t: 54, p: "42%", v: "70%", c: 110, a: 72, s: 80 },
+      { d: 86, t: 50, p: "48%", v: "62%", c: 92, a: 66, s: 74 },
+    ];
+    const rows = Array.from({ length: count }, (_, idx) => {
+      const w = widths[idx % widths.length];
+      return `
+        <div class="vd-bk-row vd-bk-row--skeleton">
+          <div class="vd-bk-date"><span class="vd-skel" style="width:${w.d}px;height:13px;"></span><span class="vd-skel vd-skel--sub" style="width:${w.t}px;height:11px;"></span></div>
+          <div class="vd-bk-info"><span class="vd-skel" style="width:${w.p};height:14px;"></span><span class="vd-skel vd-skel--sub" style="width:${w.v};height:11px;"></span></div>
+          <div class="vd-bk-client"><span class="vd-skel" style="width:${w.c}px;height:13px;"></span></div>
+          <div class="vd-bk-amount"><span class="vd-skel" style="width:${w.a}px;height:14px;"></span><span class="vd-skel vd-skel--sub" style="width:38px;height:11px;"></span></div>
+          <div class="vd-bk-status-col"><span class="vd-skel" style="width:${w.s}px;height:13px;"></span></div>
+          <div class="vd-bk-chevron-col"></div>
+        </div>`;
+    }).join("");
+
+    return `
+      <span class="flicksy-skeleton-sr" role="status">${escapeHtml(label)}</span>
+      <div class="vd-bk-table vd-bk-table--skeleton" aria-hidden="true">
+        <div class="vd-bk-header">
+          <span>Event Date</span>
+          <span>Booking &amp; Venue</span>
+          <span>Client</span>
+          <span class="vd-bk-col-right">Amount</span>
+          <span class="vd-bk-col-right">Status &amp; Action</span>
+          <span></span>
+        </div>
+        ${rows}
+      </div>`;
+  }
+
   function setLoading(el, label, variant = "rows") {
     if (!el) return;
     el.setAttribute("aria-busy", "true");
+    if (el.id === "vd-bookings-list") {
+      el.innerHTML = renderBookingsSkeleton(4, label || "Loading studio bookings...");
+      return;
+    }
     const sk = window.FlicksySkeleton;
     if (!sk) return;
     if (variant === "cards" || el.id === "vd-templates-grid") {
@@ -179,6 +218,7 @@
     if (kpiStrip) kpiStrip.hidden = tabName !== "bookings";
     const searchWrap = document.getElementById("vd-search-wrap");
     if (searchWrap) searchWrap.hidden = tabName !== "bookings";
+    if (primaryCtaBtn) primaryCtaBtn.hidden = tabName !== "packages";
     if (breadcrumbCurrentEl) breadcrumbCurrentEl.textContent = activeTitle;
     if (pageTitleEl) pageTitleEl.textContent = activeTitle;
     closeMobileSidebar();
@@ -196,18 +236,153 @@
   }
 
   /* ------------------------------------------------------------------------
-     1. Bookings & 5-Step Operational Tracker
+     1. Bookings & 5-Step Operational Tracker (Structured Table + Detail Drawer)
      ------------------------------------------------------------------------ */
   const bookingsListEl = document.getElementById("vd-bookings-list");
   const bookingFilterBtns = Array.from(document.querySelectorAll("#vd-booking-filters .vd-subtab"));
+  const kpiFilterBtns = Array.from(document.querySelectorAll("[data-kpi-filter]"));
+
+  const drawerEl = document.getElementById("vd-booking-drawer");
+  const drawerBackdropEl = document.getElementById("vd-booking-drawer-backdrop");
+  const drawerCloseBtn = document.getElementById("vd-drawer-close-btn");
+  const drawerEyebrowEl = document.getElementById("vd-drawer-eyebrow");
+  const drawerTitleEl = document.getElementById("vd-drawer-title");
+  const drawerBodyEl = document.getElementById("vd-drawer-body");
+  const drawerFooterEl = document.getElementById("vd-drawer-footer");
+  let activeDrawerBookingId = null;
+
+  const ACTIVE_BOOKING_STATUSES = ["pending", "approved", "confirmed", "dispatched", "on_site"];
+  const TRACKER_STEPS = [
+    { key: "pending", label: "Requested" },
+    { key: "approved", label: "Approved" },
+    { key: "confirmed", label: "Confirmed" },
+    { key: "dispatched", label: "Dispatched" },
+    { key: "on_site", label: "On-Site" },
+    { key: "completed", label: "Completed" },
+  ];
+
+  function formatCompactPeso(amount) {
+    const num = Number(amount || 0);
+    const hasCents = Math.abs(num % 1) > 0.001;
+    return `₱${num.toLocaleString("en-PH", {
+      minimumFractionDigits: hasCents ? 2 : 0,
+      maximumFractionDigits: hasCents ? 2 : 0,
+    })}`;
+  }
+
+  function formatBookingDateParts(dateStr, timeStr) {
+    const cleanDate = String(dateStr || "").slice(0, 10);
+    const parts = cleanDate.split("-").map(Number);
+    let month = "TBD";
+    let day = "—";
+    let year = "";
+    let fullDate = cleanDate || "Date TBD";
+
+    if (parts.length === 3 && !parts.some(Number.isNaN)) {
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      month = d.toLocaleDateString("en-US", { month: "short" }).toUpperCase();
+      day = String(d.getDate());
+      year = String(d.getFullYear());
+      fullDate = d.toLocaleDateString("en-US", {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
+    }
+
+    let time = "";
+    if (timeStr) {
+      const tParts = String(timeStr).split(":");
+      const h = parseInt(tParts[0], 10);
+      const m = parseInt(tParts[1] || "0", 10);
+      if (!Number.isNaN(h)) {
+        const suffix = h >= 12 ? "PM" : "AM";
+        const h12 = h % 12 || 12;
+        time = `${h12}:${String(Number.isNaN(m) ? 0 : m).padStart(2, "0")} ${suffix}`;
+      } else {
+        time = String(timeStr);
+      }
+    }
+
+    return { month, day, year, time, fullDate };
+  }
+
+  function parseClientDisplay(rawName) {
+    const original = String(rawName || "Client").trim();
+    const isVerified = /\(verified\)/i.test(original);
+    const isDemo = /\(demo client\)/i.test(original);
+    const name = original
+      .replace(/\s*\((verified|demo client)\)\s*/gi, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    return { name: name || "Client", isVerified, isDemo };
+  }
+
+  function getStatusMeta(status) {
+    const map = {
+      pending: { label: "Pending", hint: "Needs your approval" },
+      approved: { label: "Awaiting Deposit", hint: "Waiting for client's 30% downpayment" },
+      confirmed: { label: "Confirmed", hint: "Ready for event dispatch" },
+      dispatched: { label: "Dispatched", hint: "Crew is on the way" },
+      on_site: { label: "On-Site", hint: "Event currently live" },
+      completed: { label: "Completed", hint: "Event fulfilled" },
+      cancelled: { label: "Cancelled", hint: "Booking cancelled" },
+      rejected: { label: "Declined", hint: "Booking declined" },
+    };
+    return map[status] || { label: String(status || "Unknown").replace(/_/g, " "), hint: "" };
+  }
+
+  function getPaymentSummary(paymentStatus) {
+    const s = String(paymentStatus || "unpaid").toLowerCase();
+    if (s === "completed" || s === "paid" || s === "fully_paid") {
+      return { label: "Paid", tone: "paid" };
+    }
+    if (s === "downpayment_paid" || s === "partial" || s === "deposit_paid") {
+      return { label: "30% Deposit", tone: "partial" };
+    }
+    return { label: "Unpaid", tone: "unpaid" };
+  }
+
+  function setBookingFilter(status) {
+    activeBookingFilter = status || "all";
+    bookingFilterBtns.forEach((b) => {
+      b.classList.toggle("is-active", b.dataset.status === activeBookingFilter);
+    });
+    kpiFilterBtns.forEach((card) => {
+      card.classList.toggle("is-active", card.dataset.kpiFilter === activeBookingFilter);
+    });
+    renderBookingsList();
+  }
 
   bookingFilterBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      activeBookingFilter = btn.dataset.status || "all";
-      bookingFilterBtns.forEach((b) => b.classList.toggle("is-active", b === btn));
-      renderBookingsList();
+    btn.addEventListener("click", () => setBookingFilter(btn.dataset.status || "all"));
+  });
+
+  kpiFilterBtns.forEach((card) => {
+    card.addEventListener("click", () => {
+      const target = card.dataset.kpiFilter;
+      setBookingFilter(activeBookingFilter === target ? "all" : target);
     });
   });
+
+  function updateFilterTabCounts() {
+    const counts = {
+      all: allBookings.length,
+      active: allBookings.filter((b) => ACTIVE_BOOKING_STATUSES.includes(b.status)).length,
+      pending: allBookings.filter((b) => b.status === "pending").length,
+      approved: allBookings.filter((b) => b.status === "approved").length,
+      confirmed: allBookings.filter((b) => b.status === "confirmed").length,
+      in_progress: allBookings.filter((b) => b.status === "dispatched" || b.status === "on_site").length,
+      completed: allBookings.filter((b) => b.status === "completed").length,
+    };
+    document.querySelectorAll("[data-count-for]").forEach((el) => {
+      const key = el.dataset.countFor;
+      const val = counts[key] ?? 0;
+      el.textContent = String(val);
+      el.classList.toggle("is-zero", val === 0);
+    });
+  }
 
   function getNextTrackerAction(status) {
     if (status === "confirmed") return { nextStage: "dispatched", label: "Mark Dispatched" };
@@ -216,13 +391,221 @@
     return null;
   }
 
+  async function executeBookingAction(action, id, stage, triggerBtn) {
+    if (triggerBtn) triggerBtn.disabled = true;
+    try {
+      if (action === "accept") {
+        await api.patch(`/bookings/${id}/accept`);
+        showToast(`Booking #${id} accepted! Date locked & client notified.`);
+      } else if (action === "decline") {
+        await api.patch(`/bookings/${id}/decline`, { reason: "Unavailable on selected date" });
+        showToast(`Booking #${id} declined.`);
+      } else if (action === "tracker") {
+        await api.patch(`/bookings/${id}/tracker`, { next_stage: stage });
+        showToast(`Booking #${id} updated to '${stage.replace(/_/g, " ")}'.`);
+      }
+      await Promise.all([loadBookingsAndKpis(), loadAvailability()]);
+      if (activeDrawerBookingId === id) {
+        const updated = allBookings.find((item) => Number(item.booking_id) === id);
+        if (updated) renderBookingDrawerContent(updated);
+      }
+    } catch (err) {
+      showToast(err.message || "Action failed.");
+      if (triggerBtn) triggerBtn.disabled = false;
+    }
+  }
+
+  function renderBookingDrawerContent(b) {
+    const dt = formatBookingDateParts(b.event_date, b.event_time);
+    const client = parseClientDisplay(b.contact_name || b.client_name);
+    const email = b.contact_email || b.client_email || "";
+    const phone = b.contact_phone || "";
+    const statusMeta = getStatusMeta(b.status);
+    const pay = getPaymentSummary(b.payment_status);
+    const total = Number(b.total_amount || 0);
+    const deposit = total * 0.3;
+    const balance = total - deposit;
+
+    const isTerminalBad = b.status === "cancelled" || b.status === "rejected";
+    const currentStepIdx = TRACKER_STEPS.findIndex((s) => s.key === b.status);
+
+    const stepperHtml = isTerminalBad
+      ? `<div class="vd-drawer-alert">This booking was <strong>${escapeHtml(statusMeta.label.toLowerCase())}</strong>.</div>`
+      : `
+        <ol class="vd-stepper" aria-label="Booking fulfillment progress">
+          ${TRACKER_STEPS.map((step, idx) => {
+            const state =
+              idx < currentStepIdx ? "is-done" : idx === currentStepIdx ? "is-current" : "is-upcoming";
+            return `
+              <li class="vd-step ${state}">
+                <span class="vd-step-bar" aria-hidden="true"></span>
+                <span class="vd-step-label">${step.label}</span>
+              </li>`;
+          }).join("")}
+        </ol>`;
+
+    drawerTitleEl.textContent = b.package_name || "Photobooth Package";
+    drawerEyebrowEl.innerHTML = `
+      <span>#${b.booking_id}</span>
+      <span aria-hidden="true">·</span>
+      <span class="vd-status-inline vd-status-inline--${escapeHtml(b.status)}"><span class="vd-status-dot"></span>${escapeHtml(statusMeta.label)}</span>`;
+
+    drawerBodyEl.innerHTML = `
+      <section class="vd-drawer-section">
+        <h3 class="vd-drawer-sec-title">Fulfillment Progress</h3>
+        ${stepperHtml}
+        ${statusMeta.hint ? `<p class="vd-drawer-hint">${escapeHtml(statusMeta.hint)}</p>` : ""}
+      </section>
+
+      <section class="vd-drawer-section">
+        <h3 class="vd-drawer-sec-title">Event Details</h3>
+        <dl class="vd-detail-grid">
+          <div class="vd-detail-item">
+            <dt>Date &amp; Time</dt>
+            <dd>${escapeHtml(dt.fullDate)}${dt.time ? ` · ${escapeHtml(dt.time)}` : ""}</dd>
+          </div>
+          <div class="vd-detail-item">
+            <dt>Occasion</dt>
+            <dd>${escapeHtml(b.event_type || "General Event")}</dd>
+          </div>
+          <div class="vd-detail-item vd-detail-item--full">
+            <dt>Venue / Location</dt>
+            <dd>${escapeHtml(b.event_location || "Venue not specified")}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="vd-drawer-section">
+        <div class="vd-drawer-sec-head">
+          <h3 class="vd-drawer-sec-title">Client Contact</h3>
+          <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm" id="vd-drawer-message-btn">Message Client</button>
+        </div>
+        <dl class="vd-detail-grid">
+          <div class="vd-detail-item vd-detail-item--full">
+            <dt>Name</dt>
+            <dd class="vd-client-dd">
+              <span>${escapeHtml(client.name)}</span>
+              ${client.isVerified ? `<span class="vd-verified-chip">✓ Verified</span>` : ""}
+              ${client.isDemo ? `<span class="vd-demo-chip">Demo</span>` : ""}
+            </dd>
+          </div>
+          <div class="vd-detail-item">
+            <dt>Email</dt>
+            <dd>${email ? `<a class="vd-detail-link" href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a>` : "—"}</dd>
+          </div>
+          <div class="vd-detail-item">
+            <dt>Phone</dt>
+            <dd>${phone ? `<a class="vd-detail-link" href="tel:${escapeHtml(phone)}">${escapeHtml(phone)}</a>` : "—"}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="vd-drawer-section">
+        <h3 class="vd-drawer-sec-title">Payment Breakdown</h3>
+        <div class="vd-pay-summary">
+          <div class="vd-pay-row">
+            <span>Package Total</span>
+            <strong>${formatPeso(total)}</strong>
+          </div>
+          <div class="vd-pay-row">
+            <span>30% Downpayment</span>
+            <span>${formatPeso(deposit)}</span>
+          </div>
+          <div class="vd-pay-row">
+            <span>70% Remaining Balance</span>
+            <span>${formatPeso(balance)}</span>
+          </div>
+          <div class="vd-pay-row vd-pay-row--status">
+            <span>Payment Status</span>
+            <span class="vd-pay-pill vd-pay-pill--${pay.tone}">${pay.label}</span>
+          </div>
+        </div>
+      </section>`;
+
+    const msgBtn = document.getElementById("vd-drawer-message-btn");
+    if (msgBtn) {
+      msgBtn.addEventListener("click", () => {
+        closeBookingDrawer();
+        activateTab("messages");
+      });
+    }
+
+    const tracker = getNextTrackerAction(b.status);
+    let footerHtml = "";
+    if (b.status === "pending") {
+      footerHtml = `
+        <button type="button" class="vd-btn vd-btn--danger" data-drawer-action="decline" data-id="${b.booking_id}">Decline Request</button>
+        <button type="button" class="vd-btn vd-btn--primary" data-drawer-action="accept" data-id="${b.booking_id}">Accept Booking</button>`;
+    } else if (tracker) {
+      footerHtml = `
+        <button type="button" class="vd-btn vd-btn--primary" data-drawer-action="tracker" data-stage="${tracker.nextStage}" data-id="${b.booking_id}">
+          ${tracker.label}
+        </button>`;
+    } else {
+      footerHtml = `<button type="button" class="vd-btn vd-btn--ghost" id="vd-drawer-done-btn">Close</button>`;
+    }
+    drawerFooterEl.innerHTML = footerHtml;
+
+    const doneBtn = document.getElementById("vd-drawer-done-btn");
+    if (doneBtn) doneBtn.addEventListener("click", closeBookingDrawer);
+
+    drawerFooterEl.querySelectorAll("[data-drawer-action]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        executeBookingAction(
+          btn.dataset.drawerAction,
+          Number(btn.dataset.id),
+          btn.dataset.stage,
+          btn
+        );
+      });
+    });
+  }
+
+  function openBookingDrawer(booking) {
+    if (!drawerEl || !drawerBackdropEl || !booking) return;
+    activeDrawerBookingId = Number(booking.booking_id);
+    renderBookingDrawerContent(booking);
+    drawerBackdropEl.hidden = false;
+    drawerEl.hidden = false;
+    requestAnimationFrame(() => {
+      drawerBackdropEl.classList.add("is-open");
+      drawerEl.classList.add("is-open");
+    });
+    drawerBackdropEl.setAttribute("aria-hidden", "false");
+    drawerEl.setAttribute("aria-hidden", "false");
+    drawerCloseBtn?.focus();
+  }
+
+  function closeBookingDrawer() {
+    if (!drawerEl || !drawerBackdropEl) return;
+    activeDrawerBookingId = null;
+    drawerBackdropEl.classList.remove("is-open");
+    drawerEl.classList.remove("is-open");
+    drawerBackdropEl.setAttribute("aria-hidden", "true");
+    drawerEl.setAttribute("aria-hidden", "true");
+    setTimeout(() => {
+      if (!activeDrawerBookingId) {
+        drawerBackdropEl.hidden = true;
+        drawerEl.hidden = true;
+      }
+    }, 220);
+  }
+
+  if (drawerCloseBtn) drawerCloseBtn.addEventListener("click", closeBookingDrawer);
+  if (drawerBackdropEl) drawerBackdropEl.addEventListener("click", closeBookingDrawer);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && drawerEl && !drawerEl.hidden) closeBookingDrawer();
+  });
+
   function renderBookingsList() {
     if (!bookingsListEl) return;
     bookingsListEl.setAttribute("aria-busy", "false");
 
     const filtered = allBookings.filter((b) => {
       let statusOk = true;
-      if (activeBookingFilter === "in_progress") {
+      if (activeBookingFilter === "active") {
+        statusOk = ACTIVE_BOOKING_STATUSES.includes(b.status);
+      } else if (activeBookingFilter === "in_progress") {
         statusOk = b.status === "dispatched" || b.status === "on_site";
       } else if (activeBookingFilter !== "all") {
         statusOk = b.status === activeBookingFilter;
@@ -247,70 +630,143 @@
     });
 
     if (filtered.length === 0) {
-      bookingsListEl.innerHTML = `<p class="vd-muted">No bookings found for this filter.</p>`;
+      bookingsListEl.innerHTML = `
+        <div class="vd-empty-state">
+          <p class="vd-empty-title">No bookings match this view</p>
+          <p class="vd-empty-sub">Try switching status tabs or clearing your search query.</p>
+          ${
+            activeBookingFilter !== "all" || bookingSearchQuery
+              ? `<button type="button" class="vd-btn vd-btn--ghost vd-btn--sm" id="vd-reset-booking-filter">Show All Bookings</button>`
+              : ""
+          }
+        </div>`;
+      const resetBtn = document.getElementById("vd-reset-booking-filter");
+      if (resetBtn) {
+        resetBtn.addEventListener("click", () => {
+          bookingSearchQuery = "";
+          if (globalSearchInput) globalSearchInput.value = "";
+          setBookingFilter("all");
+        });
+      }
       return;
     }
 
-    bookingsListEl.innerHTML = filtered
-      .map((b) => {
-        const tracker = getNextTrackerAction(b.status);
-        let actionsHtml = "";
+    const headerHtml = `
+      <div class="vd-bk-header" aria-hidden="true">
+        <span>Event Date</span>
+        <span>Booking &amp; Venue</span>
+        <span>Client</span>
+        <span class="vd-bk-col-right">Amount</span>
+        <span class="vd-bk-col-right">Status &amp; Action</span>
+        <span></span>
+      </div>`;
 
+    const rowsHtml = filtered
+      .map((b) => {
+        const dt = formatBookingDateParts(b.event_date, b.event_time);
+        const client = parseClientDisplay(b.contact_name || b.client_name);
+        const statusMeta = getStatusMeta(b.status);
+        const pay = getPaymentSummary(b.payment_status);
+        const tracker = getNextTrackerAction(b.status);
+        const isCompletedOrClosed = ["completed", "cancelled", "rejected"].includes(b.status);
+
+        const venueParts = [b.event_type, b.event_location].filter(Boolean);
+        const venueLine = venueParts.join(" · ") || "Venue TBD";
+
+        let inlineActionHtml = "";
         if (b.status === "pending") {
-          actionsHtml = `
-            <button type="button" class="vd-btn vd-btn--primary vd-btn--sm" data-action="accept" data-id="${b.booking_id}">Accept</button>
-            <button type="button" class="vd-btn vd-btn--danger vd-btn--sm" data-action="decline" data-id="${b.booking_id}">Decline</button>`;
+          inlineActionHtml = `
+            <div class="vd-bk-inline-actions">
+              <button type="button" class="vd-btn vd-btn--primary vd-btn--sm" data-action="accept" data-id="${b.booking_id}">Accept</button>
+              <button type="button" class="vd-btn vd-btn--danger vd-btn--sm" data-action="decline" data-id="${b.booking_id}">Decline</button>
+            </div>`;
         } else if (tracker) {
-          actionsHtml = `
-            <button type="button" class="vd-btn vd-btn--primary vd-btn--sm" data-action="tracker" data-stage="${tracker.nextStage}" data-id="${b.booking_id}">
-              ${tracker.label}
-            </button>`;
-        } else if (b.status === "approved") {
-          actionsHtml = `<span class="vd-muted">Waiting for client's 30% downpayment</span>`;
+          inlineActionHtml = `
+            <div class="vd-bk-inline-actions">
+              <button type="button" class="vd-btn vd-btn--primary vd-btn--sm" data-action="tracker" data-stage="${tracker.nextStage}" data-id="${b.booking_id}">
+                ${tracker.label}
+              </button>
+            </div>`;
         }
 
+        const verifiedSvg = client.isVerified
+          ? `<svg class="vd-verified-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-label="Verified client" title="Verified client">
+              <circle cx="12" cy="12" r="10" fill="#137333" fill-opacity="0.14"/>
+              <path d="M8.5 12.5l2.2 2.2 4.8-5.2" stroke="#137333" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>`
+          : "";
+
+        const shortDateLabel =
+          dt.day !== "—"
+            ? `${dt.month.charAt(0)}${dt.month.slice(1).toLowerCase()} ${dt.day}${dt.year ? `, ${dt.year}` : ""}`
+            : "Date TBD";
+
         return `
-          <article class="vd-item-card">
-            <div class="vd-item-main">
-              <h3 class="vd-item-title">
-                #${b.booking_id} · ${escapeHtml(b.package_name)}
-                <span class="vd-badge vd-badge--${escapeHtml(b.status)}">${escapeHtml(b.status)}</span>
-              </h3>
-              <p class="vd-item-meta">
-                <strong>Client:</strong> ${escapeHtml(b.contact_name || b.client_name)} (${escapeHtml(b.contact_email || b.client_email)})
-                ${b.contact_phone ? ` · ${escapeHtml(b.contact_phone)}` : ""}<br />
-                <strong>Event:</strong> ${escapeHtml(b.event_date)} at ${escapeHtml(b.event_time)}
-                ${b.event_type ? ` (${escapeHtml(b.event_type)})` : ""} — ${escapeHtml(b.event_location)}<br />
-                <strong>Total:</strong> ${formatPeso(b.total_amount)} · <strong>Payment:</strong> ${escapeHtml(b.payment_status)}
-              </p>
+          <div class="vd-bk-row ${isCompletedOrClosed ? "is-history" : "is-active-item"}" role="button" tabindex="0" data-open-booking="${b.booking_id}" aria-label="View details for booking #${b.booking_id} ${escapeHtml(b.package_name)}">
+            <div class="vd-bk-date">
+              <strong class="vd-date-primary">${escapeHtml(shortDateLabel)}</strong>
+              <span class="vd-date-time">${escapeHtml(dt.time || "Time TBD")}</span>
             </div>
-            <div class="vd-item-actions">${actionsHtml}</div>
-          </article>`;
+
+            <div class="vd-bk-info">
+              <div class="vd-bk-title-row">
+                <strong class="vd-bk-pkg">${escapeHtml(b.package_name || "Photobooth Package")}</strong>
+                <span class="vd-bk-id">#${b.booking_id}</span>
+              </div>
+              <p class="vd-bk-venue" title="${escapeHtml(venueLine)}">${escapeHtml(venueLine)}</p>
+            </div>
+
+            <div class="vd-bk-client">
+              <span class="vd-bk-client-name">${escapeHtml(client.name)}${verifiedSvg}</span>
+              ${client.isDemo ? `<span class="vd-bk-client-sub">Demo</span>` : ""}
+            </div>
+
+            <div class="vd-bk-amount">
+              <strong class="vd-bk-price">${formatCompactPeso(b.total_amount)}</strong>
+              <span class="vd-bk-pay vd-bk-pay--${pay.tone}">${pay.label}</span>
+            </div>
+
+            <div class="vd-bk-status-col">
+              <span class="vd-status-inline vd-status-inline--${escapeHtml(b.status)}">
+                <span class="vd-status-dot"></span>${escapeHtml(statusMeta.label)}
+              </span>
+              ${inlineActionHtml}
+            </div>
+
+            <div class="vd-bk-chevron-col" aria-hidden="true">
+              <svg class="vd-bk-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none">
+                <path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </div>`;
       })
       .join("");
 
-    bookingsListEl.querySelectorAll("[data-action]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const action = btn.dataset.action;
-        const id = Number(btn.dataset.id);
-        btn.disabled = true;
+    bookingsListEl.innerHTML = `<div class="vd-bk-table">${headerHtml}${rowsHtml}</div>`;
 
-        try {
-          if (action === "accept") {
-            await api.patch(`/bookings/${id}/accept`);
-            showToast(`Booking #${id} accepted! Date locked & client notified.`);
-          } else if (action === "decline") {
-            await api.patch(`/bookings/${id}/decline`, { reason: "Unavailable on selected date" });
-            showToast(`Booking #${id} declined.`);
-          } else if (action === "tracker") {
-            const nextStage = btn.dataset.stage;
-            await api.patch(`/bookings/${id}/tracker`, { next_stage: nextStage });
-            showToast(`Booking #${id} updated to '${nextStage}'.`);
-          }
-          await Promise.all([loadBookingsAndKpis(), loadAvailability()]);
-        } catch (err) {
-          showToast(err.message || "Action failed.");
-          btn.disabled = false;
+    bookingsListEl.querySelectorAll("[data-action]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        executeBookingAction(
+          btn.dataset.action,
+          Number(btn.dataset.id),
+          btn.dataset.stage,
+          btn
+        );
+      });
+    });
+
+    bookingsListEl.querySelectorAll("[data-open-booking]").forEach((row) => {
+      const openHandler = () => {
+        const id = Number(row.dataset.openBooking);
+        const booking = allBookings.find((item) => Number(item.booking_id) === id);
+        if (booking) openBookingDrawer(booking);
+      };
+      row.addEventListener("click", openHandler);
+      row.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openHandler();
         }
       });
     });
@@ -348,6 +804,7 @@
         pendingBadge.hidden = pendingCount === 0;
       }
 
+      updateFilterTabCounts();
       renderBookingsList();
       renderEarningsLedger();
     } catch (err) {
