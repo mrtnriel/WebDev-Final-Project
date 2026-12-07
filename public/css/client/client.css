@@ -1365,9 +1365,80 @@ body.client-messages-page {
   overflow: hidden;
   background-color: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
+  padding: 0;
+  cursor: zoom-in;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.cp-msg-attachment-btn {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+  line-height: 0;
+}
+
+.cp-lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: rgba(20, 18, 16, 0.84);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.cp-lightbox-backdrop[hidden] {
+  display: none;
+}
+
+.cp-lightbox-content {
+  position: relative;
+  max-width: min(92vw, 1000px);
+  max-height: 88vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cp-lightbox-img {
+  display: block;
+  max-width: min(92vw, 1000px);
+  max-height: 86vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 12px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  background: #141210;
+}
+
+.cp-lightbox-close {
+  position: fixed;
+  top: 20px;
+  right: 24px;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(20, 18, 16, 0.72);
+  color: #ffffff;
+  font-size: 22px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.cp-lightbox-close:hover {
+  background: rgba(92, 13, 16, 0.92);
 }
 
 .cp-shared-thumb img {

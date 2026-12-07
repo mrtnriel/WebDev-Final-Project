@@ -225,6 +225,8 @@
     if (kpiStrip) kpiStrip.hidden = tabName !== "bookings";
     const searchWrap = document.getElementById("vd-search-wrap");
     if (searchWrap) searchWrap.hidden = tabName !== "bookings";
+    const mainCanvas = document.querySelector(".vd-main-canvas");
+    if (mainCanvas) mainCanvas.classList.toggle("is-messages-view", tabName === "messages");
     if (breadcrumbCurrentEl) breadcrumbCurrentEl.textContent = activeTitle;
     if (pageTitleEl) pageTitleEl.textContent = activeTitle;
     closeMobileSidebar();
@@ -2310,18 +2312,342 @@
   }
 
   /* ------------------------------------------------------------------------
-     4. Client Inbox (Conversations & Messages)
+     4. Client Inbox (3-Column Workspace Matching Client Chat)
      ------------------------------------------------------------------------ */
+  const chatShellEl = document.getElementById("vd-chat-shell");
+  const chatMobileBackBtn = document.getElementById("vd-chat-mobile-back");
+  const chatUnreadBadgeEl = document.getElementById("vd-chat-unread-badge");
+  const chatUnreadTabEl = document.getElementById("vd-chat-unread-tab");
+  const chatSearchInput = document.getElementById("vd-chat-search");
+  const chatFilterBtns = Array.from(document.querySelectorAll(".vd-chat-filter-pill[data-chat-filter]"));
   const chatThreadsEl = document.getElementById("vd-chat-threads");
+  const chatActiveAvatarEl = document.getElementById("vd-chat-active-avatar");
   const chatHeaderEl = document.getElementById("vd-chat-header");
+  const chatSubEl = document.getElementById("vd-chat-sub");
   const chatMessagesEl = document.getElementById("vd-chat-messages");
   const chatFormEl = document.getElementById("vd-chat-form");
   const chatInputEl = document.getElementById("vd-chat-input");
+  const chatSendBtn = document.getElementById("vd-chat-send-btn");
+  const chatAttachBtn = document.getElementById("vd-chat-attach-btn");
+  const chatAttachLabel = document.getElementById("vd-chat-attach-label");
+  const chatFileInput = document.getElementById("vd-chat-file");
+  const chatAttachmentPreview = document.getElementById("vd-chat-attachment-preview");
+  const chatAttachmentThumb = document.getElementById("vd-chat-attachment-thumb");
+  const chatAttachmentName = document.getElementById("vd-chat-attachment-name");
+  const chatAttachmentClear = document.getElementById("vd-chat-attachment-clear");
+  const chatBookingSideEl = document.getElementById("vd-chat-booking-side");
+
+  let allConversations = [];
+  let activeChatFilter = "all";
+  let chatSearchQuery = "";
+  let pendingChatAttachmentUrl = null;
+  let activeChatClientName = "";
+
+  function openChatImageLightbox(imgUrl, altText = "Shared photo") {
+    if (!imgUrl) return;
+    let backdrop = document.getElementById("vd-image-lightbox");
+    if (!backdrop) {
+      backdrop = document.createElement("div");
+      backdrop.id = "vd-image-lightbox";
+      backdrop.className = "vd-lightbox-backdrop";
+      backdrop.setAttribute("role", "dialog");
+      backdrop.setAttribute("aria-modal", "true");
+      backdrop.setAttribute("aria-label", "Image preview");
+      backdrop.hidden = true;
+      backdrop.innerHTML = `
+        <button type="button" class="vd-lightbox-close" id="vd-lightbox-close" aria-label="Close image preview">×</button>
+        <div class="vd-lightbox-content">
+          <img class="vd-lightbox-img" id="vd-lightbox-img" src="" alt="" />
+        </div>
+      `;
+      document.body.appendChild(backdrop);
+
+      const closeLightbox = () => {
+        backdrop.hidden = true;
+        const img = document.getElementById("vd-lightbox-img");
+        if (img) img.src = "";
+      };
+
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop || e.target.id === "vd-lightbox-close") {
+          closeLightbox();
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !backdrop.hidden) {
+          closeLightbox();
+        }
+      });
+    }
+
+    const imgEl = document.getElementById("vd-lightbox-img");
+    if (imgEl) {
+      imgEl.src = imgUrl;
+      imgEl.alt = altText;
+    }
+    backdrop.hidden = false;
+  }
+
+  document.addEventListener("click", (e) => {
+    const trigger = e.target?.closest?.("[data-lightbox-src]");
+    if (!trigger) return;
+    e.preventDefault();
+    openChatImageLightbox(trigger.dataset.lightboxSrc, trigger.dataset.lightboxAlt || "Shared photo");
+  });
+
+  function renderChatAvatarHtml(avatarUrl, name) {
+    if (avatarUrl) {
+      const src = api.resolveAssetUrl(avatarUrl, "../../");
+      return `<img src="${escapeHtml(src)}" alt="${escapeHtml(name)}" />`;
+    }
+    return escapeHtml((name || "C").charAt(0).toUpperCase());
+  }
+
+  function formatChatTimestamp(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  }
+
+  function formatChatShortDate(iso) {
+    if (!iso) return "TBD";
+    const d = new Date(`${String(iso).slice(0, 10)}T00:00:00`);
+    if (Number.isNaN(d.getTime())) return String(iso);
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  }
+
+  function clearPendingChatAttachment() {
+    pendingChatAttachmentUrl = null;
+    if (chatAttachmentPreview) chatAttachmentPreview.hidden = true;
+    if (chatAttachmentThumb) chatAttachmentThumb.src = "";
+    if (chatAttachmentName) chatAttachmentName.textContent = "Photo attached";
+    if (chatAttachLabel) chatAttachLabel.textContent = "Attach file";
+    if (chatFileInput) chatFileInput.value = "";
+  }
+
+  if (chatMobileBackBtn && chatShellEl) {
+    chatMobileBackBtn.addEventListener("click", () => {
+      chatShellEl.classList.remove("is-chat-open");
+    });
+  }
+
+  if (chatAttachmentClear) {
+    chatAttachmentClear.addEventListener("click", clearPendingChatAttachment);
+  }
+
+  if (chatSearchInput) {
+    chatSearchInput.addEventListener("input", () => {
+      chatSearchQuery = chatSearchInput.value.trim();
+      renderChatThreads();
+    });
+  }
+
+  chatFilterBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeChatFilter = btn.dataset.chatFilter || "all";
+      chatFilterBtns.forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-selected", String(active));
+      });
+      renderChatThreads();
+    });
+  });
+
+  if (chatAttachBtn && chatFileInput) {
+    chatAttachBtn.addEventListener("click", () => chatFileInput.click());
+    chatFileInput.addEventListener("change", async () => {
+      const file = chatFileInput.files?.[0];
+      if (!file) return;
+      chatAttachBtn.disabled = true;
+      if (chatAttachLabel) chatAttachLabel.textContent = "Uploading...";
+      try {
+        const fd = new FormData();
+        fd.append("file", file);
+        const upRes = await api.post("/uploads/image", fd, true);
+        const url = upRes.data?.image_url || null;
+        if (!url) throw new Error("Upload succeeded but returned no image URL.");
+        pendingChatAttachmentUrl = url;
+        if (chatAttachmentThumb) {
+          chatAttachmentThumb.src = api.resolveAssetUrl(url, "../../");
+        }
+        if (chatAttachmentName) {
+          chatAttachmentName.textContent = file.name;
+        }
+        if (chatAttachLabel) {
+          chatAttachLabel.textContent = `Attached: ${file.name.slice(0, 18)}`;
+        }
+        if (chatAttachmentPreview) chatAttachmentPreview.hidden = false;
+        showToast("Photo attached! Click Send to share it.");
+      } catch (err) {
+        showToast(err.message || "Photo upload failed.");
+        clearPendingChatAttachment();
+      } finally {
+        chatAttachBtn.disabled = false;
+        chatFileInput.value = "";
+      }
+    });
+  }
+
+  if (chatInputEl) {
+    chatInputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        if (chatFormEl) chatFormEl.requestSubmit();
+      }
+    });
+  }
+
+  function updateChatUnreadCounters() {
+    const unreadThreads = allConversations.filter((c) => Number(c.unread_count || 0) > 0).length;
+    if (chatUnreadBadgeEl) chatUnreadBadgeEl.textContent = `${unreadThreads} unread`;
+    if (chatUnreadTabEl) chatUnreadTabEl.textContent = `Unread (${unreadThreads})`;
+  }
+
+  function renderChatBookingContext(conv, messages) {
+    if (!chatBookingSideEl) return;
+    const clientBookings = allBookings.filter((b) => Number(b.client_id) === Number(conv.client_id));
+    const matchingBooking =
+      clientBookings.find((b) => ACTIVE_BOOKING_STATUSES.includes(b.status)) ||
+      clientBookings[0] ||
+      null;
+
+    const sharedImages = (messages || [])
+      .filter((m) => m.attachment_url)
+      .map((m) => api.resolveAssetUrl(m.attachment_url, "../../"));
+
+    const filesHtml =
+      sharedImages.length > 0
+        ? sharedImages
+            .slice(0, 6)
+            .map(
+              (url) =>
+                `<button type="button" class="vd-shared-thumb" data-lightbox-src="${escapeHtml(url)}" data-lightbox-alt="Shared attachment" aria-label="View shared photo"><img src="${escapeHtml(url)}" alt="Shared attachment" loading="lazy" /></button>`
+            )
+            .join("")
+        : `<p style="grid-column:1/-1;font-size:13px;color:#888;margin:0;">No files shared in this chat yet.</p>`;
+
+    if (!matchingBooking) {
+      chatBookingSideEl.innerHTML = `
+        <p style="font-size:14px;color:#6b6b6b;margin:0;">
+          No booking from <strong>${escapeHtml(conv.client_name)}</strong> yet.
+        </p>
+        <div>
+          <p class="vd-shared-files__title">Shared Files</p>
+          <div class="vd-shared-files__grid">${filesHtml}</div>
+        </div>
+      `;
+      return;
+    }
+
+    const pkg = allPackages.find((p) => Number(p.package_id) === Number(matchingBooking.package_id));
+    const photoSrc = api.resolveAssetUrl(
+      pkg?.image_url || "assets/placeholder-image.png",
+      "../../"
+    );
+    const pay = getPaymentSummary(matchingBooking.payment_status);
+    const isPaid = pay.tone === "paid" || pay.tone === "partial";
+    const statusText = String(matchingBooking.status || "pending").replace("_", " ");
+    const formattedStatus = statusText.charAt(0).toUpperCase() + statusText.slice(1);
+
+    chatBookingSideEl.innerHTML = `
+      <img src="${escapeHtml(photoSrc)}" alt="${escapeHtml(matchingBooking.package_name)}" class="vd-booking-side__photo" />
+      <div>
+        <h3 class="vd-booking-side__title">${escapeHtml(matchingBooking.package_name || "Photobooth Package")}</h3>
+        <p class="vd-booking-side__sub">${escapeHtml(matchingBooking.event_type || "Photobooth Event")}</p>
+      </div>
+      <div class="vd-booking-side__kv">
+        <div class="vd-kv-row"><span>Event date</span><strong>${escapeHtml(formatChatShortDate(matchingBooking.event_date))}</strong></div>
+        <div class="vd-kv-row"><span>Payment</span><strong class="${isPaid ? "is-paid" : ""}">${escapeHtml(pay.label)}</strong></div>
+        <div class="vd-kv-row"><span>Client</span><strong>${escapeHtml(conv.client_name)}</strong></div>
+      </div>
+      <div class="vd-status-pill-soft">${escapeHtml(formattedStatus)}</div>
+      <button type="button" class="vd-btn vd-btn--primary" id="vd-chat-view-booking-btn" style="width:100%;">View booking</button>
+      <div>
+        <p class="vd-shared-files__title">Shared Files</p>
+        <div class="vd-shared-files__grid">${filesHtml}</div>
+      </div>
+    `;
+
+    const viewBookingBtn = document.getElementById("vd-chat-view-booking-btn");
+    if (viewBookingBtn) {
+      viewBookingBtn.addEventListener("click", () => openBookingDrawer(matchingBooking));
+    }
+  }
+
+  function renderChatThreads() {
+    updateChatUnreadCounters();
+    if (!chatThreadsEl) return;
+    const q = chatSearchQuery.toLowerCase();
+    const filtered = allConversations.filter((c) => {
+      if (activeChatFilter === "unread" && Number(c.unread_count || 0) <= 0) return false;
+      if (
+        q &&
+        !(c.client_name || "").toLowerCase().includes(q) &&
+        !(c.last_message || "").toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      chatThreadsEl.innerHTML = `<p style="font-size:14px;color:#6b6b6b;padding:12px;margin:0;">No conversations found.</p>`;
+      return;
+    }
+
+    chatThreadsEl.innerHTML = filtered
+      .map((t) => {
+        const isActive = Number(t.conversation_id) === Number(activeConversationId);
+        const hasUnread = Number(t.unread_count || 0) > 0;
+        return `
+          <button type="button" class="vd-thread-item${isActive ? " is-active" : ""}" data-conv-id="${t.conversation_id}">
+            <span class="vd-chat-avatar">${renderChatAvatarHtml(t.client_avatar, t.client_name)}</span>
+            <span class="vd-thread-preview">
+              <span class="vd-thread-name-row">
+                <span class="vd-thread-name">${escapeHtml(t.client_name)}</span>
+                ${hasUnread ? '<span class="vd-unread-dot" aria-label="Unread"></span>' : ""}
+              </span>
+              <span class="vd-thread-snippet">${escapeHtml(t.last_message || "New inquiry")}</span>
+            </span>
+          </button>`;
+      })
+      .join("");
+
+    chatThreadsEl.querySelectorAll("[data-conv-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const conv = allConversations.find((c) => Number(c.conversation_id) === Number(btn.dataset.convId));
+        if (conv) loadConversationMessages(conv.conversation_id, conv.client_name);
+      });
+    });
+  }
 
   async function loadConversationMessages(convId, clientName) {
+    if (activeConversationId !== convId) {
+      clearPendingChatAttachment();
+    }
     activeConversationId = convId;
-    if (chatHeaderEl) chatHeaderEl.textContent = `Conversation with ${clientName}`;
-    if (chatFormEl) chatFormEl.hidden = false;
+    const conv = allConversations.find((c) => Number(c.conversation_id) === Number(convId));
+    activeChatClientName = conv?.client_name || clientName || activeChatClientName;
+
+    if (chatShellEl) chatShellEl.classList.add("is-chat-open");
+    if (conv) conv.unread_count = 0;
+    renderChatThreads();
+
+    if (chatActiveAvatarEl) {
+      chatActiveAvatarEl.innerHTML = renderChatAvatarHtml(conv?.client_avatar, activeChatClientName);
+    }
+    if (chatHeaderEl) chatHeaderEl.textContent = activeChatClientName;
+    if (chatSubEl) chatSubEl.textContent = "Client booking conversation";
+    if (chatInputEl) {
+      chatInputEl.disabled = false;
+      chatInputEl.placeholder = `Write a message to ${activeChatClientName}…`;
+    }
+    if (chatAttachBtn) chatAttachBtn.disabled = false;
+    if (chatSendBtn) chatSendBtn.disabled = false;
+
     setLoading(chatMessagesEl, "Loading messages...");
 
     try {
@@ -2330,17 +2656,33 @@
       chatMessagesEl.setAttribute("aria-busy", "false");
 
       if (msgs.length === 0) {
-        chatMessagesEl.innerHTML = `<p class="vd-muted">No messages yet.</p>`;
-        return;
+        chatMessagesEl.innerHTML = `<p class="vd-chat-empty-hint">No messages yet. Say hello to ${escapeHtml(activeChatClientName)}!</p>`;
+      } else {
+        const firstTime = formatChatTimestamp(msgs[0].sent_at);
+        chatMessagesEl.innerHTML =
+          (firstTime ? `<p class="vd-chat-timestamp">${escapeHtml(firstTime)}</p>` : "") +
+          msgs
+            .map((m) => {
+              const isMine = Number(m.sender_id) === Number(currentUser?.user_id);
+              const imgUrl = m.attachment_url ? api.resolveAssetUrl(m.attachment_url, "../../") : "";
+              const imgHtml = imgUrl
+                ? `<button type="button" class="vd-msg-attachment-btn" data-lightbox-src="${escapeHtml(imgUrl)}" data-lightbox-alt="Shared photo" aria-label="View shared photo"><img src="${escapeHtml(imgUrl)}" alt="Shared photo" class="vd-msg-attachment" loading="lazy" /></button>`
+                : "";
+              const bodyHtml = m.body ? `<div>${escapeHtml(m.body)}</div>` : "";
+              const mediaOnlyClass = imgHtml && !m.body ? " vd-msg-bubble--media-only" : "";
+              return `
+                <div class="vd-msg-row${isMine ? " vd-msg-row--mine" : ""}">
+                  <div class="vd-msg-bubble${mediaOnlyClass}">
+                    ${bodyHtml}
+                    ${imgHtml}
+                  </div>
+                </div>`;
+            })
+            .join("");
+        chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
       }
 
-      chatMessagesEl.innerHTML = msgs
-        .map((m) => {
-          const isMine = Number(m.sender_id) === Number(currentUser?.user_id);
-          return `<div class="vd-msg-bubble${isMine ? " vd-msg-bubble--mine" : ""}">${escapeHtml(m.body)}</div>`;
-        })
-        .join("");
-      chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+      if (conv) renderChatBookingContext(conv, msgs);
     } catch (err) {
       setError(chatMessagesEl, err.message || "Failed to load messages.");
     }
@@ -2350,31 +2692,20 @@
     setLoading(chatThreadsEl, "Loading inbox...");
     try {
       const res = await api.get("/conversations");
-      const threads = Array.isArray(res.data) ? res.data : [];
+      allConversations = Array.isArray(res.data) ? res.data : [];
       chatThreadsEl.setAttribute("aria-busy", "false");
 
-      if (threads.length === 0) {
-        chatThreadsEl.innerHTML = `<p class="vd-muted">No client messages yet.</p>`;
+      if (allConversations.length === 0) {
+        updateChatUnreadCounters();
+        chatThreadsEl.innerHTML = `<p style="font-size:14px;color:#6b6b6b;padding:12px;margin:0;">No client messages yet.</p>`;
         return;
       }
 
-      chatThreadsEl.innerHTML = threads
-        .map(
-          (t) => `
-          <button type="button" class="vd-thread-btn${t.conversation_id === activeConversationId ? " is-active" : ""}" data-conv-id="${t.conversation_id}" data-client-name="${escapeHtml(t.client_name)}">
-            <strong>${escapeHtml(t.client_name)}</strong>
-            <div class="vd-item-meta">${escapeHtml(t.last_message || "New inquiry")}</div>
-          </button>`
-        )
-        .join("");
-
-      chatThreadsEl.querySelectorAll("[data-conv-id]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          chatThreadsEl.querySelectorAll(".vd-thread-btn").forEach((b) => b.classList.remove("is-active"));
-          btn.classList.add("is-active");
-          loadConversationMessages(Number(btn.dataset.convId), btn.dataset.clientName);
-        });
-      });
+      renderChatThreads();
+      if (!activeConversationId && allConversations.length > 0) {
+        const first = allConversations[0];
+        loadConversationMessages(first.conversation_id, first.client_name);
+      }
     } catch (err) {
       setError(chatThreadsEl, err.message || "Failed to load conversations.", loadConversations);
     }
@@ -2384,13 +2715,29 @@
     chatFormEl.addEventListener("submit", async (e) => {
       e.preventDefault();
       const body = (chatInputEl?.value || "").trim();
-      if (!body || !activeConversationId) return;
+      if ((!body && !pendingChatAttachmentUrl) || !activeConversationId) return;
+      if (chatSendBtn) {
+        chatSendBtn.disabled = true;
+        chatSendBtn.textContent = "Sending...";
+      }
       try {
-        await api.post(`/conversations/${activeConversationId}/messages`, { body });
+        const payload = {};
+        if (body) payload.body = body;
+        if (pendingChatAttachmentUrl) payload.attachment_url = pendingChatAttachmentUrl;
+        await api.post(`/conversations/${activeConversationId}/messages`, payload);
         chatInputEl.value = "";
-        await loadConversationMessages(activeConversationId, chatHeaderEl.textContent.replace("Conversation with ", ""));
+        clearPendingChatAttachment();
+
+        const conv = allConversations.find((c) => Number(c.conversation_id) === Number(activeConversationId));
+        if (conv) conv.last_message = body || "[Attachment]";
+        await loadConversationMessages(activeConversationId, activeChatClientName);
       } catch (err) {
         showToast(err.message || "Failed to send reply.");
+      } finally {
+        if (chatSendBtn) {
+          chatSendBtn.disabled = false;
+          chatSendBtn.textContent = "Send";
+        }
       }
     });
   }
