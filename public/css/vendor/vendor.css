@@ -1246,15 +1246,31 @@
   color: var(--maroon-deep);
 }
 
+.vd-cal-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.vd-cal-summary {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6e6a63;
+  background: #f5f4f0;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
 .vd-cal-legend {
   display: flex;
   align-items: center;
   gap: 18px;
   flex-wrap: wrap;
-  margin-bottom: 14px;
-  font-size: 13px;
+  margin-bottom: 16px;
+  font-size: 12.5px;
   font-weight: 600;
-  color: var(--ink-muted);
+  color: #6e6a63;
 }
 
 .vd-cal-legend-item {
@@ -1264,40 +1280,47 @@
 }
 
 .vd-cal-dot {
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   display: inline-block;
 }
 
-.vd-cal-dot--open { background: #ffffff; border: 1.5px solid var(--border-strong); }
-.vd-cal-dot--booked { background: var(--sage); }
-.vd-cal-dot--blocked { background: var(--maroon-mid); }
-.vd-cal-dot--today { background: var(--gold); }
+.vd-cal-dot--open { background: #ffffff; border: 1.5px solid #b5b0a6; }
+.vd-cal-dot--booked { background: #5c6e54; }
+.vd-cal-dot--blocked { background: #b91c1c; }
+.vd-cal-dot--today { background: #fec601; }
+
+.vd-cal-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 24px;
+  align-items: start;
+}
 
 .vd-calendar-wrap {
-  border: 1.5px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
+  border: 1px solid #e2dfd9;
+  border-radius: 12px;
   overflow: hidden;
-  background-color: var(--bg-surface);
+  background-color: #ffffff;
 }
 
 .vd-cal-weekdays {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  background-color: var(--bg-subtle);
-  border-bottom: 1px solid var(--border-subtle);
+  background-color: #faf9f7;
+  border-bottom: 1px solid #e7e4de;
 }
 
 .vd-cal-weekdays span {
   padding: 10px 8px;
   text-align: center;
   font-family: var(--font-heading);
-  font-size: 12px;
-  font-weight: 800;
+  font-size: 11px;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--ink-muted);
+  letter-spacing: 0.06em;
+  color: #8b867e;
 }
 
 .vd-cal-grid {
@@ -1306,11 +1329,12 @@
 }
 
 .vd-cal-cell {
-  min-height: clamp(120px, 13.5vh, 152px);
-  padding: 10px 12px;
-  border-right: 1px solid var(--border-subtle);
-  border-bottom: 1px solid var(--border-subtle);
-  background-color: var(--bg-surface);
+  min-height: clamp(114px, 12.5vh, 144px);
+  padding: 10px 10px;
+  border: none;
+  border-right: 1px solid #efece6;
+  border-bottom: 1px solid #efece6;
+  background-color: #ffffff;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1325,78 +1349,246 @@
 }
 
 .vd-cal-cell:hover:not(.vd-cal-cell--empty) {
-  background-color: var(--bg-canvas);
+  background-color: #faf9f7;
 }
 
 .vd-cal-cell--empty {
-  background-color: #faf9f5;
+  background-color: #fbfaf8;
   cursor: default;
 }
 
-.vd-cal-cell.is-selected {
-  outline: 2px solid var(--maroon-deep);
-  outline-offset: -2px;
-  background-color: #fff8f5;
+.vd-cal-cell.is-past {
+  background-color: #fcfbf9;
+}
+
+.vd-cal-cell.is-past .vd-cal-day-num {
+  color: #b5b0a6;
 }
 
 .vd-cal-cell.is-blocked {
-  background-color: #fdecea;
+  background-color: #fff7f7;
 }
 
 .vd-cal-cell.is-booked {
-  background-color: #eef5ec;
+  background-color: #f4f8f2;
+}
+
+.vd-cal-cell.is-selected {
+  outline: 2px solid #5c0d10;
+  outline-offset: -2px;
+  position: relative;
+  z-index: 2;
 }
 
 .vd-cal-day-num {
   font-family: var(--font-heading);
   font-size: 13px;
-  font-weight: 800;
-  color: var(--ink-dark);
-  width: 24px;
-  height: 24px;
+  font-weight: 700;
+  color: #1d1d1f;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .vd-cal-cell.is-today .vd-cal-day-num {
-  background-color: var(--gold);
-  color: var(--ink-dark);
+  background-color: #fec601;
+  color: #1d1d1f;
+  font-weight: 800;
 }
 
 .vd-cal-chip {
   width: 100%;
-  padding: 2px 6px;
-  border-radius: 5px;
+  padding: 3px 7px;
+  border-radius: 6px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .vd-cal-chip--booked {
-  background-color: var(--sage);
-  color: #ffffff;
+  background-color: #e2ede0;
+  color: #2f4d28;
 }
 
 .vd-cal-chip--blocked {
-  background-color: var(--maroon-mid);
-  color: #ffffff;
+  background-color: #fee2e2;
+  color: #991b1b;
 }
 
-.vd-cal-drawer {
-  margin-top: 16px;
-  padding: 16px 18px;
-  border-radius: var(--radius-md);
-  border: 1.5px solid var(--border-subtle);
-  background-color: var(--bg-canvas);
+/* Side Day Inspector Panel */
+.vd-cal-inspector {
+  border: 1px solid #e2dfd9;
+  border-radius: 12px;
+  padding: 20px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.vd-cal-inspector-empty {
+  padding: 24px 8px;
+  text-align: center;
+}
+
+.vd-cal-inspector-empty strong {
+  display: block;
+  font-size: 14px;
+  color: #1d1d1f;
+  margin-bottom: 4px;
+}
+
+.vd-cal-inspector-empty p {
+  margin: 0;
+  font-size: 12.5px;
+  color: #6e6a63;
+  line-height: 1.5;
+}
+
+.vd-cal-ins-head {
+  padding-bottom: 14px;
+  border-bottom: 1px solid #efece6;
+}
+
+.vd-cal-ins-date-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.vd-cal-ins-date {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: #1d1d1f;
+}
+
+.vd-cal-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.vd-cal-status-pill--open { background: #f2f0ec; color: #3a3733; }
+.vd-cal-status-pill--booked { background: #e2ede0; color: #2f4d28; }
+.vd-cal-status-pill--blocked { background: #fee2e2; color: #991b1b; }
+.vd-cal-status-pill--past { background: #f5f4f0; color: #8b867e; }
+
+.vd-cal-ins-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vd-cal-ins-heading {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8b867e;
+}
+
+.vd-cal-ins-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #6e6a63;
+}
+
+.vd-cal-ins-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff7f7;
+  border: 1px solid #f8d7da;
+  color: #7f1d1d;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.vd-cal-ins-bookings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vd-cal-ins-bk-card {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #e5e2dc;
+  background: #faf9f7;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vd-cal-ins-bk-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vd-cal-ins-bk-top strong {
+  font-size: 14px;
+  color: #1d1d1f;
+}
+
+.vd-cal-ins-bk-meta {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #3a3733;
+}
+
+.vd-cal-ins-bk-venue {
+  margin: 0;
+  font-size: 12px;
+  color: #6e6a63;
+}
+
+.vd-cal-ins-bk-foot {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #eae6de;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vd-cal-ins-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vd-cal-ins-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #5a554c;
+}
+
+.vd-cal-ins-full-btn {
+  width: 100%;
+  margin-top: 2px;
+}
+
+@media (max-width: 1120px) {
+  .vd-cal-layout {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Templates Grid */
@@ -2288,6 +2480,59 @@
 .vd-pay-pill--paid { color: #166534; }
 .vd-pay-pill--partial { color: #1e40af; }
 .vd-pay-pill--unpaid { color: #92400e; }
+
+.vd-balance-action {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid #e2dfd9;
+  background: #faf9f7;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vd-balance-action-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.vd-balance-action-info strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1d1d1f;
+}
+
+.vd-balance-action-info span {
+  font-size: 12px;
+  color: #6e6a63;
+}
+
+.vd-balance-action-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vd-balance-select {
+  flex: 1;
+  height: 34px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+
+.vd-ledger-type {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #f2f0ec;
+  color: #5a554c;
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: middle;
+}
 
 .vd-drawer-footer {
   padding: 18px 36px;

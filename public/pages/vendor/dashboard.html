@@ -52,7 +52,7 @@
             <span class="vd-side-badge" id="vd-nav-pending-badge" hidden>0</span>
           </button>
 
-          <button type="button" class="vd-side-link" role="tab" aria-selected="false" data-tab="availability" data-title="Calendar Blackouts">
+          <button type="button" class="vd-side-link" role="tab" aria-selected="false" data-tab="availability" data-title="Availability Calendar">
             <svg class="vd-side-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <rect x="3" y="4" width="18" height="17" rx="2" stroke="currentColor" stroke-width="1.8" />
               <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
@@ -269,8 +269,11 @@
           <div class="vd-surface-body">
             <div class="vd-cal-topbar">
               <div>
-                <h2 class="vd-panel-title">Studio Availability Calendar</h2>
-                <p class="vd-panel-sub">Click any open or manually blocked date to toggle a blackout. Accepted bookings lock dates automatically.</p>
+                <div class="vd-cal-title-row">
+                  <h2 class="vd-panel-title">Studio Availability</h2>
+                  <span class="vd-cal-summary" id="vd-cal-month-summary"></span>
+                </div>
+                <p class="vd-panel-sub">Select any date to inspect bookings or mark your studio unavailable.</p>
               </div>
               <div class="vd-cal-nav">
                 <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm" id="vd-cal-prev" aria-label="Previous month">← Prev</button>
@@ -281,29 +284,26 @@
             </div>
 
             <div class="vd-cal-legend" aria-label="Calendar legend">
-              <span class="vd-cal-legend-item"><i class="vd-cal-dot vd-cal-dot--open"></i>Open</span>
+              <span class="vd-cal-legend-item"><i class="vd-cal-dot vd-cal-dot--open"></i>Available</span>
               <span class="vd-cal-legend-item"><i class="vd-cal-dot vd-cal-dot--booked"></i>Booked</span>
-              <span class="vd-cal-legend-item"><i class="vd-cal-dot vd-cal-dot--blocked"></i>Manual Blackout</span>
+              <span class="vd-cal-legend-item"><i class="vd-cal-dot vd-cal-dot--blocked"></i>Unavailable</span>
               <span class="vd-cal-legend-item"><i class="vd-cal-dot vd-cal-dot--today"></i>Today</span>
             </div>
 
-            <div class="vd-calendar-wrap">
-              <div class="vd-cal-weekdays" aria-hidden="true">
-                <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+            <div class="vd-cal-layout">
+              <div class="vd-calendar-wrap">
+                <div class="vd-cal-weekdays" aria-hidden="true">
+                  <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+                </div>
+                <div class="vd-cal-grid" id="vd-calendar-grid" aria-live="polite"></div>
               </div>
-              <div class="vd-cal-grid" id="vd-calendar-grid" aria-live="polite"></div>
-            </div>
 
-            <div class="vd-cal-drawer" id="vd-cal-selected-bar" hidden>
-              <div>
-                <strong id="vd-cal-selected-date">Select a date</strong>
-                <p class="vd-item-meta" id="vd-cal-selected-info"></p>
-              </div>
-              <form class="vd-inline-form" id="vd-block-date-form" style="margin:0;">
-                <input type="hidden" id="vd-block-date" />
-                <input type="text" id="vd-block-reason" class="vd-input" placeholder="Blackout reason (e.g. Equipment maintenance)" />
-                <button type="submit" class="vd-btn vd-btn--primary" id="vd-cal-toggle-btn">Block Date</button>
-              </form>
+              <aside class="vd-cal-inspector" id="vd-cal-inspector" aria-live="polite">
+                <div class="vd-cal-inspector-empty">
+                  <strong>Select a date</strong>
+                  <p>Click any day on the calendar to view its bookings or mark it unavailable.</p>
+                </div>
+              </aside>
             </div>
           </div>
         </section>
