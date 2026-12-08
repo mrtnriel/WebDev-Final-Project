@@ -1283,28 +1283,5 @@
     });
   }
 
-  /* ------------------------------------------------------------------------
-     7. Shared Navbar Cart Action
-     ------------------------------------------------------------------------ */
-  const navCartBtn = document.getElementById("nav-search-bag-btn");
-  if (navCartBtn) {
-    navCartBtn.addEventListener("click", () => {
-      let cart = [];
-      try {
-        cart = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || "[]");
-      } catch {
-        cart = [];
-      }
-      openModal({
-        eyebrow: "BOOKING CART",
-        title: `Saved Packages (${cart.length})`,
-        html:
-          cart.length === 0
-            ? `<p>Your cart is currently empty. Complete your booking on this page or browse <a href="../packages/packages.html" style="text-decoration:underline;color:#5c0d10;">all packages</a>.</p>`
-            : `<p>You have <strong>${cart.length}</strong> package(s) saved in your cart.</p><a href="../packages/packages.html" class="modal-action-btn">Manage Cart in Packages</a>`,
-      });
-    });
-  }
-
   loadPackageFromBackend();
 })();

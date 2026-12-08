@@ -396,29 +396,5 @@
     });
   }
 
-  /* ------------------------------------------------------------------------
-     5. Shared Navbar Cart Action
-     ------------------------------------------------------------------------ */
-  const navCartBtn = document.getElementById("nav-search-bag-btn");
-  if (navCartBtn) {
-    navCartBtn.addEventListener("click", () => {
-      let cart = [];
-      try {
-        cart = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || "[]");
-      } catch {
-        cart = [];
-      }
-      const savedCount = getSavedStudios().length;
-      openModal({
-        eyebrow: "SAVED & BOOKING CART",
-        title: "Your Flicksy Picks",
-        html: `
-          <p>You have <strong>${savedCount}</strong> saved studio(s) and <strong>${cart.length}</strong> package(s) in your cart.</p>
-          <a href="../packages/packages.html" class="modal-action-btn">Browse Packages</a>
-        `,
-      });
-    });
-  }
-
   loadStudiosFromBackend();
 })();

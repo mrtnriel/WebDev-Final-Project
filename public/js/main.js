@@ -357,32 +357,5 @@
     });
   }
 
-  // Navbar Search & Bag button
-  const searchBagBtn = document.getElementById("nav-search-bag-btn");
-  if (searchBagBtn) {
-    searchBagBtn.addEventListener("click", () => {
-      const saved = getSavedStudios();
-      openModal({
-        eyebrow: "QUICK SEARCH & SAVED",
-        title: "Browse & Saved Studios",
-        html: `
-          <p>You currently have <strong>${saved.length}</strong> saved studio(s).</p>
-          <p>Jump to an occasion strip above or explore our featured Metro Manila photobooth crew.</p>
-          <button type="button" class="modal-action-btn" id="modal-browse-studios-btn">
-            Explore Featured Studios
-          </button>
-        `,
-      });
-
-      const browseBtn = document.getElementById("modal-browse-studios-btn");
-      if (browseBtn) {
-        browseBtn.addEventListener("click", () => {
-          closeModal();
-          document.getElementById("studios")?.scrollIntoView({ behavior: "smooth" });
-        });
-      }
-    });
-  }
-
   // Navbar Account button navigates to pages/auth/login.html via layout.js
 })();

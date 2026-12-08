@@ -432,22 +432,5 @@
     });
   }
 
-  const navCartBtn = document.getElementById("nav-search-bag-btn");
-  if (navCartBtn) {
-    navCartBtn.addEventListener("click", () => {
-      let cart = [];
-      try {
-        cart = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || "[]");
-      } catch {
-        cart = [];
-      }
-      openModal({
-        eyebrow: "BOOKING CART",
-        title: `Saved Packages (${cart.length})`,
-        html: `<p>You have <strong>${cart.length}</strong> package(s) in your booking cart.</p><a href="../packages/packages.html" class="modal-action-btn">Go to Packages</a>`,
-      });
-    });
-  }
-
   loadStudioFromBackend();
 })();
