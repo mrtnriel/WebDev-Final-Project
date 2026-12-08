@@ -6,7 +6,7 @@
   <link rel="icon" type="image/png" href="../../assets/favicon.png" />
   <link rel="apple-touch-icon" href="../../assets/favicon.png" />
   <title>Account Settings — Flicksy Photobooth Rentals</title>
-  <meta name="description" content="Manage your personal information, password security, and notification preferences on Flicksy." />
+  <meta name="description" content="Manage your profile photo, personal information, and password security on Flicksy." />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -25,7 +25,7 @@
     <div class="cp-container">
       <section class="cp-heading">
         <h1 class="cp-title">Account Settings</h1>
-        <p class="cp-subtitle">Manage your profile, security, and notification preferences.</p>
+        <p class="cp-subtitle">Manage your profile photo, personal details, and account security.</p>
       </section>
 
       <section class="cp-settings-grid" aria-label="Account settings">
@@ -37,20 +37,23 @@
           <button type="button" class="cp-settings-tab" role="tab" aria-selected="false" data-settings-tab="security">
             Password &amp; security
           </button>
-          <button type="button" class="cp-settings-tab" role="tab" aria-selected="false" data-settings-tab="notifications">
-            Notifications
-          </button>
         </nav>
 
         <!-- Right Settings Card Container -->
         <div>
           <!-- 06a · Personal Information -->
           <section class="cp-card" data-settings-panel="personal">
-            <div class="cp-settings-panel-head">
+            <div class="cp-settings-panel-head cp-settings-panel-head--avatar">
               <div class="cp-settings-avatar" id="set-avatar" aria-hidden="true">M</div>
-              <div>
+              <div class="cp-settings-head-body">
                 <h2 class="cp-settings-panel-title">Personal information</h2>
                 <p class="cp-settings-panel-sub">Your details help studios stay in touch about your bookings.</p>
+                <div class="cp-avatar-actions">
+                  <input type="file" id="set-avatar-input" accept="image/jpeg,image/png,image/webp" hidden />
+                  <button type="button" class="cp-avatar-btn" id="set-avatar-upload-btn">Change photo</button>
+                  <button type="button" class="cp-avatar-btn cp-avatar-btn--remove" id="set-avatar-remove-btn" hidden>Remove</button>
+                  <span class="cp-avatar-hint">JPG, PNG, or WebP · Max 5 MB</span>
+                </div>
               </div>
             </div>
 
@@ -69,11 +72,6 @@
                 <div class="cp-field">
                   <label for="set-phone">Mobile number (optional)</label>
                   <input type="tel" id="set-phone" class="cp-input" placeholder="Add a mobile number" />
-                </div>
-
-                <div class="cp-field">
-                  <label for="set-city">City (optional)</label>
-                  <input type="text" id="set-city" class="cp-input" placeholder="Add your city" />
                 </div>
               </div>
 
@@ -157,86 +155,65 @@
                 <button type="submit" class="cp-btn cp-btn--primary" id="set-pw-save">Update Password</button>
               </div>
             </form>
-          </section>
 
-          <!-- 06c · Notifications -->
-          <section class="cp-card" data-settings-panel="notifications" hidden>
-            <div class="cp-settings-panel-head" style="margin-bottom:20px;">
-              <div>
-                <h2 class="cp-settings-panel-title">Notifications</h2>
-                <p class="cp-settings-panel-sub">Choose how you’d like to hear from Flicksy and your studios.</p>
+            <!-- Danger Zone: Account Deactivation -->
+            <div class="cp-danger-zone" id="set-danger-zone">
+              <div class="cp-danger-zone__copy">
+                <h3 class="cp-danger-zone__title">Deactivate account</h3>
+                <p class="cp-danger-zone__desc">
+                  Permanently deactivate your Flicksy account and sign out. Past bookings and payment receipts are preserved for audit purposes.
+                </p>
               </div>
-            </div>
-
-            <div class="cp-notif-header">
-              <span></span>
-              <span>Email</span>
-              <span>SMS</span>
-            </div>
-
-            <div class="cp-notif-row">
-              <div>
-                <p class="cp-notif-row__title">Booking updates</p>
-                <p class="cp-notif-row__desc">Confirmations, changes, cancellations, and payment receipts.</p>
-              </div>
-              <div class="cp-switch-cell">
-                <button type="button" class="cp-switch" role="switch" aria-checked="true" data-pref="booking_updates_email" aria-label="Booking updates email"></button>
-              </div>
-              <div class="cp-switch-cell">
-                <button type="button" class="cp-switch" role="switch" aria-checked="true" data-pref="booking_updates_sms" aria-label="Booking updates SMS"></button>
-              </div>
-            </div>
-
-            <div class="cp-notif-row">
-              <div>
-                <p class="cp-notif-row__title">Booking reminders</p>
-                <p class="cp-notif-row__desc">A helpful reminder before your upcoming photo booth booking.</p>
-              </div>
-              <div class="cp-switch-cell">
-                <button type="button" class="cp-switch" role="switch" aria-checked="true" data-pref="booking_reminders_email" aria-label="Booking reminders email"></button>
-              </div>
-              <div class="cp-switch-cell">
-                <button type="button" class="cp-switch" role="switch" aria-checked="true" data-pref="booking_reminders_sms" aria-label="Booking reminders SMS"></button>
-              </div>
-            </div>
-
-            <div class="cp-notif-row">
-              <div>
-                <p class="cp-notif-row__title">Studio messages</p>
-                <p class="cp-notif-row__desc">New messages and important details from your booked studio.</p>
-              </div>
-              <div class="cp-switch-cell">
-                <button type="button" class="cp-switch" role="switch" aria-checked="true" data-pref="studio_messages_email" aria-label="Studio messages email"></button>
-              </div>
-              <div class="cp-switch-cell">
-                <button type="button" class="cp-switch" role="switch" aria-checked="false" data-pref="studio_messages_sms" aria-label="Studio messages SMS"></button>
-              </div>
-            </div>
-
-            <div class="cp-notif-row">
-              <div>
-                <p class="cp-notif-row__title">Offers &amp; inspiration</p>
-                <p class="cp-notif-row__desc">Special offers, new studios, and inspiration for your next event.</p>
-              </div>
-              <div class="cp-switch-cell">
-                <button type="button" class="cp-switch" role="switch" aria-checked="false" data-pref="offers_email" aria-label="Offers and inspiration email"></button>
-              </div>
-              <div class="cp-switch-cell">
-                <button type="button" class="cp-switch" role="switch" aria-checked="false" data-pref="offers_sms" aria-label="Offers and inspiration SMS"></button>
-              </div>
-            </div>
-
-            <p class="cp-form-hint">Account security emails are always sent to help keep your account safe.</p>
-
-            <div class="cp-form-actions">
-              <button type="button" class="cp-btn cp-btn--ghost" id="set-notif-cancel">Cancel</button>
-              <button type="button" class="cp-btn cp-btn--primary" id="set-notif-save">Save Changes</button>
+              <button type="button" class="cp-btn cp-btn--danger-outline" id="set-delete-open-btn">
+                Deactivate Account
+              </button>
             </div>
           </section>
         </div>
       </section>
     </div>
   </main>
+
+  <!-- Deactivate Account Confirmation Modal -->
+  <div class="cp-confirm-backdrop" id="set-delete-modal" role="dialog" aria-modal="true" aria-labelledby="set-delete-title" hidden>
+    <div class="cp-confirm-card">
+      <h2 class="cp-confirm-title" id="set-delete-title">Deactivate your account?</h2>
+      <p class="cp-confirm-text">
+        This action will disable your account and sign you out immediately. Enter your current password to confirm.
+      </p>
+      <form id="set-delete-form" novalidate>
+        <div class="cp-field cp-confirm-field">
+          <label for="set-delete-password">Current password</label>
+          <div class="cp-pw-wrap">
+            <input
+              type="password"
+              id="set-delete-password"
+              class="cp-input"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+              required
+            />
+            <button type="button" class="cp-pw-toggle" data-toggle-password="set-delete-password" aria-label="Show password" aria-pressed="false">
+              <svg class="cp-eye-icon cp-eye-icon--show" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8" />
+              </svg>
+              <svg class="cp-eye-icon cp-eye-icon--hide" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" hidden>
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.5 0-10-7-10-7a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M1 1l22 22" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
+          <p class="cp-confirm-error" id="set-delete-error" role="alert" hidden></p>
+        </div>
+
+        <div class="cp-confirm-actions">
+          <button type="button" class="cp-confirm-cancel" id="set-delete-cancel">Cancel</button>
+          <button type="submit" class="cp-confirm-danger" id="set-delete-confirm">Deactivate Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <footer class="site-footer" data-shared-footer data-base-path="../../" data-active-nav="client"></footer>
 

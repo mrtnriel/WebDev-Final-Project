@@ -1,23 +1,27 @@
 /* ==========================================================================
-   Flicksy — Client Portal: 06a / 06b / 06c Account Settings
+   Flicksy — Client Portal: 06a / 06b Account Settings
    ========================================================================== */
 
 (function () {
   "use strict";
 
   const api = window.FlicksyAPI;
-  const CITY_KEY = "flicksy_user_city";
-  const NOTIF_PREFS_KEY = "flicksy_notif_prefs";
+  const MAX_AVATAR_BYTES = 5 * 1024 * 1024; // 5 MB
+  const ALLOWED_AVATAR_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+  const ALLOWED_AVATAR_EXTS = /\.(jpe?g|png|webp)$/i;
   const toastEl = document.getElementById("flicksy-toast");
 
   const tabs = Array.from(document.querySelectorAll("[data-settings-tab]"));
   const panels = Array.from(document.querySelectorAll("[data-settings-panel]"));
 
   const avatarEl = document.getElementById("set-avatar");
+  const avatarInput = document.getElementById("set-avatar-input");
+  const avatarUploadBtn = document.getElementById("set-avatar-upload-btn");
+  const avatarRemoveBtn = document.getElementById("set-avatar-remove-btn");
+
   const fullNameInput = document.getElementById("set-full-name");
   const emailInput = document.getElementById("set-email");
   const phoneInput = document.getElementById("set-phone");
-  const cityInput = document.getElementById("set-city");
   const personalForm = document.getElementById("set-personal-form");
   const personalSaveBtn = document.getElementById("set-personal-save");
   const personalCancelBtn = document.getElementById("set-personal-cancel");
@@ -30,23 +34,16 @@
   const pwCancelBtn = document.getElementById("set-pw-cancel");
   const forgotPwBtn = document.getElementById("set-forgot-pw");
 
-  const switchBtns = Array.from(document.querySelectorAll(".cp-switch[data-pref]"));
-  const notifSaveBtn = document.getElementById("set-notif-save");
-  const notifCancelBtn = document.getElementById("set-notif-cancel");
+  const deleteOpenBtn = document.getElementById("set-delete-open-btn");
+  const deleteModal = document.getElementById("set-delete-modal");
+  const deleteForm = document.getElementById("set-delete-form");
+  const deletePwInput = document.getElementById("set-delete-password");
+  const deleteErrorEl = document.getElementById("set-delete-error");
+  const deleteCancelBtn = document.getElementById("set-delete-cancel");
+  const deleteConfirmBtn = document.getElementById("set-delete-confirm");
 
   let toastTimer = null;
-  let initialProfile = { full_name: "", email: "", phone: "", city: "" };
-
-  const DEFAULT_PREFS = {
-    booking_updates_email: true,
-    booking_updates_sms: true,
-    booking_reminders_email: true,
-    booking_reminders_sms: true,
-    studio_messages_email: true,
-    studio_messages_sms: false,
-    offers_email: false,
-    offers_sms: false,
-  };
+  let initialProfile = { full_name: "", email: "", phone: "", profile_pic_url: "" };
 
   function showToast(msg) {
     if (!toastEl) return;
@@ -73,22 +70,121 @@
     btn.addEventListener("click", () => switchTab(btn.dataset.settingsTab));
   });
 
+  function renderAvatar(profilePicUrl, fullName) {
+    if (!avatarEl) return;
+    const initial = (fullName || "U").trim().charAt(0).toUpperCase() || "U";
+    const resolvedUrl = profilePicUrl ? api.resolveAssetUrl(profilePicUrl, "../../") : "";
+
+    avatarEl.innerHTML = "";
+    if (resolvedUrl) {
+      const img = document.createElement("img");
+      img.src = resolvedUrl;
+      img.alt = `${fullName || "User"} profile photo`;
+      img.className = "cp-settings-avatar__img";
+      img.addEventListener("error", () => {
+        avatarEl.textContent = initial;
+      });
+      avatarEl.appendChild(img);
+    } else {
+      avatarEl.textContent = initial;
+    }
+
+    if (avatarRemoveBtn) {
+      avatarRemoveBtn.hidden = !resolvedUrl;
+    }
+  }
+
   function hydratePersonalForm(data) {
     initialProfile = {
       full_name: data.full_name || "",
       email: data.email || "",
       phone: data.phone || "",
-      city: localStorage.getItem(CITY_KEY) || "",
+      profile_pic_url: data.profile_pic_url || "",
     };
     if (fullNameInput) fullNameInput.value = initialProfile.full_name;
     if (emailInput) emailInput.value = initialProfile.email;
     if (phoneInput) phoneInput.value = initialProfile.phone;
-    if (cityInput) cityInput.value = initialProfile.city;
-    if (avatarEl) {
-      avatarEl.textContent = (initialProfile.full_name || "U").trim().charAt(0).toUpperCase();
-    }
+    renderAvatar(initialProfile.profile_pic_url, initialProfile.full_name);
   }
 
+  /* ------------------------------------------------------------------------
+     Avatar Upload & Removal (POST /uploads/image + PATCH /users/profile)
+     ------------------------------------------------------------------------ */
+  if (avatarUploadBtn && avatarInput) {
+    avatarUploadBtn.addEventListener("click", () => avatarInput.click());
+
+    avatarInput.addEventListener("change", async () => {
+      const file = avatarInput.files && avatarInput.files[0];
+      avatarInput.value = "";
+      if (!file) return;
+
+      const validType = ALLOWED_AVATAR_TYPES.has(file.type) || ALLOWED_AVATAR_EXTS.test(file.name || "");
+      if (!validType) {
+        showToast("Please choose a JPG, PNG, or WebP image.");
+        return;
+      }
+      if (file.size > MAX_AVATAR_BYTES) {
+        showToast("Profile photo must be 5 MB or smaller.");
+        return;
+      }
+
+      avatarUploadBtn.disabled = true;
+      if (avatarRemoveBtn) avatarRemoveBtn.disabled = true;
+      const origLabel = avatarUploadBtn.textContent;
+      avatarUploadBtn.textContent = "Uploading...";
+
+      try {
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("folder", "flicksy/avatars");
+
+        const uploadRes = await api.post("/uploads/image", fd, true);
+        const imageUrl = uploadRes.data?.image_url;
+        if (!imageUrl) {
+          throw new Error("Image upload did not return a URL.");
+        }
+
+        const profileRes = await api.patch("/users/profile", { profile_pic_url: imageUrl });
+        const updated = profileRes.data || { ...initialProfile, profile_pic_url: imageUrl };
+        api.setSession(api.getToken(), { ...(api.getUser() || {}), ...updated });
+        hydratePersonalForm(updated);
+        showToast("Profile photo updated!");
+      } catch (err) {
+        showToast(err.message || "Failed to upload profile photo.");
+      } finally {
+        avatarUploadBtn.disabled = false;
+        avatarUploadBtn.textContent = origLabel;
+        if (avatarRemoveBtn) avatarRemoveBtn.disabled = false;
+      }
+    });
+  }
+
+  if (avatarRemoveBtn) {
+    avatarRemoveBtn.addEventListener("click", async () => {
+      avatarRemoveBtn.disabled = true;
+      if (avatarUploadBtn) avatarUploadBtn.disabled = true;
+      const origLabel = avatarRemoveBtn.textContent;
+      avatarRemoveBtn.textContent = "Removing...";
+
+      try {
+        const profileRes = await api.patch("/users/profile", { profile_pic_url: "" });
+        const updated = profileRes.data || { ...initialProfile, profile_pic_url: "" };
+        api.setSession(api.getToken(), { ...(api.getUser() || {}), ...updated });
+        hydratePersonalForm(updated);
+        showToast("Profile photo removed.");
+      } catch (err) {
+        showToast(err.message || "Failed to remove profile photo.");
+      } finally {
+        avatarRemoveBtn.disabled = false;
+        avatarRemoveBtn.textContent = origLabel;
+        if (avatarUploadBtn) avatarUploadBtn.disabled = false;
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Personal Information Form (PATCH /users/profile)
+     ------------------------------------------------------------------------ */
   if (personalCancelBtn) {
     personalCancelBtn.addEventListener("click", () => {
       hydratePersonalForm(initialProfile);
@@ -101,7 +197,6 @@
       e.preventDefault();
       const full_name = (fullNameInput?.value || "").trim();
       let phone = (phoneInput?.value || "").trim();
-      const city = (cityInput?.value || "").trim();
 
       if (!full_name) {
         showToast("Full name is required.");
@@ -128,11 +223,6 @@
       personalSaveBtn.textContent = "Saving...";
       try {
         const res = await api.patch("/users/profile", { full_name, phone });
-        try {
-          localStorage.setItem(CITY_KEY, city);
-        } catch {
-          // Ignore
-        }
         const updated = res.data || { ...initialProfile, full_name, phone };
         api.setSession(api.getToken(), { ...(api.getUser() || {}), ...updated });
         hydratePersonalForm(updated);
@@ -146,6 +236,9 @@
     });
   }
 
+  /* ------------------------------------------------------------------------
+     Password & Security (Forgot Password, Change Password, Account Delete)
+     ------------------------------------------------------------------------ */
   if (forgotPwBtn) {
     forgotPwBtn.addEventListener("click", async () => {
       const email = (emailInput?.value || api?.getUser()?.email || "").trim();
@@ -230,46 +323,82 @@
     });
   }
 
-  function loadNotifPrefs() {
-    let saved = { ...DEFAULT_PREFS };
-    try {
-      const raw = localStorage.getItem(NOTIF_PREFS_KEY);
-      if (raw) saved = { ...DEFAULT_PREFS, ...JSON.parse(raw) };
-    } catch {
-      // Use defaults
+  function setDeleteError(msg) {
+    if (!deleteErrorEl) return;
+    if (msg) {
+      deleteErrorEl.textContent = msg;
+      deleteErrorEl.hidden = false;
+    } else {
+      deleteErrorEl.textContent = "";
+      deleteErrorEl.hidden = true;
     }
-    switchBtns.forEach((btn) => {
-      const key = btn.dataset.pref;
-      btn.setAttribute("aria-checked", String(Boolean(saved[key])));
-    });
   }
 
-  switchBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const isChecked = btn.getAttribute("aria-checked") === "true";
-      btn.setAttribute("aria-checked", String(!isChecked));
+  function openDeleteModal() {
+    if (!deleteModal) return;
+    deleteForm?.reset();
+    setDeleteError("");
+    if (deletePwInput) deletePwInput.type = "password";
+    deleteModal.hidden = false;
+    requestAnimationFrame(() => deletePwInput?.focus());
+  }
+
+  function closeDeleteModal() {
+    if (!deleteModal) return;
+    deleteModal.hidden = true;
+    deleteForm?.reset();
+    setDeleteError("");
+  }
+
+  if (deleteOpenBtn) {
+    deleteOpenBtn.addEventListener("click", openDeleteModal);
+  }
+  if (deleteCancelBtn) {
+    deleteCancelBtn.addEventListener("click", closeDeleteModal);
+  }
+  if (deleteModal) {
+    deleteModal.addEventListener("click", (e) => {
+      if (e.target === deleteModal && !deleteConfirmBtn?.disabled) {
+        closeDeleteModal();
+      }
     });
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && deleteModal && !deleteModal.hidden && !deleteConfirmBtn?.disabled) {
+      closeDeleteModal();
+    }
   });
 
-  if (notifCancelBtn) {
-    notifCancelBtn.addEventListener("click", () => {
-      loadNotifPrefs();
-      showToast("Notification preferences restored.");
-    });
-  }
-
-  if (notifSaveBtn) {
-    notifSaveBtn.addEventListener("click", () => {
-      const next = {};
-      switchBtns.forEach((btn) => {
-        next[btn.dataset.pref] = btn.getAttribute("aria-checked") === "true";
-      });
-      try {
-        localStorage.setItem(NOTIF_PREFS_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore
+  if (deleteForm) {
+    deleteForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const password = deletePwInput?.value || "";
+      if (!password) {
+        setDeleteError("Please enter your current password to confirm.");
+        deletePwInput?.focus();
+        return;
       }
-      showToast("Notification preferences saved!");
+
+      setDeleteError("");
+      deleteConfirmBtn.disabled = true;
+      if (deleteCancelBtn) deleteCancelBtn.disabled = true;
+      const origLabel = deleteConfirmBtn.textContent;
+      deleteConfirmBtn.textContent = "Deactivating...";
+
+      try {
+        await api.delete("/users/account", { password });
+        api.clearSession();
+        closeDeleteModal();
+        showToast("Your account has been deactivated.");
+        setTimeout(() => {
+          window.location.replace("../../index.html");
+        }, 900);
+      } catch (err) {
+        setDeleteError(err.message || "Could not deactivate account.");
+        deleteConfirmBtn.disabled = false;
+        deleteConfirmBtn.textContent = origLabel;
+        if (deleteCancelBtn) deleteCancelBtn.disabled = false;
+      }
     });
   }
 
@@ -280,12 +409,18 @@
       return;
     }
 
-    const tabParam = new URLSearchParams(window.location.search).get("tab");
-    if (tabParam && ["personal", "security", "notifications"].includes(tabParam)) {
-      switchTab(tabParam);
+    // Remove legacy localStorage-only keys from older versions
+    try {
+      localStorage.removeItem("flicksy_user_city");
+      localStorage.removeItem("flicksy_notif_prefs");
+    } catch {
+      // Ignore storage access errors
     }
 
-    loadNotifPrefs();
+    const tabParam = new URLSearchParams(window.location.search).get("tab");
+    if (tabParam && ["personal", "security"].includes(tabParam)) {
+      switchTab(tabParam);
+    }
 
     try {
       const res = await api.get("/users/profile");

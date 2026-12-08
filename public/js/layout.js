@@ -668,9 +668,16 @@
           </button>
         `;
 
+      const avatarUrl = user.profile_pic_url
+        ? api.resolveAssetUrl(user.profile_pic_url, base)
+        : "";
+      const avatarHtml = avatarUrl
+        ? `<img src="${escapeHtml(avatarUrl)}" alt="" class="nav-dd-avatar__img" />`
+        : escapeHtml(initial);
+
       menu.innerHTML = `
         <div class="nav-dd-summary">
-          <div class="nav-dd-avatar" aria-hidden="true">${escapeHtml(initial)}</div>
+          <div class="nav-dd-avatar" aria-hidden="true">${avatarHtml}</div>
           <div class="nav-dd-details">
             <p class="nav-dd-name">${escapeHtml(displayName)}</p>
             <p class="nav-dd-email">${escapeHtml(email)}</p>
