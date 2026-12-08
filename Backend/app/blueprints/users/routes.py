@@ -279,32 +279,12 @@ def remove_favorite(studio_id):
 # ------------------------------------------------------------
 # 6. Saved Packages (Package Favorites)
 # ------------------------------------------------------------
-_saved_packages_table_ready = False
-
-
-def _ensure_saved_packages_table(cur):
-    global _saved_packages_table_ready
-    if _saved_packages_table_ready:
-        return
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS saved_packages (
-            user_id    BIGINT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
-            package_id BIGINT NOT NULL REFERENCES packages(package_id) ON DELETE CASCADE,
-            created_at TIMESTAMP DEFAULT NOW(),
-            PRIMARY KEY (user_id, package_id)
-        );
-    """)
-    cur.execute("CREATE INDEX IF NOT EXISTS idx_saved_packages_user ON saved_packages(user_id);")
-    _saved_packages_table_ready = True
-
-
 @users_bp.route('/favorites/packages', methods=['GET'])
 @token_required
 def list_favorite_packages():
     user_id = request.current_user['user_id']
     try:
-        with get_db_cursor(commit=True) as cur:
-            _ensure_saved_packages_table(cur)
+        with get_db_cursor() as cur:
             cur.execute("""
                 SELECT
                     sp.package_id,
@@ -339,7 +319,6 @@ def add_favorite_package(package_id):
     user_id = request.current_user['user_id']
     try:
         with get_db_cursor(commit=True) as cur:
-            _ensure_saved_packages_table(cur)
             cur.execute("""
                 SELECT p.package_id
                 FROM packages p
@@ -365,7 +344,6 @@ def remove_favorite_package(package_id):
     user_id = request.current_user['user_id']
     try:
         with get_db_cursor(commit=True) as cur:
-            _ensure_saved_packages_table(cur)
             cur.execute(
                 "DELETE FROM saved_packages WHERE user_id = %s AND package_id = %s;",
                 (user_id, package_id),

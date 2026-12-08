@@ -566,8 +566,5 @@
     }
   }
 
-  const navCartBtn = document.getElementById("nav-search-bag-btn");
-  if (navCartBtn) navCartBtn.addEventListener("click", openCartModal);
-
   loadPackagesFromBackend();
 })();

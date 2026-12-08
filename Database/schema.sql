@@ -106,6 +106,14 @@ CREATE TABLE IF NOT EXISTS packages (
     is_active      BOOLEAN DEFAULT TRUE
 );
 
+-- 8b. saved_packages (Client Package Favorites)
+CREATE TABLE IF NOT EXISTS saved_packages (
+    user_id    BIGINT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    package_id BIGINT NOT NULL REFERENCES packages(package_id) ON DELETE CASCADE,
+    created_at TIMESTAMP DEFAULT NOW(),
+    PRIMARY KEY (user_id, package_id)
+);
+
 -- 9. addons
 CREATE TABLE IF NOT EXISTS addons (
     addon_id  BIGSERIAL PRIMARY KEY,
@@ -267,3 +275,4 @@ CREATE INDEX IF NOT EXISTS idx_notifications_user_unread ON notifications(user_i
 CREATE INDEX IF NOT EXISTS idx_messages_conversation ON messages(conversation_id);
 CREATE INDEX IF NOT EXISTS idx_studio_categories_category ON studio_categories(category_id);
 CREATE INDEX IF NOT EXISTS idx_saved_studios_user ON saved_studios(user_id);
+CREATE INDEX IF NOT EXISTS idx_saved_packages_user ON saved_packages(user_id);

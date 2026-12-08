@@ -555,30 +555,6 @@
   }
 
   /* ------------------------------------------------------------------------
-     Shared Navbar Cart Button (on auth page)
-     ------------------------------------------------------------------------ */
-  const navCartBtn = document.getElementById("nav-search-bag-btn");
-  if (navCartBtn) {
-    navCartBtn.addEventListener("click", () => {
-      let cart = [];
-      try {
-        const raw = localStorage.getItem(CART_STORAGE_KEY);
-        cart = raw ? JSON.parse(raw) : [];
-      } catch {
-        cart = [];
-      }
-      openModal({
-        eyebrow: "BOOKING CART",
-        title: "Your Photobooth Cart",
-        html:
-          cart.length === 0
-            ? `<p>Your cart is currently empty. Browse curated photobooth packages to start planning your event.</p><a href="../packages/packages.html" class="modal-action-btn">Browse Packages</a>`
-            : `<p>You have <strong>${cart.length}</strong> package(s) saved in your booking cart.</p><a href="../packages/packages.html" class="modal-action-btn">View Booking Cart</a>`,
-      });
-    });
-  }
-
-  /* ------------------------------------------------------------------------
      Photobooth Strip Printing Animation (Matches Landing Page)
      ------------------------------------------------------------------------ */
   const boothPhotoEl = document.querySelector(".booth-side-photo");

@@ -5,8 +5,6 @@
 (function () {
   "use strict";
 
-  const CART_STORAGE_KEY = "flicksy_package_cart";
-
   function getBasePath(el) {
     return (el && el.dataset.basePath) || "";
   }
@@ -15,16 +13,6 @@
     if (activeNav) return activeNav === "home";
     const path = window.location.pathname.toLowerCase();
     return path.endsWith("/") || path.endsWith("/index.html") || path === "";
-  }
-
-  function getCartCount() {
-    try {
-      const raw = localStorage.getItem(CART_STORAGE_KEY);
-      const list = raw ? JSON.parse(raw) : [];
-      return Array.isArray(list) ? list.length : 0;
-    } catch {
-      return 0;
-    }
   }
 
   function renderHeader() {
@@ -63,6 +51,7 @@
       <div class="navbar-left">
         <button
           type="button"
+          id="mobile-menu-btn"
           class="mobile-menu-btn"
           aria-label="Toggle navigation menu"
           aria-expanded="false"
@@ -225,14 +214,6 @@
         <p class="footer-copyright">© 2026 Flicksy Photobooth Rentals Inc. All rights reserved.</p>
       </div>
     </div>`;
-  }
-
-  function updateCartBadge() {
-    const badge = document.getElementById("nav-cart-count");
-    if (!badge) return;
-    const count = getCartCount();
-    badge.textContent = String(count);
-    badge.hidden = count === 0;
   }
 
   function escapeHtml(str) {
@@ -498,118 +479,6 @@
       updateAccountIndicator();
       window.location.href = `${base}pages/auth/login.html`;
       return;
-    }
-
-    if (!api) return;
-
-    if (action === "bookings") {
-      openAccountQuickModal(
-        "BOOKINGS",
-        "Your Photobooth Reservations",
-        window.FlicksySkeleton
-          ? window.FlicksySkeleton.rows(3, { label: "Loading your bookings..." })
-          : `<div class="flicksy-skeleton--stack" aria-hidden="true"><div class="flicksy-skeleton--row-card"><div class="flicksy-skeleton--row-body"><div class="flicksy-skeleton flicksy-skeleton--title"></div><div class="flicksy-skeleton flicksy-skeleton--text" style="width:80%;"></div></div></div></div>`
-      );
-      try {
-        const res = await api.get("/bookings");
-        const list = Array.isArray(res.data) ? res.data : [];
-        if (list.length === 0) {
-          openAccountQuickModal(
-            "BOOKINGS",
-            "No Bookings Yet",
-            `<p>You haven't submitted a booking request yet.</p><a href="${base}pages/packages/packages.html" class="modal-action-btn" style="text-align:center;">Browse Packages</a>`
-          );
-          return;
-        }
-        const rows = list
-          .map(
-            (b) => `
-            <div style="padding:12px 0;border-bottom:1px solid #e8e5d8;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;">
-              <div>
-                <strong>#${b.booking_id} · ${escapeHtml(b.package_name)}</strong>
-                <div style="font-size:13px;color:#4a4e52;">${escapeHtml(b.studio_name)} · ${escapeHtml(b.event_date)} · <strong>${escapeHtml(b.status)}</strong></div>
-              </div>
-              ${
-                b.status === "approved"
-                  ? `<a href="${base}pages/booking/checkout.html?booking_id=${b.booking_id}" class="modal-action-btn" style="padding:8px 14px;font-size:13px;">Pay 30%</a>`
-                  : `<span style="font-weight:700;color:#5c0d10;">₱${Number(b.total_amount || 0).toLocaleString("en-PH")}</span>`
-              }
-            </div>`
-          )
-          .join("");
-        openAccountQuickModal("BOOKINGS", `Your Reservations (${list.length})`, `<div>${rows}</div>`);
-      } catch (err) {
-        openAccountQuickModal("BOOKINGS", "Unable to Load Bookings", `<p>${escapeHtml(err.message)}</p>`);
-      }
-      return;
-    }
-
-    if (action === "messages") {
-      openAccountQuickModal(
-        "MESSAGES",
-        "Studio Conversations",
-        window.FlicksySkeleton
-          ? window.FlicksySkeleton.threads(3, "Loading messages...")
-          : `<div class="flicksy-skeleton--stack" aria-hidden="true"><div class="flicksy-skeleton--thread"><div class="flicksy-skeleton flicksy-skeleton--circle"></div><div class="flicksy-skeleton--row-body"><div class="flicksy-skeleton flicksy-skeleton--text" style="width:55%;"></div><div class="flicksy-skeleton flicksy-skeleton--text" style="width:85%;"></div></div></div></div>`
-      );
-      try {
-        const res = await api.get("/conversations");
-        const threads = Array.isArray(res.data) ? res.data : [];
-        if (threads.length === 0) {
-          openAccountQuickModal(
-            "MESSAGES",
-            "No Messages Yet",
-            `<p>Visit any studio storefront and click <strong>Message Studio</strong> to start an inquiry.</p><a href="${base}pages/studios/studios.html" class="modal-action-btn" style="text-align:center;">Explore Studios</a>`
-          );
-          return;
-        }
-        const rows = threads
-          .map(
-            (t) => `
-            <div style="padding:10px 0;border-bottom:1px solid #e8e5d8;">
-              <strong>${escapeHtml(t.studio_name)}</strong>
-              <p style="margin:4px 0 0;font-size:13px;color:#4a4e52;">${escapeHtml(t.last_message || "Conversation started")}</p>
-            </div>`
-          )
-          .join("");
-        openAccountQuickModal("MESSAGES", `Conversations (${threads.length})`, `<div>${rows}</div>`);
-      } catch (err) {
-        openAccountQuickModal("MESSAGES", "Unable to Load Messages", `<p>${escapeHtml(err.message)}</p>`);
-      }
-      return;
-    }
-
-    if (action === "payments") {
-      openAccountQuickModal(
-        "PAYMENTS",
-        "Payment History",
-        window.FlicksySkeleton
-          ? window.FlicksySkeleton.rows(3, { label: "Loading payments..." })
-          : `<div class="flicksy-skeleton--stack" aria-hidden="true"><div class="flicksy-skeleton--row-card"><div class="flicksy-skeleton--row-body"><div class="flicksy-skeleton flicksy-skeleton--title"></div><div class="flicksy-skeleton flicksy-skeleton--text" style="width:80%;"></div></div></div></div>`
-      );
-      try {
-        const res = await api.get("/payments/history");
-        const items = Array.isArray(res.data) ? res.data : [];
-        if (items.length === 0) {
-          openAccountQuickModal("PAYMENTS", "No Payments Yet", `<p>Your completed downpayments and receipts will appear here.</p>`);
-          return;
-        }
-        const rows = items
-          .map(
-            (p) => `
-            <div style="padding:10px 0;border-bottom:1px solid #e8e5d8;display:flex;justify-content:space-between;gap:12px;">
-              <div>
-                <strong>${escapeHtml(p.studio_name)} (Booking #${p.booking_id})</strong>
-                <div style="font-size:13px;color:#4a4e52;">Ref: ${escapeHtml(p.reference_number)} · ${escapeHtml(p.payment_method)}</div>
-              </div>
-              <strong style="color:#5c0d10;">₱${Number(p.amount || 0).toLocaleString("en-PH")}</strong>
-            </div>`
-          )
-          .join("");
-        openAccountQuickModal("PAYMENTS", `Payment History (${items.length})`, `<div>${rows}</div>`);
-      } catch (err) {
-        openAccountQuickModal("PAYMENTS", "Unable to Load Payments", `<p>${escapeHtml(err.message)}</p>`);
-      }
     }
   }
 
@@ -978,7 +847,6 @@
 
   renderHeader();
   renderFooter();
-  updateCartBadge();
   bindAccountDropdownEvents();
   bindNotifDropdownEvents();
   updateAccountIndicator();
@@ -998,11 +866,8 @@
     });
   }
 
-  // Keep cart badge & auth state synced across tabs and in-page changes
+  // Keep auth state synced across tabs and in-page changes
   window.addEventListener("storage", (e) => {
-    if (e.key === CART_STORAGE_KEY) {
-      updateCartBadge();
-    }
     if (e.key === "flicksy_token" || e.key === "flicksy_user") {
       updateAccountIndicator();
     }
@@ -1013,7 +878,6 @@
   });
 
   window.FlicksyLayout = {
-    updateCartBadge,
     updateAccountIndicator,
   };
 })();
