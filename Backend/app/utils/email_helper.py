@@ -150,3 +150,65 @@ def send_vendor_kyc_decision_email(
     )
 
     return send_email(to_email, subject, html_body, text_body)
+
+
+def send_password_reset_email(
+    to_email: str,
+    full_name: str,
+    reset_url: str,
+    expires_minutes: int = 30,
+) -> bool:
+    """Send a Flicksy-branded password reset email with a time-limited single-use link."""
+    safe_name = html.escape((full_name or "there").strip())
+    safe_url = html.escape(reset_url)
+    subject = "Reset Your Flicksy Password"
+
+    html_body = f"""
+    <!DOCTYPE html>
+    <html lang="en">
+    <body style="margin:0;padding:24px;background:#f7f6f3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1d1d1f;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2dfd9;border-radius:14px;overflow:hidden;">
+        <tr>
+          <td style="padding:20px 28px;background:#5c0d10;color:#fcffd4;">
+            <strong style="font-size:20px;letter-spacing:-0.02em;">flicksy.</strong>
+            <span style="float:right;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;opacity:0.9;margin-top:4px;">Account Security</span>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:28px;">
+            <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#fff4db;color:#8a5300;font-size:11px;font-weight:700;letter-spacing:0.06em;">PASSWORD RESET</span>
+            <h1 style="margin:14px 0 10px;font-size:22px;line-height:1.25;color:#1d1d1f;">Reset your password</h1>
+            <p style="margin:0 0 16px;font-size:14.5px;line-height:1.6;color:#4a4742;">
+              Hi {safe_name}, we received a request to reset the password for your Flicksy account. Click the button below to choose a new password.
+            </p>
+            <p style="margin:22px 0;">
+              <a href="{safe_url}" style="display:inline-block;padding:12px 22px;border-radius:10px;background:#5c0d10;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;">Reset Password</a>
+            </p>
+            <p style="margin:0 0 12px;font-size:13px;line-height:1.55;color:#6e6a63;">
+              This link expires in <strong>{expires_minutes} minutes</strong> and can only be used once. If you did not request a password reset, you can safely ignore this email.
+            </p>
+            <p style="margin:0;font-size:12px;line-height:1.5;color:#8c877f;word-break:break-all;">
+              Or copy and paste this link into your browser:<br />
+              <a href="{safe_url}" style="color:#5c0d10;">{safe_url}</a>
+            </p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:16px 28px;border-top:1px solid #ece8df;background:#faf9f6;font-size:12px;color:#6e6a63;">
+            Sent by Flicksy · Please do not reply directly to this automated message.
+          </td>
+        </tr>
+      </table>
+    </body>
+    </html>
+    """
+
+    text_body = (
+        f"Hi {full_name or 'there'},\n\n"
+        f"We received a request to reset the password for your Flicksy account.\n"
+        f"Open the link below to set a new password (expires in {expires_minutes} minutes):\n\n"
+        f"{reset_url}\n\n"
+        f"If you did not request this, you can safely ignore this email.\n"
+    )
+
+    return send_email(to_email, subject, html_body, text_body)

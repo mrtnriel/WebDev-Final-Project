@@ -199,19 +199,25 @@
       btn.disabled = true;
       btn.textContent = "Awaiting Studio Approval (Payment Locked)";
     } else if (booking.bookingId && status === "approved") {
+      const isFullPlan = selectedPlan === "full";
+      const dueNow = isFullPlan ? grandTotal : downpaymentAmount;
       statusBanner.hidden = false;
-      statusBanner.innerHTML = `<strong>Approved – Payment Required:</strong> Complete your <strong>30% downpayment (${formatPeso(downpaymentAmount)})</strong> below to confirm your booking.`;
+      statusBanner.innerHTML = isFullPlan
+        ? `<strong>Approved – Ready for Full Payment:</strong> Pay the full booking amount (<strong>${formatPeso(grandTotal)}</strong>) below to confirm your booking with ₱0.00 balance due on event day.`
+        : `<strong>Approved – Payment Required:</strong> Complete your <strong>30% downpayment (${formatPeso(downpaymentAmount)})</strong> — or switch to <strong>Full Payment</strong> — below to confirm your booking.`;
       if (methodBlock) methodBlock.hidden = false;
       if (planList) planList.hidden = false;
       btn.disabled = false;
-      btn.textContent = `Pay 30% Downpayment (${formatPeso(downpaymentAmount)})`;
+      btn.textContent = isFullPlan
+        ? `Pay Full Amount (${formatPeso(dueNow)})`
+        : `Pay 30% Downpayment (${formatPeso(dueNow)})`;
     } else if (booking.bookingId && ["confirmed", "dispatched", "on_site", "completed"].includes(status)) {
       statusBanner.hidden = false;
       statusBanner.innerHTML = `<strong>Confirmed / Paid:</strong> Booking <strong>#${escapeHtml(booking.bookingId)}</strong> is currently <strong>${escapeHtml(status.replace("_", " "))}</strong>.`;
       if (methodBlock) methodBlock.hidden = true;
       if (planList) planList.hidden = true;
       btn.disabled = true;
-      btn.textContent = "Downpayment Completed";
+      btn.textContent = "Payment Completed";
     } else if (booking.bookingId && ["cancelled", "rejected"].includes(status)) {
       statusBanner.hidden = false;
       statusBanner.innerHTML = `<strong>Booking ${escapeHtml(status)}:</strong> This reservation is closed and no payment will be collected.`;
@@ -384,33 +390,33 @@
   }
 
   /* ------------------------------------------------------------------------
-     3. Payment Plan Selection (30% Downpayment Online Only)
+     3. Payment Plan Selection (30% Downpayment or 100% Full Payment)
      ------------------------------------------------------------------------ */
   const fullCard = document.getElementById("co-plan-full-card");
   const downCard = document.getElementById("co-plan-down-card");
   const fullRadio = document.getElementById("co-plan-full-radio");
   const downRadio = document.getElementById("co-plan-down-radio");
 
-  function selectPlan() {
-    selectedPlan = "downpayment";
-    if (fullCard) fullCard.classList.remove("is-selected");
-    if (downCard) downCard.classList.add("is-selected");
+  function selectPlan(plan = "downpayment") {
+    selectedPlan = plan === "full" ? "full" : "downpayment";
+    const isFull = selectedPlan === "full";
+
+    if (fullCard) fullCard.classList.toggle("is-selected", isFull);
+    if (downCard) downCard.classList.toggle("is-selected", !isFull);
     if (fullRadio) {
-      fullRadio.classList.remove("is-selected");
-      fullRadio.setAttribute("aria-checked", "false");
+      fullRadio.classList.toggle("is-selected", isFull);
+      fullRadio.setAttribute("aria-checked", String(isFull));
     }
     if (downRadio) {
-      downRadio.classList.add("is-selected");
-      downRadio.setAttribute("aria-checked", "true");
+      downRadio.classList.toggle("is-selected", !isFull);
+      downRadio.setAttribute("aria-checked", String(!isFull));
     }
+
+    syncCheckoutStateUI();
   }
 
-  if (fullCard) {
-    fullCard.addEventListener("click", () => {
-      showToast("Online checkout processes the 30% downpayment; the remaining 70% is settled directly with the studio.");
-    });
-  }
-  if (downCard) downCard.addEventListener("click", selectPlan);
+  if (fullCard) fullCard.addEventListener("click", () => selectPlan("full"));
+  if (downCard) downCard.addEventListener("click", () => selectPlan("downpayment"));
 
   /* ------------------------------------------------------------------------
      4. Toast & Accessible Modal Helpers
@@ -556,30 +562,38 @@
       placeOrderBtn.textContent = "Processing...";
 
       try {
+        const isFullPlan = selectedPlan === "full";
         const payRes = await api.post("/payments/downpayment", {
           booking_id: Number(booking.bookingId),
           payment_method: methodCode,
+          payment_type: selectedPlan,
         });
         const payData = payRes.data;
         const refCode = payData.settlement_receipt?.reference_number || `FLK-${booking.bookingId}`;
-        const paidNow = payData.split_breakdown?.downpayment_paid_30_percent ?? downpaymentAmount;
-        const remBal = payData.split_breakdown?.remaining_balance_70_percent ?? remainingBalance;
+        const paidNow =
+          payData.split_breakdown?.amount_paid ??
+          payData.split_breakdown?.downpayment_paid_30_percent ??
+          (isFullPlan ? grandTotal : downpaymentAmount);
+        const remBal =
+          payData.split_breakdown?.remaining_balance ??
+          payData.split_breakdown?.remaining_balance_70_percent ??
+          (isFullPlan ? 0 : remainingBalance);
         booking.bookingStatus = "confirmed";
         syncCheckoutStateUI();
 
         openModal({
           eyebrow: `PAYMENT CONFIRMED · ${refCode}`,
-          title: "Booking Confirmed with Flicksy!",
+          title: isFullPlan ? "Booking Paid in Full!" : "Booking Confirmed with Flicksy!",
           html: `
-            <p>Your 30% downpayment for <strong>${escapeHtml(booking.packageName)}</strong> with <strong>${escapeHtml(booking.studio)}</strong> is confirmed.</p>
+            <p>Your ${isFullPlan ? "full payment" : "30% downpayment"} for <strong>${escapeHtml(booking.packageName)}</strong> with <strong>${escapeHtml(booking.studio)}</strong> is confirmed.</p>
             <div class="co-modal-box">
               <div class="co-modal-line"><span>Booking ID</span><strong>#${escapeHtml(booking.bookingId)}</strong></div>
               <div class="co-modal-line"><span>Receipt Reference</span><strong>${escapeHtml(refCode)}</strong></div>
               <div class="co-modal-line"><span>Payment Method</span><strong>${escapeHtml(methodLabel)}</strong></div>
-              <div class="co-modal-line co-modal-line--bold"><span>30% Downpayment Paid</span><span>${formatPeso(paidNow)}</span></div>
-              <div class="co-modal-line"><span>Remaining 70% Balance</span><span>${formatPeso(remBal)}</span></div>
+              <div class="co-modal-line co-modal-line--bold"><span>${isFullPlan ? "Full Amount Paid (100%)" : "30% Downpayment Paid"}</span><span>${formatPeso(paidNow)}</span></div>
+              <div class="co-modal-line"><span>Remaining Balance</span><span>${formatPeso(remBal)}</span></div>
             </div>
-            <a href="../packages/packages.html" class="modal-action-btn" style="text-align:center;">Browse More Packages</a>
+            <a href="../client/booking-detail.html?id=${encodeURIComponent(booking.bookingId)}" class="modal-action-btn" style="text-align:center;">View Booking Details</a>
           `,
         });
       } catch (err) {

@@ -147,8 +147,24 @@
   }
 
   if (forgotPwBtn) {
-    forgotPwBtn.addEventListener("click", () => {
-      showToast("Contact support@flicksy.com or use your current password to update it.");
+    forgotPwBtn.addEventListener("click", async () => {
+      const email = (emailInput?.value || api?.getUser()?.email || "").trim();
+      if (!email) {
+        showToast("Unable to find your account email. Please refresh the page.");
+        return;
+      }
+      forgotPwBtn.disabled = true;
+      const origText = forgotPwBtn.textContent;
+      forgotPwBtn.textContent = "Sending reset link...";
+      try {
+        await api.forgotPassword(email);
+        showToast(`Password reset link sent to ${email}. Check your inbox!`);
+      } catch (err) {
+        showToast(err.message || "Failed to send password reset email.");
+      } finally {
+        forgotPwBtn.disabled = false;
+        forgotPwBtn.textContent = origText;
+      }
     });
   }
 

@@ -10,10 +10,17 @@
 
   const loginPanel = document.getElementById("login-panel");
   const signupPanel = document.getElementById("signup-panel");
+  const forgotPanel = document.getElementById("forgot-panel");
+  const resetPanel = document.getElementById("reset-panel");
   const loginForm = document.getElementById("login-form");
   const signupForm = document.getElementById("signup-form");
+  const forgotForm = document.getElementById("forgot-form");
+  const resetForm = document.getElementById("reset-form");
   const loginError = document.getElementById("login-error");
   const signupError = document.getElementById("signup-error");
+  const forgotError = document.getElementById("forgot-error");
+  const resetError = document.getElementById("reset-error");
+  let activeResetToken = "";
 
   const sessionBanner = document.getElementById("auth-session-banner");
   const sessionText = document.getElementById("auth-session-text");
@@ -169,39 +176,49 @@
   }
 
   /* ------------------------------------------------------------------------
-     Mode Switching (Login <-> Sign Up)
+     Mode Switching (Login <-> Sign Up <-> Forgot Password <-> Reset Password)
      ------------------------------------------------------------------------ */
   function setMode(mode, { updateUrl = true } = {}) {
-    const isSignup = mode === "signup";
-    if (loginPanel) loginPanel.hidden = isSignup;
-    if (signupPanel) signupPanel.hidden = !isSignup;
+    const validModes = ["login", "signup", "forgot", "reset"];
+    const targetMode = validModes.includes(mode) ? mode : "login";
 
-    document.title = isSignup
-      ? "Sign Up — Flicksy Photobooth Rentals"
-      : "Log In — Flicksy Photobooth Rentals";
+    if (loginPanel) loginPanel.hidden = targetMode !== "login";
+    if (signupPanel) signupPanel.hidden = targetMode !== "signup";
+    if (forgotPanel) forgotPanel.hidden = targetMode !== "forgot";
+    if (resetPanel) resetPanel.hidden = targetMode !== "reset";
+
+    const titles = {
+      login: "Log In — Flicksy Photobooth Rentals",
+      signup: "Sign Up — Flicksy Photobooth Rentals",
+      forgot: "Forgot Password — Flicksy Photobooth Rentals",
+      reset: "Reset Password — Flicksy Photobooth Rentals",
+    };
+    document.title = titles[targetMode];
 
     clearErrors();
 
     if (updateUrl && window.history && window.history.replaceState) {
       const url = new URL(window.location.href);
-      if (isSignup) {
-        url.searchParams.set("mode", "signup");
-      } else {
+      if (targetMode === "login") {
         url.searchParams.delete("mode");
+        url.searchParams.delete("token");
+      } else {
+        url.searchParams.set("mode", targetMode);
+        if (targetMode !== "reset") {
+          url.searchParams.delete("token");
+        }
       }
       window.history.replaceState({}, "", url.toString());
     }
   }
 
   function clearErrors() {
-    if (loginError) {
-      loginError.hidden = true;
-      loginError.textContent = "";
-    }
-    if (signupError) {
-      signupError.hidden = true;
-      signupError.textContent = "";
-    }
+    [loginError, signupError, forgotError, resetError].forEach((el) => {
+      if (el) {
+        el.hidden = true;
+        el.textContent = "";
+      }
+    });
     document.querySelectorAll(".auth-input.is-invalid").forEach((input) => {
       input.classList.remove("is-invalid");
     });
@@ -209,13 +226,22 @@
 
   document.querySelectorAll("[data-switch-mode]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      setMode(btn.dataset.switchMode);
+      const nextMode = btn.dataset.switchMode;
+      if (nextMode === "forgot") {
+        const loginEmailVal = document.getElementById("login-email")?.value?.trim();
+        const forgotEmailEl = document.getElementById("forgot-email");
+        if (loginEmailVal && forgotEmailEl && !forgotEmailEl.value) {
+          forgotEmailEl.value = loginEmailVal;
+        }
+      }
+      setMode(nextMode);
     });
   });
 
-  // Read initial mode from URL (?mode=signup) & auth reason notice
+  // Read initial mode from URL (?mode=signup|forgot|reset&token=...) & auth reason notice
   const initialParams = new URLSearchParams(window.location.search);
-  setMode(initialParams.get("mode") === "signup" ? "signup" : "login", { updateUrl: false });
+  const initialModeParam = (initialParams.get("mode") || "").toLowerCase();
+  activeResetToken = (initialParams.get("token") || "").trim();
 
   const noticeBanner = document.getElementById("auth-notice-banner");
   function showNoticeBanner(msg, isSuccess = false) {
@@ -223,6 +249,21 @@
     noticeBanner.textContent = msg;
     noticeBanner.classList.toggle("auth-notice-banner--success", Boolean(isSuccess));
     noticeBanner.hidden = !msg;
+  }
+
+  if (initialModeParam === "reset") {
+    if (activeResetToken) {
+      setMode("reset", { updateUrl: false });
+    } else {
+      setMode("forgot", { updateUrl: false });
+      showNoticeBanner("That password reset link is missing a token. Please request a new reset link below.", false);
+    }
+  } else if (initialModeParam === "forgot") {
+    setMode("forgot", { updateUrl: false });
+  } else if (initialModeParam === "signup") {
+    setMode("signup", { updateUrl: false });
+  } else {
+    setMode("login", { updateUrl: false });
   }
 
   const REASON_MESSAGES = {
@@ -423,14 +464,95 @@
   }
 
   /* ------------------------------------------------------------------------
-     Social Auth Buttons (Google / Facebook)
+     Forgot Password & Reset Password Forms
      ------------------------------------------------------------------------ */
-  document.querySelectorAll("[data-social-provider]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const provider = btn.dataset.socialProvider;
-      showToast(`${provider} sign-in is not configured yet. Use email/password (e.g. client@flicksy.com).`);
+  if (forgotForm) {
+    forgotForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearErrors();
+
+      const emailInput = document.getElementById("forgot-email");
+      const email = emailInput.value.trim();
+
+      if (!email || !isValidEmail(email)) {
+        showFormError(forgotError, "Please enter a valid email address.", emailInput);
+        return;
+      }
+
+      if (!api) {
+        showFormError(forgotError, "API client failed to load. Please refresh the page.");
+        return;
+      }
+
+      setButtonLoading(forgotForm, true, "Sending reset link...");
+      try {
+        const res = await api.forgotPassword(email);
+        forgotForm.reset();
+        showNoticeBanner(
+          res.message || "If an active account exists for that email, we've sent a password reset link.",
+          true
+        );
+        showToast("Password reset link sent! Check your inbox.");
+      } catch (err) {
+        showFormError(forgotError, err.message || "Unable to send password reset email. Please try again.");
+      } finally {
+        setButtonLoading(forgotForm, false);
+      }
     });
-  });
+  }
+
+  if (resetForm) {
+    resetForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearErrors();
+
+      const passwordInput = document.getElementById("reset-password");
+      const confirmInput = document.getElementById("reset-confirm-password");
+      const newPassword = passwordInput.value;
+      const confirmPassword = confirmInput.value;
+
+      if (!activeResetToken) {
+        showFormError(resetError, "Missing or expired reset token. Please request a new reset link.");
+        return;
+      }
+      if (newPassword.length < 6) {
+        showFormError(resetError, "New password must be at least 6 characters.", passwordInput);
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        showFormError(resetError, "Passwords do not match.", confirmInput);
+        return;
+      }
+
+      if (!api) {
+        showFormError(resetError, "API client failed to load. Please refresh the page.");
+        return;
+      }
+
+      setButtonLoading(resetForm, true, "Updating password...");
+      try {
+        const res = await api.resetPassword(activeResetToken, newPassword);
+        activeResetToken = "";
+        resetForm.reset();
+        setMode("login");
+        const loginEmailEl = document.getElementById("login-email");
+        const loginPwEl = document.getElementById("login-password");
+        if (res.data?.email && loginEmailEl) {
+          loginEmailEl.value = res.data.email;
+        }
+        showNoticeBanner(
+          res.message || "Your password has been reset successfully. You can now sign in.",
+          true
+        );
+        showToast("Password updated! Please sign in with your new password.");
+        loginPwEl?.focus();
+      } catch (err) {
+        showFormError(resetError, err.message || "Unable to reset password. Please request a new link.");
+      } finally {
+        setButtonLoading(resetForm, false);
+      }
+    });
+  }
 
   /* ------------------------------------------------------------------------
      Shared Navbar Cart Button (on auth page)

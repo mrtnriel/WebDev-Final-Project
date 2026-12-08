@@ -22,33 +22,37 @@ def _format_rows(rows):
     return [_format_row(r) for r in rows]
 
 # ------------------------------------------------------------
-# 1. Process Simulated 30% Downpayment (Client Only)
+# 1. Process Simulated Online Payment — 30% Downpayment or 100% Full Payment (Client Only)
 # ------------------------------------------------------------
 @payments_bp.route('/downpayment', methods=['POST'])
 @token_required
 def pay_downpayment():
     user = request.current_user
     if user['role'] != 'client':
-        return error_response("Only clients can pay booking downpayments.", 403)
+        return error_response("Only clients can pay booking payments.", 403)
 
     client_id = user['user_id']
     data = request.get_json() or {}
 
     booking_id = data.get('booking_id')
     payment_method = data.get('payment_method', 'simulated_card').strip()
+    payment_type = (data.get('payment_type') or 'downpayment').strip().lower()
 
     if not booking_id:
         return error_response("booking_id is required.", 400)
+    if payment_type not in ('downpayment', 'full'):
+        return error_response("payment_type must be either 'downpayment' or 'full'.", 400)
 
     try:
         with get_db_cursor(commit=True) as cur:
-            # 1. Fetch booking & verify state
+            # 1. Fetch booking & lock row to prevent concurrent duplicate payments
             cur.execute("""
                 SELECT b.booking_id, b.client_id, b.studio_id, b.total_amount, b.status, 
                        s.vendor_id, s.studio_name
                 FROM bookings b
                 JOIN studios s ON b.studio_id = s.studio_id
-                WHERE b.booking_id = %s;
+                WHERE b.booking_id = %s
+                FOR UPDATE OF b;
             """, (booking_id,))
             booking = cur.fetchone()
 
@@ -60,31 +64,34 @@ def pay_downpayment():
 
             if booking['status'] != 'approved':
                 return error_response(
-                    f"Downpayment can only be processed for 'approved' bookings (Studio Accepted). Current status is '{booking['status']}'.",
+                    f"Online payment can only be processed for 'approved' bookings (Studio Accepted). Current status is '{booking['status']}'.",
                     400
                 )
 
             # Check if payment already exists
             cur.execute("SELECT payment_id FROM payments WHERE booking_id = %s AND status = 'completed';", (booking_id,))
             if cur.fetchone():
-                return error_response("Downpayment has already been paid for this booking.", 409)
+                return error_response("Payment has already been completed for this booking.", 409)
 
-            # 2. Direct Split-Payment Math (30% Downpayment, 10% Platform Take, 90% Net Vendor)
+            # 2. Direct Split-Payment Math (30% Downpayment or 100% Full, 10% Platform Take, 90% Net Vendor)
+            is_full = payment_type == 'full'
             total_amount = Decimal(str(booking['total_amount']))
-            downpayment_amount = round(total_amount * Decimal('0.30'), 2)
+            charge_amount = total_amount if is_full else round(total_amount * Decimal('0.30'), 2)
+            remaining_balance = Decimal('0.00') if is_full else (total_amount - charge_amount)
             commission_rate = Decimal('10.00')  # 10% standard take rate
-            commission_amount = round(downpayment_amount * Decimal('0.10'), 2)
-            net_vendor_earnings = downpayment_amount - commission_amount
+            commission_amount = round(charge_amount * Decimal('0.10'), 2)
+            net_vendor_earnings = charge_amount - commission_amount
 
-            ref_code = f"FLK-PAY-{uuid.uuid4().hex[:8].upper()}"
+            ref_prefix = "FLK-FULL" if is_full else "FLK-PAY"
+            ref_code = f"{ref_prefix}-{uuid.uuid4().hex[:8].upper()}"
             receipt_url = f"/api/v1/payments/receipt/{booking_id}"
 
             # 3. Insert Payment Record
             cur.execute("""
                 INSERT INTO payments (booking_id, amount, payment_type, payment_method, reference_number, status, paid_at)
-                VALUES (%s, %s, 'downpayment', %s, %s, 'completed', NOW())
+                VALUES (%s, %s, %s, %s, %s, 'completed', NOW())
                 RETURNING *;
-            """, (booking_id, downpayment_amount, payment_method, ref_code))
+            """, (booking_id, charge_amount, payment_type, payment_method, ref_code))
             payment_record = cur.fetchone()
 
             # 4. Insert Commission Split Ledger Record
@@ -103,28 +110,43 @@ def pay_downpayment():
             cur.execute("UPDATE bookings SET status = 'confirmed' WHERE booking_id = %s RETURNING status;", (booking_id,))
 
             # 6. Notifications
-            cur.execute("""
-                INSERT INTO notifications (user_id, type, message, reference_id, action_url)
-                VALUES (%s, 'payment', %s, %s, %s);
-            """, (booking['vendor_id'], 
-                  f"Payment received! 30% Downpayment (₱{float(downpayment_amount):,.2f}) paid for Booking #{booking_id}. Your net allocation: ₱{float(net_vendor_earnings):,.2f}.", 
-                  booking_id, f"/vendor/bookings/{booking_id}"))
+            vendor_msg = (
+                f"Full payment received! 100% (₱{float(charge_amount):,.2f}) paid online for Booking #{booking_id}. Your net allocation: ₱{float(net_vendor_earnings):,.2f}."
+                if is_full
+                else f"Payment received! 30% Downpayment (₱{float(charge_amount):,.2f}) paid for Booking #{booking_id}. Your net allocation: ₱{float(net_vendor_earnings):,.2f}."
+            )
+            client_msg = (
+                f"Your full payment of ₱{float(charge_amount):,.2f} has been confirmed! Booking #{booking_id} is paid in full and locked in."
+                if is_full
+                else f"Your 30% downpayment of ₱{float(charge_amount):,.2f} has been confirmed! Booking #{booking_id} is officially locked in."
+            )
 
             cur.execute("""
                 INSERT INTO notifications (user_id, type, message, reference_id, action_url)
                 VALUES (%s, 'payment', %s, %s, %s);
-            """, (client_id, 
-                  f"Your 30% downpayment of ₱{float(downpayment_amount):,.2f} has been confirmed! Booking #{booking_id} is officially locked in.", 
-                  booking_id, f"/client/bookings/{booking_id}"))
+            """, (booking['vendor_id'], vendor_msg, booking_id, f"/vendor/bookings/{booking_id}"))
 
+            cur.execute("""
+                INSERT INTO notifications (user_id, type, message, reference_id, action_url)
+                VALUES (%s, 'payment', %s, %s, %s);
+            """, (client_id, client_msg, booking_id, f"/client/bookings/{booking_id}"))
+
+        success_msg = (
+            "Full payment completed successfully. Booking is now confirmed and paid in full!"
+            if is_full
+            else "30% Downpayment completed successfully. Booking is now confirmed!"
+        )
         return success_response({
             "booking_id": booking_id,
             "status": "confirmed",
+            "payment_type": payment_type,
             "payment": _format_row(payment_record),
             "split_breakdown": {
                 "contract_total": float(total_amount),
-                "downpayment_paid_30_percent": float(downpayment_amount),
-                "remaining_balance_70_percent": float(total_amount - downpayment_amount),
+                "amount_paid": float(charge_amount),
+                "downpayment_paid_30_percent": float(charge_amount),
+                "remaining_balance": float(remaining_balance),
+                "remaining_balance_70_percent": float(remaining_balance),
                 "platform_commission_10_percent": float(commission_amount),
                 "net_vendor_allocation_90_percent": float(net_vendor_earnings)
             },
@@ -133,7 +155,7 @@ def pay_downpayment():
                 "reference_number": ref_code,
                 "settlement_status": "settled"
             }
-        }, "30% Downpayment completed successfully. Booking is now confirmed!", 200)
+        }, success_msg, 200)
 
     except Exception as e:
         return error_response(f"Database error during payment: {str(e)}", 500)

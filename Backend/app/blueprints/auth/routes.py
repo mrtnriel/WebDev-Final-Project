@@ -1,9 +1,18 @@
 import re
+from urllib.parse import quote
 from flask import request, current_app
 from werkzeug.security import generate_password_hash, check_password_hash
 from app.blueprints.auth import auth_bp
+from app.config import Config
 from app.db import get_db_cursor
-from app.utils.auth import generate_token, token_required
+from app.utils.auth import (
+    generate_token,
+    generate_password_reset_token,
+    verify_password_reset_token,
+    password_hash_fingerprint,
+    token_required,
+)
+from app.utils.email_helper import send_password_reset_email
 from app.utils.responses import success_response, error_response
 
 EMAIL_REGEX = r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$'
@@ -249,3 +258,92 @@ def switch_demo_persona():
 def logout():
     # Since JWT is stateless, client removes token from localStorage.
     return success_response(None, "Logged out successfully.")
+
+
+# ------------------------------------------------------------
+# 6. Forgot Password (Send Reset Email)
+# ------------------------------------------------------------
+@auth_bp.route('/forgot-password', methods=['POST'])
+def forgot_password():
+    data = request.get_json(silent=True) or {}
+    email = data.get('email', '').strip().lower()
+
+    if not email or not re.match(EMAIL_REGEX, email):
+        return error_response("Please enter a valid email address.", 400)
+
+    generic_msg = "If an active account exists for that email, we've sent a password reset link."
+
+    try:
+        with get_db_cursor() as cur:
+            cur.execute("""
+                SELECT user_id, full_name, email, password_hash, role, account_status
+                FROM users
+                WHERE email = %s;
+            """, (email,))
+            user = cur.fetchone()
+
+        if user and user['account_status'] == 'active':
+            token = generate_password_reset_token(user, expires_minutes=30)
+            base_url = (Config.FRONTEND_BASE_URL or "https://flicksy-photobooth-rentals.vercel.app").rstrip("/")
+            reset_url = f"{base_url}/pages/auth/login.html?mode=reset&token={quote(token, safe='')}"
+            send_password_reset_email(
+                to_email=user['email'],
+                full_name=user.get('full_name') or 'there',
+                reset_url=reset_url,
+                expires_minutes=30,
+            )
+
+        return success_response({"requested": True}, generic_msg)
+    except Exception as e:
+        return error_response(f"Database error while processing password reset: {str(e)}", 500)
+
+
+# ------------------------------------------------------------
+# 7. Reset Password (Verify Token & Update Password)
+# ------------------------------------------------------------
+@auth_bp.route('/reset-password', methods=['POST'])
+def reset_password():
+    data = request.get_json(silent=True) or {}
+    token = (data.get('token') or '').strip()
+    new_password = data.get('new_password') or ''
+
+    if not token:
+        return error_response("Password reset token is required.", 400)
+    if len(new_password) < 6:
+        return error_response("New password must be at least 6 characters long.", 400)
+
+    payload, err_msg = verify_password_reset_token(token)
+    if err_msg:
+        return error_response(err_msg, 400)
+
+    try:
+        with get_db_cursor(commit=True) as cur:
+            cur.execute("""
+                SELECT user_id, email, role, password_hash, account_status
+                FROM users
+                WHERE user_id = %s;
+            """, (payload['user_id'],))
+            user = cur.fetchone()
+
+            if not user or user['account_status'] != 'active':
+                return error_response("This account is no longer active.", 400)
+
+            expected_fp = password_hash_fingerprint(user.get('password_hash', ''))
+            if payload.get('pwd_fp') != expected_fp:
+                return error_response(
+                    "This password reset link has already been used or is no longer valid. Please request a new one.",
+                    400,
+                )
+
+            new_hash = generate_password_hash(new_password)
+            cur.execute(
+                "UPDATE users SET password_hash = %s WHERE user_id = %s;",
+                (new_hash, user['user_id']),
+            )
+
+        return success_response(
+            {"email": user['email'], "role": user['role']},
+            "Your password has been reset successfully. You can now sign in with your new password.",
+        )
+    except Exception as e:
+        return error_response(f"Database error while resetting password: {str(e)}", 500)
