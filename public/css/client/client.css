@@ -2145,9 +2145,19 @@ body.client-messages-page {
   margin-bottom: 26px;
 }
 
+.cp-settings-panel-head--avatar {
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.cp-settings-head-body {
+  min-width: 0;
+  flex: 1;
+}
+
 .cp-settings-avatar {
-  width: 60px;
-  height: 60px;
+  width: 68px;
+  height: 68px;
   border-radius: 50%;
   background-color: var(--sage);
   color: var(--bg-white);
@@ -2158,6 +2168,66 @@ body.client-messages-page {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  overflow: hidden;
+  border: 2px solid var(--border-subtle);
+}
+
+.cp-settings-avatar__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cp-avatar-actions {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cp-avatar-btn {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  color: var(--ink-dark);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.cp-avatar-btn:hover:not(:disabled) {
+  background-color: var(--bg-subtle);
+  border-color: var(--maroon-deep);
+  color: var(--maroon-deep);
+}
+
+.cp-avatar-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cp-avatar-btn--remove {
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--ink-muted);
+  padding: 0 8px;
+}
+
+.cp-avatar-btn--remove:hover:not(:disabled) {
+  background-color: rgba(185, 28, 28, 0.08);
+  border-color: transparent;
+  color: #b91c1c;
+}
+
+.cp-avatar-hint {
+  font-size: 12.5px;
+  color: var(--ink-muted);
 }
 
 .cp-settings-panel-title {
@@ -2299,6 +2369,64 @@ body.client-messages-page {
   align-items: center;
   justify-content: flex-end;
   gap: 16px;
+}
+
+/* Danger Zone (Account Deactivation) */
+.cp-danger-zone {
+  margin-top: 32px;
+  padding: 20px 22px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid rgba(185, 28, 28, 0.22);
+  background-color: rgba(185, 28, 28, 0.04);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.cp-danger-zone__copy {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.cp-danger-zone__title {
+  margin: 0 0 4px;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 16px;
+  color: #991b1b;
+}
+
+.cp-danger-zone__desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.cp-btn--danger-outline {
+  background-color: #ffffff;
+  color: #b91c1c;
+  border: 1.5px solid rgba(185, 28, 28, 0.45);
+  flex-shrink: 0;
+}
+
+.cp-btn--danger-outline:hover:not(:disabled) {
+  background-color: #b91c1c;
+  border-color: #b91c1c;
+  color: #ffffff;
+}
+
+.cp-confirm-field {
+  margin-top: 4px;
+}
+
+.cp-confirm-error {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #b91c1c;
 }
 
 /* Notification Toggle Matrix */
