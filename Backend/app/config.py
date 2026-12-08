@@ -45,4 +45,4 @@ class Config:
     SMTP_USER = os.getenv('SMTP_USER', '')
     SMTP_PASSWORD = os.getenv('SMTP_PASSWORD', '')
     SMTP_FROM_NAME = os.getenv('SMTP_FROM_NAME', 'Flicksy Studio Portal')
-    FRONTEND_BASE_URL = os.getenv('FRONTEND_BASE_URL', 'http://localhost:8080').rstrip('/')
+    FRONTEND_BASE_URL = os.getenv('FRONTEND_BASE_URL', 'https://flicksy-photobooth-rentals.vercel.app').rstrip('/')
