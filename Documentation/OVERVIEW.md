@@ -10,8 +10,8 @@
 * **Direct Split-Payment Architecture (No Escrow):** Eliminates third-party escrow holding. Client payments are modeled as direct client-to-vendor settlements, with **flicksy** automatically calculating and deducting a standardized platform commission (10% platform take rate, 90% net studio allocation) and generating a settlement receipt record.
 * **Vendor Acceptance Before Payment:** Clients submit reservation requests with zero upfront charge. Payment options unlock only after the studio reviews and confirms schedule and venue logistics.
 * **5-Step Operational Lifecycle Tracker:** Synchronous, milestone-driven tracking across both Client and Vendor portals from initial calendar request to on-site booth operation.
-* **Full-Stack Web Architecture:** Built with **Python (Flask)** on the backend, **PostgreSQL (Neon DB)** with a fully normalized 21-table (3NF) relational schema, and lightweight **HTML5, CSS3, and vanilla JavaScript** on the frontend.
-* **Academic Simulation Scope:** Payment processing, card authorization, and automatic commission split deductions are simulated for demonstration without live banking gateways. Authentication uses pre-seeded fixed Client, Vendor, and Admin demo accounts (`email_verified = TRUE` by default) to avoid live SMTP/email server dependencies.
+* **Full-Stack Web Architecture:** Built with **Python (Flask)** on the backend, **PostgreSQL (Neon DB)** with a fully normalized 23-table (3NF) relational schema, **Cloudinary** for media storage, and lightweight **HTML5, CSS3, and vanilla JavaScript** on the frontend.
+* **Academic Simulation & Email Scope:** Payment processing, card/GCash authorization, and automatic commission split deductions are simulated for demonstration without live banking gateways. Transactional emails via **Gmail SMTP** notify vendors on KYC decisions and power password reset links, while pre-seeded Client, Vendor, and Admin demo accounts (`email_verified = TRUE` by default) enable quick portal switching during evaluation.
 
 ---
 
@@ -57,13 +57,12 @@ The platform administrator oversees marketplace integrity, vendor vetting, conte
 
 **Main Responsibilities:**
 
-* Review pending vendor applications and full **1:N verification history**, inspect uploaded business permits and COI insurance documents, and approve, reject, or request additional documents with remarks.
-* Monitor marketplace KPIs: total registered users, clients, verified studios, active reservations, gross merchandise volume (GMV), and platform commission revenue.
-* Manage user accounts (search, filter by role, edit permitted details, suspend/reactivate, and **soft-delete** accounts to preserve financial and booking audit trails).
-* Monitor studio listings (suspend or remove inappropriate storefronts) and manage global multi-category occasion taxonomies.
-* Review the **Content Moderation Queue** fed by Client and Vendor reports (studios, users, portfolio images, reviews, and chat messages with optional evidence attachments) and remove violating content or dismiss reports.
-* Arbitrate escalated booking disputes, process simulated refunds/commission reversals, and generate transaction reports.
-* Configure global platform commission rates (default 10%).
+* Review pending vendor applications and full **1:N verification history**, inspect uploaded business permits and COI insurance documents, and approve, reject, or request additional documents with remarks (triggering in-app and Gmail SMTP email notifications).
+* Monitor marketplace KPIs: total registered users, clients, verified studios, active reservations, gross merchandise volume (GMV), 10% platform commission revenue, and 90% net vendor allocations.
+* Manage user accounts (search, filter by role/status, suspend/reactivate, and **soft-delete** accounts to preserve financial and booking audit trails; suspending or soft-deleting a vendor automatically suspends their studio listing).
+* Manage global multi-category occasion taxonomies (create, rename, and activate/deactivate categories).
+* Review the **Content Moderation Queue** fed by Client and Vendor reports (studios, users, portfolio images, reviews, and chat messages with optional evidence attachments) and mark reports resolved or dismissed.
+* Review the **Payments & Refunds** ledger and toggle simulated refunds (cancelling the booking, reversing commission settlement, and releasing the studio's calendar date) or revert them as needed.
 
 ---
 
@@ -147,27 +146,24 @@ The platform administrator oversees marketplace integrity, vendor vetting, conte
 
 ### A. Dashboard & Analytics
 
-* **Marketplace KPIs:** Live metrics tracking Total Registered Users, Total Clients, Verified Studios, Active Reservations, Gross Merchandise Volume (GMV), and Platform Take Rate Revenue (10%).
-* **Financial Split Overview:** Visual breakdown of gross customer volume vs. 90% net vendor allocations vs. 10% retained platform commissions.
-* **Action Alerts:** Quick-access queues for pending vendor verifications, open moderation reports, and escalated disputes.
+* **Marketplace KPIs:** Live metrics tracking Total Registered Users, Total Clients, Verified Studios, Active Reservations, Gross Merchandise Volume (GMV), and Platform Take Rate Revenue (fixed 10% split).
+* **Financial Split Overview:** Live breakdown of gross customer volume vs. 90% net vendor allocations vs. 10% retained platform commissions, updated automatically when payments settle or are refunded.
+* **Action Alerts & Notifications:** Topbar notification bell and quick-access queues for pending vendor verifications and open moderation reports.
 
 ### B. Vendor Oversight & Verification History
 
 * **Application Queue:** Inspect pending vendor submissions and view full **1:N verification history** alongside all uploaded `vendor_documents` (permits, IDs, COI PDFs).
-* **Approval Actions:** One-click Approve, Reject, or Request Additional Documents with custom `admin_remarks` that trigger a clickable vendor notification.
-* **Active Studio Directory:** Monitor all registered studios with controls to suspend or remove violating listings.
+* **Approval Actions:** One-click Approve, Reject, or Request Additional Documents with custom `admin_remarks` that trigger both an in-app notification and a Gmail SMTP email to the vendor. Newly registered studios remain in `'pending'` status (hidden from the marketplace and gated behind a pending-approval screen) until approved.
 
-### C. User Management, Content Moderation & Disputes
+### C. User Management, Content Moderation & Refunds
 
-* **User Directory (Soft-Delete Protected):** Search and filter all users by role (`client`, `vendor`, `admin`), view details, edit permitted info, suspend/reactivate accounts, or **soft-delete** accounts (`account_status = 'deleted'`, `deleted_at = NOW()`) so linked bookings, payments, and commission ledgers remain intact.
-* **Content Moderation Queue:** Centralized review queue for all Client- and Vendor-submitted `moderation_reports` covering `'studio'`, `'user'`, `'image'`, `'review'`, and `'message'` targets, including submitted `reason` and `evidence_url`. Admins can remove violating content, suspend offending accounts, or dismiss reports.
-* **Dispute Resolution Console:** Arbitrate escalated booking conflicts and process simulated full/partial refunds with corresponding commission reversals.
+* **User Directory (Soft-Delete Protected):** Search and filter all users by role (`client`, `vendor`, `admin`) and status, suspend/reactivate accounts, or **soft-delete** accounts (`account_status = 'deleted'`, `deleted_at = NOW()`) so linked bookings, payments, and commission ledgers remain intact. Suspending or soft-deleting a vendor account automatically cascades to suspend their studio listing.
+* **Content Moderation Queue:** Centralized review queue for all Client- and Vendor-submitted `moderation_reports` covering `'studio'`, `'user'`, `'image'`, `'review'`, and `'message'` targets, including submitted `reason` and `evidence_url`. Admins can mark reports resolved or dismissed.
+* **Payments & Refunds Ledger:** Searchable ledger of all completed and refunded bookings with a one-click **Issue Refund / Revert Refund** toggle. Issuing a refund marks payments `'refunded'`, reverses commission settlement (`settlement_status = 'unpaid'`), cancels the booking, frees the studio's calendar date, and notifies both client and vendor.
 
-### D. Catalog Moderation & Global Settings
+### D. Global Occasion Categories
 
-* **Package & Listing Audits:** Review studio packages, pricing fairness, and equipment specs.
-* **Global Category Management:** Create, edit, delete, and activate/deactivate global occasion categories (`categories`) used across multi-category studio tagging and marketplace filters.
-* **Commission & Transaction Reporting:** Configure default platform commission rate (standard 10%), monitor vendor commission settlements/receipts, and generate downloadable transaction and marketplace growth reports.
+* **Global Category Management:** Create, rename, and activate/deactivate global occasion categories (`categories`) used across multi-category studio tagging and marketplace filters (soft deactivation preserves referential integrity with existing studios).
 
 ---
 
@@ -207,9 +203,9 @@ The platform enforces a synchronous 5-stage lifecycle across both Client and Ven
 
 1. **No Custodial Escrow:** **flicksy** does not hold client funds in escrow; payments are modeled as direct client-to-vendor settlements.
 2. **Automatic Commission Deduction & Receipt:** Upon simulated payment completion (`status = 'completed'`), the backend automatically logs a `commissions` record splitting **90% Net Vendor Earnings** and **10% Platform Commission**, marks `settlement_status = 'settled'`, and attaches a `settlement_receipt_url`.
-3. **30% / 70% Payment Model:**
-* **30% Downpayment:** Due upon studio acceptance to officially confirm the booking.
-* **70% Remaining Balance:** Scheduled for direct settlement 7 days prior to the event or upon on-site arrival.
+3. **Flexible 30% Downpayment or 100% Full Online Payment:**
+* **30% Downpayment:** Due upon studio acceptance to officially confirm the booking; the remaining **70% Balance** is recorded by the vendor once collected on-site (`POST /api/v1/payments/balance`).
+* **100% Full Payment:** Clients may optionally pay the full contract amount upfront during online checkout (`payment_type = 'full'`).
 
 
 4. **Full Price & Commission Snapshot Immutability:** Every booking permanently snapshots `package_price_snapshot`, `travel_fee_snapshot`, `booking_addons.price_snapshot`, and `commissions.commission_rate`. Future catalog price updates or platform commission rate changes never alter historical invoices or financial reports.
