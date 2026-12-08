@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="../../assets/favicon.png" />
+  <link rel="apple-touch-icon" href="../../assets/favicon.png" />
+  <title>Vendor Onboarding — Flicksy Studio Portal</title>
+  <meta
+    name="description"
+    content="Apply to list your photobooth studio on Flicksy. Complete your account, studio details, and business permit upload for HQ Admin approval."
+  />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="../../css/styles.css?v=2" />
+  <link rel="stylesheet" href="../../css/vendor/vendor.css?v=28" />
+</head>
+<body class="vendor-app-body vd-ob-body">
+  <!-- Shared Sticky Top Navigation Bar (rendered by js/layout.js) -->
+  <header class="site-header" id="top" data-shared-header data-base-path="../../" data-active-nav="vendor"></header>
+
+  <!-- Full-Screen Form Workspace -->
+  <main class="vd-ob-main" aria-labelledby="vd-ob-step-heading">
+    <div class="vd-ob-workspace">
+      <!-- Top Step-by-Step Progress Indicator -->
+      <nav class="vd-ob-stepper" aria-label="Registration progress">
+        <ol class="vd-ob-stepper-list">
+          <li class="vd-ob-step is-active" id="vd-step-ind-1" aria-current="step">
+            <button type="button" class="vd-ob-step-btn" data-goto-step="1">
+              <span class="vd-ob-step-circle" aria-hidden="true">1</span>
+              <span class="vd-ob-step-meta">
+                <span class="vd-ob-step-kicker">Step 1</span>
+                <span class="vd-ob-step-title">Account Details</span>
+              </span>
+            </button>
+          </li>
+
+          <li class="vd-ob-step-track" id="vd-step-track-1" aria-hidden="true"></li>
+
+          <li class="vd-ob-step" id="vd-step-ind-2">
+            <button type="button" class="vd-ob-step-btn" data-goto-step="2" disabled>
+              <span class="vd-ob-step-circle" aria-hidden="true">2</span>
+              <span class="vd-ob-step-meta">
+                <span class="vd-ob-step-kicker">Step 2</span>
+                <span class="vd-ob-step-title">Studio &amp; Business Permit</span>
+              </span>
+            </button>
+          </li>
+
+          <li class="vd-ob-step-track" id="vd-step-track-2" aria-hidden="true"></li>
+
+          <li class="vd-ob-step" id="vd-step-ind-3">
+            <button type="button" class="vd-ob-step-btn" data-goto-step="3" disabled>
+              <span class="vd-ob-step-circle" aria-hidden="true">3</span>
+              <span class="vd-ob-step-meta">
+                <span class="vd-ob-step-kicker">Step 3</span>
+                <span class="vd-ob-step-title">Review &amp; Submit</span>
+              </span>
+            </button>
+          </li>
+        </ol>
+      </nav>
+
+      <div class="vd-gate-notice vd-ob-session-notice" id="vd-reg-session-notice" role="status" hidden></div>
+
+      <form class="vd-ob-form" id="vd-register-form" novalidate>
+        <!-- ===================================================
+             STEP 1: ACCOUNT DETAILS
+             =================================================== -->
+        <section class="vd-ob-step-section" id="vd-reg-step-1" data-reg-step="1">
+          <div class="vd-ob-section-head">
+            <p class="vd-ob-step-eyebrow">Step 1 of 3</p>
+            <h1 class="vd-ob-heading" id="vd-ob-step-heading">Owner Account Details</h1>
+            <p class="vd-ob-sub">
+              Create the credentials you will use to access your Flicksy Studio Portal and track your verification status.
+            </p>
+          </div>
+
+          <div class="vd-ob-fields-grid">
+            <label class="vd-field">
+              <span>Full Name *</span>
+              <input
+                type="text"
+                id="vd-reg-name"
+                name="full_name"
+                class="vd-input vd-ob-input"
+                placeholder="e.g. Marco Reyes"
+                autocomplete="name"
+                required
+              />
+            </label>
+
+            <label class="vd-field">
+              <span>Business Email *</span>
+              <input
+                type="email"
+                id="vd-reg-email"
+                name="email"
+                class="vd-input vd-ob-input"
+                placeholder="you@studio.com"
+                autocomplete="email"
+                required
+              />
+            </label>
+
+            <label class="vd-field">
+              <span>Password *</span>
+              <div class="vd-password-wrap">
+                <input
+                  type="password"
+                  id="vd-reg-password"
+                  name="password"
+                  class="vd-input vd-ob-input"
+                  placeholder="At least 6 characters"
+                  autocomplete="new-password"
+                  minlength="6"
+                  required
+                />
+                <button
+                  type="button"
+                  class="vd-password-toggle"
+                  id="vd-reg-password-toggle"
+                  data-toggle-for="vd-reg-password"
+                  aria-label="Show password"
+                  aria-pressed="false"
+                >
+                  Show
+                </button>
+              </div>
+              <span class="vd-field-hint">Minimum 6 characters.</span>
+            </label>
+
+            <label class="vd-field">
+              <span>Confirm Password *</span>
+              <div class="vd-password-wrap">
+                <input
+                  type="password"
+                  id="vd-reg-confirm"
+                  name="confirm_password"
+                  class="vd-input vd-ob-input"
+                  placeholder="Re-enter your password"
+                  autocomplete="new-password"
+                  minlength="6"
+                  required
+                />
+                <button
+                  type="button"
+                  class="vd-password-toggle"
+                  id="vd-reg-confirm-toggle"
+                  data-toggle-for="vd-reg-confirm"
+                  aria-label="Show confirm password"
+                  aria-pressed="false"
+                >
+                  Show
+                </button>
+              </div>
+            </label>
+          </div>
+
+          <p class="vd-login-error" id="vd-reg-error-1" role="alert" hidden></p>
+
+          <div class="vd-ob-actions vd-ob-actions--end">
+            <button type="button" class="vd-btn vd-btn--primary vd-ob-btn-primary" id="vd-reg-next-1">
+              Continue
+            </button>
+          </div>
+        </section>
+
+        <!-- ===================================================
+             STEP 2: STUDIO & BUSINESS PERMIT UPLOAD
+             =================================================== -->
+        <section class="vd-ob-step-section" id="vd-reg-step-2" data-reg-step="2" hidden>
+          <div class="vd-ob-section-head">
+            <p class="vd-ob-step-eyebrow">Step 2 of 3</p>
+            <h2 class="vd-ob-heading">Studio &amp; Business Permit</h2>
+            <p class="vd-ob-sub">
+              Share your studio identity and upload your supporting business permit document for HQ Admin KYC verification.
+            </p>
+          </div>
+
+          <div class="vd-ob-fields-grid">
+            <label class="vd-field">
+              <span>Studio Name *</span>
+              <input
+                type="text"
+                id="vd-reg-studio"
+                name="studio_name"
+                class="vd-input vd-ob-input"
+                placeholder="e.g. Lumina Photobooth Studio"
+                autocomplete="organization"
+                required
+              />
+            </label>
+
+            <label class="vd-field">
+              <span>Primary Location *</span>
+              <input
+                type="text"
+                id="vd-reg-location"
+                name="location"
+                class="vd-input vd-ob-input"
+                value="Metro Manila"
+                placeholder="e.g. Makati, Metro Manila"
+                required
+              />
+            </label>
+
+            <label class="vd-field">
+              <span>Registered Business Name *</span>
+              <input
+                type="text"
+                id="vd-reg-biz-name"
+                name="business_name"
+                class="vd-input vd-ob-input"
+                placeholder="e.g. Lumina Events &amp; Photobooth Corp."
+                required
+              />
+              <span class="vd-field-hint">Match the legal name shown on your DTI, SEC, or Mayor's Permit.</span>
+            </label>
+
+            <label class="vd-field">
+              <span>Document Type *</span>
+              <select id="vd-reg-doc-type" name="document_type" class="vd-input vd-ob-input">
+                <option value="business_permit">Mayor's / Business Permit</option>
+                <option value="dti_sec_registration">DTI / SEC Registration</option>
+                <option value="coi_insurance">Certificate of Insurance (COI)</option>
+                <option value="bir_cor">BIR Certificate of Registration</option>
+              </select>
+            </label>
+
+            <!-- Dedicated Business Permit File Upload Component -->
+            <div class="vd-field vd-field--full">
+              <span>Business Permit Document *</span>
+
+              <input
+                type="file"
+                id="vd-reg-doc-file"
+                name="kyc_document"
+                class="vd-ob-file-native"
+                accept=".pdf,image/png,image/jpeg,image/webp"
+                required
+              />
+
+              <!-- Empty / Dropzone State -->
+              <div class="vd-ob-dropzone" id="vd-ob-dropzone" role="button" tabindex="0" aria-describedby="vd-ob-upload-guidance">
+                <div class="vd-ob-dropzone-icon" aria-hidden="true">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <path d="M12 16V4m0 0-4 4m4-4 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </div>
+                <div class="vd-ob-dropzone-copy">
+                  <strong>Upload your Business Permit or Registration</strong>
+                  <span id="vd-ob-upload-guidance">Drag and drop your file here, or browse from your device. Accepted: PDF, PNG, JPG, WebP (Max 10 MB).</span>
+                </div>
+                <button type="button" class="vd-btn vd-btn--secondary vd-ob-upload-btn" id="vd-ob-choose-file-btn">
+                  Choose File
+                </button>
+              </div>
+
+              <!-- Selected File State -->
+              <div class="vd-ob-file-card" id="vd-ob-file-card" hidden>
+                <div class="vd-ob-file-card-left">
+                  <div class="vd-ob-file-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                      <path d="M14 2v6h6M9 13h6M9 17h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                    </svg>
+                  </div>
+                  <div class="vd-ob-file-info">
+                    <strong class="vd-ob-file-name" id="vd-ob-file-name">—</strong>
+                    <span class="vd-ob-file-meta" id="vd-ob-file-size">—</span>
+                  </div>
+                </div>
+                <div class="vd-ob-file-actions">
+                  <button type="button" class="vd-btn vd-btn--secondary vd-btn--sm" id="vd-ob-replace-file-btn">
+                    Replace
+                  </button>
+                  <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm vd-ob-remove-btn" id="vd-ob-remove-file-btn">
+                    Remove
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p class="vd-login-error" id="vd-reg-error-2" role="alert" hidden></p>
+
+          <div class="vd-ob-actions">
+            <button type="button" class="vd-btn vd-btn--secondary vd-ob-btn-secondary" id="vd-reg-back-2">
+              Back
+            </button>
+            <button type="button" class="vd-btn vd-btn--primary vd-ob-btn-primary" id="vd-reg-next-2">
+              Continue
+            </button>
+          </div>
+        </section>
+
+        <!-- ===================================================
+             STEP 3: REVIEW & SUBMIT
+             =================================================== -->
+        <section class="vd-ob-step-section" id="vd-reg-step-3" data-reg-step="3" hidden>
+          <div class="vd-ob-section-head">
+            <p class="vd-ob-step-eyebrow">Step 3 of 3</p>
+            <h2 class="vd-ob-heading">Review &amp; Submit Application</h2>
+            <p class="vd-ob-sub">
+              Confirm your account, studio, and supporting permit details before sending your application to HQ Admin.
+            </p>
+          </div>
+
+          <div class="vd-ob-review-grid">
+            <div class="vd-reg-summary">
+              <div class="vd-reg-summary-head">
+                <span class="vd-reg-summary-title">Account Details</span>
+                <button type="button" class="vd-reg-summary-edit" id="vd-reg-edit-1">Edit</button>
+              </div>
+              <dl class="vd-reg-summary-list">
+                <div class="vd-reg-summary-row">
+                  <dt>Full Name</dt>
+                  <dd id="vd-summary-name">—</dd>
+                </div>
+                <div class="vd-reg-summary-row">
+                  <dt>Business Email</dt>
+                  <dd id="vd-summary-email">—</dd>
+                </div>
+                <div class="vd-reg-summary-row">
+                  <dt>Account Role</dt>
+                  <dd>Vendor Studio</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div class="vd-reg-summary">
+              <div class="vd-reg-summary-head">
+                <span class="vd-reg-summary-title">Studio &amp; Business Permit</span>
+                <button type="button" class="vd-reg-summary-edit" id="vd-reg-edit-2">Edit</button>
+              </div>
+              <dl class="vd-reg-summary-list">
+                <div class="vd-reg-summary-row">
+                  <dt>Studio Name</dt>
+                  <dd id="vd-summary-studio">—</dd>
+                </div>
+                <div class="vd-reg-summary-row">
+                  <dt>Primary Location</dt>
+                  <dd id="vd-summary-location">—</dd>
+                </div>
+                <div class="vd-reg-summary-row">
+                  <dt>Registered Business</dt>
+                  <dd id="vd-summary-biz-name">—</dd>
+                </div>
+                <div class="vd-reg-summary-row">
+                  <dt>Supporting Document</dt>
+                  <dd id="vd-summary-doc">—</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+
+          <div class="vd-onboard-review-notice">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" />
+              <path d="M12 8v4m0 4h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+            <span>
+              After submitting, your studio will enter <strong>Pending HQ Admin Approval</strong>. Your public storefront and booking tools will remain locked until an administrator reviews and approves your business permit.
+            </span>
+          </div>
+
+          <p class="vd-login-error" id="vd-reg-error-3" role="alert" hidden></p>
+
+          <div class="vd-ob-actions">
+            <button type="button" class="vd-btn vd-btn--secondary vd-ob-btn-secondary" id="vd-reg-back-3">
+              Back
+            </button>
+            <button type="submit" class="vd-btn vd-btn--primary vd-ob-btn-primary" id="vd-reg-submit-btn">
+              Submit Application for Review
+            </button>
+          </div>
+        </section>
+      </form>
+    </div>
+  </main>
+
+  <div class="flicksy-toast" id="flicksy-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="../../js/api.js"></script>
+  <script src="../../js/layout.js"></script>
+  <script src="../../js/vendor/register.js"></script>
+</body>
+</html>

@@ -66,7 +66,7 @@ CREATE TABLE IF NOT EXISTS studios (
     print_formats        VARCHAR(150),
     addons_summary       TEXT,
     booking_policy       TEXT,
-    status               VARCHAR(20) DEFAULT 'active' CHECK (status IN ('active', 'suspended', 'removed'))
+    status               VARCHAR(20) DEFAULT 'pending' CHECK (status IN ('pending', 'active', 'suspended', 'removed'))
 );
 
 -- 5b. saved_studios (Client Favorites)

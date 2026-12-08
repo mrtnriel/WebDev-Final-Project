@@ -349,30 +349,11 @@
     });
   });
 
-  // Become a Vendor CTA
+  // Become a Vendor CTA — navigate directly to the dedicated 2-step Vendor Registration page
   const becomeVendorBtn = document.getElementById("become-vendor-btn");
   if (becomeVendorBtn) {
     becomeVendorBtn.addEventListener("click", () => {
-      openModal({
-        eyebrow: "VENDOR ONBOARDING",
-        title: "List Your Studio on Flicksy",
-        html: `
-          <p>
-            Join vetted photobooth studios across Metro Manila. Publish standardized packages, manage blackout dates, and receive secured 30% split downpayments.
-          </p>
-          <button type="button" class="modal-action-btn" id="modal-vendor-apply-btn">
-            Start Vendor Application
-          </button>
-        `,
-      });
-
-      const applyBtn = document.getElementById("modal-vendor-apply-btn");
-      if (applyBtn) {
-        applyBtn.addEventListener("click", () => {
-          closeModal();
-          showToast("Vendor portal onboarding initialized.");
-        });
-      }
+      window.location.href = "pages/vendor/register.html";
     });
   }
 

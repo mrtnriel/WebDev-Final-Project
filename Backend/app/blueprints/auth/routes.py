@@ -61,14 +61,15 @@ def register():
             new_user = cur.fetchone()
             
             studio = None
-            # If vendor, create initial studio placeholder
+            # If vendor, create initial studio in 'pending' status until HQ Admin approves KYC
             if role == 'vendor':
                 studio_name = data.get('studio_name', f"{full_name}'s Studio").strip()
+                studio_location = data.get('location', 'Metro Manila').strip() or 'Metro Manila'
                 cur.execute("""
                     INSERT INTO studios (vendor_id, studio_name, location, status)
-                    VALUES (%s, %s, 'Metro Manila', 'active')
+                    VALUES (%s, %s, %s, 'pending')
                     RETURNING studio_id, studio_name, status, location;
-                """, (new_user['user_id'], studio_name))
+                """, (new_user['user_id'], studio_name, studio_location))
                 studio = cur.fetchone()
 
         safe_user = _sanitize_user(new_user, studio)

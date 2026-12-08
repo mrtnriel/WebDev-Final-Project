@@ -1,0 +1,152 @@
+import html
+import logging
+import smtplib
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
+from email.utils import formataddr
+
+from app.config import Config
+
+logger = logging.getLogger(__name__)
+
+
+def send_email(to_email: str, subject: str, html_body: str, text_body: str = "") -> bool:
+    """
+    Send a transactional email via SMTP (e.g. Gmail SMTP with App Password).
+    Fail-safe: logs errors and returns False instead of raising so core API
+    operations never fail due to email delivery issues.
+    """
+    smtp_user = (Config.SMTP_USER or "").strip()
+    smtp_password = (Config.SMTP_PASSWORD or "").replace(" ", "").strip()
+
+    if not smtp_user or not smtp_password:
+        logger.warning("Email skipped: SMTP_USER or SMTP_PASSWORD is not configured.")
+        return False
+
+    if not to_email or "@" not in to_email:
+        logger.warning("Email skipped: invalid recipient '%s'.", to_email)
+        return False
+
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = subject
+    msg["From"] = formataddr((Config.SMTP_FROM_NAME or "Flicksy Studio Portal", smtp_user))
+    msg["To"] = to_email
+
+    if text_body:
+        msg.attach(MIMEText(text_body, "plain", "utf-8"))
+    msg.attach(MIMEText(html_body, "html", "utf-8"))
+
+    try:
+        with smtplib.SMTP(Config.SMTP_HOST, Config.SMTP_PORT, timeout=12) as server:
+            server.ehlo()
+            server.starttls()
+            server.ehlo()
+            server.login(smtp_user, smtp_password)
+            server.sendmail(smtp_user, [to_email], msg.as_string())
+        logger.info("Email sent to %s | Subject: %s", to_email, subject)
+        return True
+    except Exception as exc:
+        logger.error("Failed to send email to %s: %s", to_email, exc)
+        return False
+
+
+def send_vendor_kyc_decision_email(
+    to_email: str,
+    vendor_name: str,
+    studio_name: str,
+    status: str,
+    admin_remarks: str = "",
+) -> bool:
+    """Send a Flicksy-branded KYC review decision email to a vendor."""
+    safe_name = html.escape(vendor_name or "Vendor")
+    safe_studio = html.escape(studio_name or "your studio")
+    safe_remarks = html.escape((admin_remarks or "").strip())
+    portal_url = f"{Config.FRONTEND_BASE_URL}/pages/vendor/login.html"
+
+    status_key = (status or "").strip().lower()
+    if status_key == "approved":
+        subject = f"Your Flicksy Studio ({studio_name}) Has Been Approved!"
+        badge_bg = "#e8f5ee"
+        badge_color = "#1b6b3a"
+        badge_label = "APPROVED"
+        headline = "You're live on Flicksy!"
+        lead = (
+            f"Great news, {safe_name} — HQ Admin has approved your KYC verification for "
+            f"<strong>{safe_studio}</strong>. Your public storefront is now active, and all "
+            f"Vendor Dashboard tools (bookings, packages, calendar, and messaging) are unlocked."
+        )
+        cta_label = "Open Vendor Portal"
+    elif status_key == "resubmit_required":
+        subject = f"Action Required: Resubmit KYC Documents for {studio_name}"
+        badge_bg = "#fff4e5"
+        badge_color = "#8a5300"
+        badge_label = "RESUBMISSION REQUIRED"
+        headline = "Updated KYC documents requested"
+        lead = (
+            f"Hi {safe_name}, HQ Admin reviewed your verification submission for "
+            f"<strong>{safe_studio}</strong> and requested updated supporting documents before approval."
+        )
+        cta_label = "Sign In & Resubmit KYC"
+    else:
+        subject = f"Update on Your Flicksy Studio Application ({studio_name})"
+        badge_bg = "#fdecea"
+        badge_color = "#b3261e"
+        badge_label = "NOT APPROVED"
+        headline = "Your studio application was not approved"
+        lead = (
+            f"Hi {safe_name}, your recent KYC verification submission for "
+            f"<strong>{safe_studio}</strong> was not approved at this time. You can sign in to review "
+            f"the remarks below and submit updated business documentation."
+        )
+        cta_label = "Review in Vendor Portal"
+
+    remarks_html = ""
+    if safe_remarks:
+        remarks_html = f"""
+        <div style="margin:20px 0;padding:14px 16px;border-radius:10px;background:#f7f6f3;border:1px solid #e2dfd9;">
+          <p style="margin:0 0 4px;font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#6e6a63;">HQ Admin Remarks</p>
+          <p style="margin:0;font-size:14px;line-height:1.5;color:#1d1d1f;">{safe_remarks}</p>
+        </div>
+        """
+
+    html_body = f"""
+    <!DOCTYPE html>
+    <html lang="en">
+    <body style="margin:0;padding:24px;background:#f7f6f3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1d1d1f;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2dfd9;border-radius:14px;overflow:hidden;">
+        <tr>
+          <td style="padding:20px 28px;background:#5c0d10;color:#fcffd4;">
+            <strong style="font-size:20px;letter-spacing:-0.02em;">flicksy.</strong>
+            <span style="float:right;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;opacity:0.9;margin-top:4px;">Vendor Portal</span>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:28px;">
+            <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:{badge_bg};color:{badge_color};font-size:11px;font-weight:700;letter-spacing:0.06em;">{badge_label}</span>
+            <h1 style="margin:14px 0 10px;font-size:22px;line-height:1.25;color:#1d1d1f;">{headline}</h1>
+            <p style="margin:0 0 18px;font-size:14.5px;line-height:1.6;color:#4a4742;">{lead}</p>
+            {remarks_html}
+            <p style="margin:24px 0 0;">
+              <a href="{html.escape(portal_url)}" style="display:inline-block;padding:12px 22px;border-radius:10px;background:#5c0d10;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;">{cta_label}</a>
+            </p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:16px 28px;border-top:1px solid #ece8df;background:#faf9f6;font-size:12px;color:#6e6a63;">
+            Sent by Flicksy Studio Portal · Please do not reply directly to this automated message.
+          </td>
+        </tr>
+      </table>
+    </body>
+    </html>
+    """
+
+    text_body = (
+        f"{headline}\n\n"
+        f"Studio: {studio_name}\n"
+        f"Status: {badge_label}\n"
+        + (f"Admin Remarks: {admin_remarks}\n" if admin_remarks else "")
+        + f"\nOpen your Vendor Portal: {portal_url}\n"
+    )
+
+    return send_email(to_email, subject, html_body, text_body)

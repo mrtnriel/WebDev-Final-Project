@@ -191,6 +191,9 @@
 
   const tabBtns = Array.from(document.querySelectorAll(".vd-side-link[data-tab]"));
   const panels = Array.from(document.querySelectorAll(".vd-surface[data-panel]"));
+  const UNLOCKED_PENDING_TABS = new Set(["kyc", "studio"]);
+  let isStudioApproved = true;
+  let initialGateApplied = false;
 
   function closeMobileSidebar() {
     if (sidebarEl) sidebarEl.classList.remove("is-open");
@@ -209,6 +212,10 @@
   }
 
   function activateTab(tabName) {
+    if (!isStudioApproved && !UNLOCKED_PENDING_TABS.has(tabName)) {
+      showToast("Your studio is awaiting HQ Admin KYC approval. Operational tools unlock once approved.");
+      return;
+    }
     let activeTitle = "Dashboard";
     tabBtns.forEach((btn) => {
       const active = btn.dataset.tab === tabName;
@@ -2978,6 +2985,95 @@
     el.innerHTML = `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" loading="lazy" onerror="this.onerror=null;this.src='${PLACEHOLDER_MEDIA_URL}';" />`;
   }
 
+  function applyStudioApprovalGate(studio, kycItems) {
+    const bannerEl = document.getElementById("vd-kyc-gate-banner");
+    const storefrontLink = document.getElementById("vd-view-storefront-link");
+    const studioStatus = (studio?.status || "active").toLowerCase();
+    isStudioApproved = studioStatus === "active";
+
+    tabBtns.forEach((btn) => {
+      const locked = !isStudioApproved && !UNLOCKED_PENDING_TABS.has(btn.dataset.tab);
+      btn.classList.toggle("is-locked", locked);
+      btn.setAttribute("aria-disabled", String(locked));
+      if (locked) {
+        btn.title = "Unlocks after HQ Admin approves your KYC verification";
+      } else {
+        btn.removeAttribute("title");
+      }
+    });
+
+    if (storefrontLink) {
+      storefrontLink.classList.toggle("is-locked", !isStudioApproved);
+      storefrontLink.setAttribute("aria-disabled", String(!isStudioApproved));
+      if (!isStudioApproved) {
+        storefrontLink.title = "Public storefront goes live once HQ Admin approves your KYC";
+      } else {
+        storefrontLink.removeAttribute("title");
+      }
+    }
+
+    if (bannerEl) {
+      if (isStudioApproved) {
+        bannerEl.hidden = true;
+        bannerEl.innerHTML = "";
+      } else {
+        const latestKyc = Array.isArray(kycItems) && kycItems.length > 0 ? kycItems[0] : null;
+        const kycStatus = (latestKyc?.status || "").toLowerCase();
+        const isActionNeeded = kycStatus === "rejected" || kycStatus === "resubmit_required";
+        bannerEl.className = `vd-kyc-gate-banner${isActionNeeded ? " vd-kyc-gate-banner--rejected" : ""}`;
+
+        let headline = "Pending HQ Admin Approval";
+        let detail = "Your studio application and KYC documents are under review. Your public storefront and booking tools will unlock automatically once approved.";
+        if (kycStatus === "resubmit_required") {
+          headline = "KYC Resubmission Requested";
+          detail = latestKyc.admin_remarks
+            ? `Admin remarks: ${latestKyc.admin_remarks}`
+            : "HQ Admin requested updated KYC documents before approving your studio.";
+        } else if (kycStatus === "rejected") {
+          headline = "KYC Verification Not Approved";
+          detail = latestKyc.admin_remarks
+            ? `Admin remarks: ${latestKyc.admin_remarks}`
+            : "Your previous KYC submission was not approved. You can submit updated business documents below.";
+        } else if (!latestKyc) {
+          headline = "KYC Verification Required";
+          detail = "Submit your business permit or registration documents in the KYC Verification tab so HQ Admin can approve and publish your studio.";
+        }
+
+        bannerEl.innerHTML = `
+          <div class="vd-kyc-gate-banner-copy">
+            <strong>${escapeHtml(headline)}</strong>
+            <span>${escapeHtml(detail)}</span>
+          </div>
+          <button type="button" class="vd-btn vd-btn--secondary vd-btn--sm" id="vd-gate-goto-kyc">
+            ${isActionNeeded || !latestKyc ? "Open KYC Form" : "View KYC Status"}
+          </button>
+        `;
+        bannerEl.hidden = false;
+        const gotoKycBtn = document.getElementById("vd-gate-goto-kyc");
+        if (gotoKycBtn) {
+          gotoKycBtn.addEventListener("click", () => activateTab("kyc"));
+        }
+      }
+    }
+
+    if (!initialGateApplied) {
+      initialGateApplied = true;
+      if (!isStudioApproved) {
+        activateTab("kyc");
+      }
+    }
+  }
+
+  const storefrontLinkEl = document.getElementById("vd-view-storefront-link");
+  if (storefrontLinkEl) {
+    storefrontLinkEl.addEventListener("click", (e) => {
+      if (!isStudioApproved) {
+        e.preventDefault();
+        showToast("Your public storefront will go live once HQ Admin approves your KYC.");
+      }
+    });
+  }
+
   async function loadStudioProfileAndKyc() {
     try {
       const [studioRes, kycRes] = await Promise.all([
@@ -3003,10 +3099,15 @@
         document.getElementById("vd-set-travel").value = Number(s.travel_fee || 0);
         document.getElementById("vd-set-capacity").value = Number(s.max_bookings_per_day || 1);
         renderMediaPreview("vd-cover-preview", s.cover_photo_url, `${s.studio_name || "Studio"} cover photo`, "No cover photo uploaded yet");
-        loadPortfolioGallery(s.studio_id);
+        if (s.status === "active") {
+          loadPortfolioGallery(s.studio_id);
+        } else if (portfolioGalleryEl) {
+          portfolioGalleryEl.innerHTML = `<p class="vd-muted" style="grid-column:1/-1;margin:0;">Portfolio gallery unlocks once your studio is approved by HQ Admin.</p>`;
+        }
       }
 
       const kycItems = Array.isArray(kycRes.data) ? kycRes.data : [];
+      applyStudioApprovalGate(s, kycItems);
       if (kycItems.length === 0) {
         kycListEl.innerHTML = `<p class="vd-muted">No KYC submissions found yet.</p>`;
       } else {
@@ -3249,6 +3350,16 @@
     }
 
     if (workspaceEl) workspaceEl.hidden = false;
+
+    try {
+      const welcomeToast = sessionStorage.getItem("flicksy_vendor_welcome_toast");
+      if (welcomeToast) {
+        sessionStorage.removeItem("flicksy_vendor_welcome_toast");
+        showToast(welcomeToast);
+      }
+    } catch {
+      // Ignore sessionStorage errors
+    }
 
     // Populate sidebar bottom user card
     const userNameEl = document.getElementById("vd-user-name");
