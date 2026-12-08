@@ -891,6 +891,145 @@
   color: #524e49;
 }
 
+/* --------------------------------------------------------------------------
+   Strict Full-Screen Pending Approval Gate (Unapproved Vendors)
+   -------------------------------------------------------------------------- */
+.vd-pending-screen {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  color: #1d1d1f;
+}
+
+.vd-pending-topbar {
+  border-bottom: 1px solid rgba(30, 28, 26, 0.08);
+  background: #ffffff;
+}
+
+.vd-pending-topbar-inner {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 14px clamp(20px, 5vw, 48px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.vd-pending-logo {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: var(--grad-maroon-nav, #5c0d10);
+}
+
+.vd-pending-logo img {
+  height: 24px;
+  width: auto;
+  display: block;
+}
+
+.vd-pending-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.vd-pending-link {
+  font-size: 13px;
+  font-weight: 600;
+  color: #6e6a63;
+  text-decoration: none;
+}
+
+.vd-pending-link:hover {
+  color: #5c0d10;
+}
+
+.vd-pending-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(32px, 6vh, 64px) clamp(20px, 5vw, 48px);
+}
+
+.vd-pending-container {
+  width: 100%;
+  max-width: 660px;
+  display: grid;
+  gap: 24px;
+}
+
+.vd-pending-head {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.vd-pending-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(24px, 3vw, 30px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  color: #1d1d1f;
+}
+
+.vd-pending-sub {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: #6e6a63;
+}
+
+.vd-pending-updated {
+  font-size: 12px;
+  font-weight: 500;
+  color: #8b867e;
+}
+
+.vd-pending-resubmit {
+  padding: 22px 24px;
+  border-radius: 12px;
+  border: 1px solid #e2dfd9;
+  background: #ffffff;
+  display: grid;
+  gap: 14px;
+}
+
+.vd-pending-resubmit .vd-panel-title,
+.vd-pending-resubmit .vd-panel-sub {
+  margin: 0;
+}
+
+.vd-pending-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.vd-pending-home-btn {
+  text-decoration: none;
+}
+
+@media (max-width: 560px) {
+  .vd-pending-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .vd-pending-actions .vd-btn {
+    width: 100%;
+    text-align: center;
+  }
+}
+
 .vd-demo-strip {
   padding-top: 4px;
 }

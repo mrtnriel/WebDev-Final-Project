@@ -3335,33 +3335,114 @@
   }
 
   /* ------------------------------------------------------------------------
-     Bootstrap Dashboard (Redirects Non-Vendors to login.html)
+     Strict Full-Screen Pending Approval Gate (Blocks Dashboard Until Approved)
      ------------------------------------------------------------------------ */
-  async function initDashboard() {
-    if (!api) {
-      window.location.replace("login.html");
-      return;
-    }
-    currentUser = api.isAuthenticated() ? await api.fetchMe() : null;
+  const pendingScreenEl = document.getElementById("vd-pending-screen");
+  const pendingLogoutBtn = document.getElementById("vd-pending-logout-btn");
+  const pendingRefreshBtn = document.getElementById("vd-pending-refresh-btn");
+  const pendingResubmitForm = document.getElementById("vd-pending-resubmit-form");
 
-    if (!currentUser || currentUser.role !== "vendor") {
+  if (pendingLogoutBtn) {
+    pendingLogoutBtn.addEventListener("click", async () => {
+      if (api) await api.logout();
       window.location.replace("login.html");
-      return;
+    });
+  }
+
+  function renderPendingGateScreen(studio, kycItems) {
+    const latestKyc = Array.isArray(kycItems) && kycItems.length > 0 ? kycItems[0] : null;
+    const kycStatus = (latestKyc?.status || "").toLowerCase();
+    const needsResubmit = !latestKyc || kycStatus === "resubmit_required" || kycStatus === "rejected";
+
+    const badgeEl = document.getElementById("vd-pending-status-badge");
+    const titleEl = document.getElementById("vd-pending-title");
+    const subEl = document.getElementById("vd-pending-sub");
+    const emailEl = document.getElementById("vd-pending-email");
+    const submittedAtEl = document.getElementById("vd-pending-submitted-at");
+    const studioNameEl = document.getElementById("vd-pending-studio-name");
+    const bizNameEl = document.getElementById("vd-pending-biz-name");
+    const kycStatusEl = document.getElementById("vd-pending-kyc-status");
+    const remarksRowEl = document.getElementById("vd-pending-remarks-row");
+    const remarksEl = document.getElementById("vd-pending-remarks");
+    const resubmitWrapEl = document.getElementById("vd-pending-resubmit-wrap");
+    const resubBizInput = document.getElementById("vd-pending-resub-biz");
+
+    if (emailEl) emailEl.textContent = currentUser?.email || "your email";
+    if (studioNameEl) studioNameEl.textContent = studio?.studio_name || "—";
+    if (bizNameEl) bizNameEl.textContent = latestKyc?.business_name || studio?.studio_name || "—";
+    if (resubBizInput && !resubBizInput.value) {
+      resubBizInput.value = latestKyc?.business_name || studio?.studio_name || "";
     }
 
+    if (submittedAtEl) {
+      submittedAtEl.textContent = latestKyc?.submitted_at
+        ? `Submitted ${new Date(latestKyc.submitted_at).toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" })}`
+        : "";
+    }
+
+    if (kycStatus === "resubmit_required") {
+      if (badgeEl) {
+        badgeEl.className = "vd-badge vd-badge--rejected";
+        badgeEl.textContent = "Resubmission Required";
+      }
+      if (titleEl) titleEl.textContent = "Updated business permit requested";
+      if (subEl) {
+        subEl.innerHTML = `HQ Admin reviewed your studio application and requested an updated business permit before approval. Once approved, we'll email <strong>${escapeHtml(currentUser?.email || "")}</strong>.`;
+      }
+      if (kycStatusEl) kycStatusEl.textContent = "Resubmission Required";
+    } else if (kycStatus === "rejected") {
+      if (badgeEl) {
+        badgeEl.className = "vd-badge vd-badge--rejected";
+        badgeEl.textContent = "Not Approved";
+      }
+      if (titleEl) titleEl.textContent = "Your application was not approved";
+      if (subEl) {
+        subEl.innerHTML = `HQ Admin did not approve your previous verification submission. Review the remarks below and upload an updated business permit to reapply.`;
+      }
+      if (kycStatusEl) kycStatusEl.textContent = "Not Approved";
+    } else if (!latestKyc) {
+      if (badgeEl) {
+        badgeEl.className = "vd-badge vd-badge--pending";
+        badgeEl.textContent = "KYC Required";
+      }
+      if (titleEl) titleEl.textContent = "Upload your business permit to get approved";
+      if (subEl) {
+        subEl.innerHTML = `Submit your supporting business permit below so HQ Admin can verify and activate your studio on Flicksy.`;
+      }
+      if (kycStatusEl) kycStatusEl.textContent = "Awaiting KYC Document";
+    } else {
+      if (badgeEl) {
+        badgeEl.className = "vd-badge vd-badge--pending";
+        badgeEl.textContent = "Pending Review";
+      }
+      if (titleEl) titleEl.textContent = "Your studio application is under review";
+      if (subEl) {
+        subEl.innerHTML = `Flicksy HQ Admin is reviewing your business permit and studio details. We will send an email to <strong>${escapeHtml(currentUser?.email || "")}</strong> once your account is approved.`;
+      }
+      if (kycStatusEl) kycStatusEl.textContent = "Pending HQ Admin Approval";
+    }
+
+    if (remarksRowEl && remarksEl) {
+      if (latestKyc?.admin_remarks) {
+        remarksEl.textContent = latestKyc.admin_remarks;
+        remarksRowEl.hidden = false;
+      } else {
+        remarksRowEl.hidden = true;
+      }
+    }
+
+    if (resubmitWrapEl) {
+      resubmitWrapEl.hidden = !needsResubmit;
+    }
+
+    if (workspaceEl) workspaceEl.hidden = true;
+    if (pendingScreenEl) pendingScreenEl.hidden = false;
+  }
+
+  async function launchApprovedWorkspace() {
+    if (pendingScreenEl) pendingScreenEl.hidden = true;
     if (workspaceEl) workspaceEl.hidden = false;
 
-    try {
-      const welcomeToast = sessionStorage.getItem("flicksy_vendor_welcome_toast");
-      if (welcomeToast) {
-        sessionStorage.removeItem("flicksy_vendor_welcome_toast");
-        showToast(welcomeToast);
-      }
-    } catch {
-      // Ignore sessionStorage errors
-    }
-
-    // Populate sidebar bottom user card
     const userNameEl = document.getElementById("vd-user-name");
     const userEmailEl = document.getElementById("vd-user-email");
     const userAvatarEl = document.getElementById("vd-user-avatar");
@@ -3380,6 +3461,141 @@
       loadConversations(),
     ]);
     await loadStudioReviews();
+  }
+
+  if (pendingRefreshBtn) {
+    pendingRefreshBtn.addEventListener("click", async () => {
+      pendingRefreshBtn.disabled = true;
+      pendingRefreshBtn.textContent = "Checking...";
+      try {
+        const [studioRes, kycRes] = await Promise.all([
+          api.get("/vendor/studio"),
+          api.get("/vendor/verification"),
+        ]);
+        const studio = studioRes.data;
+        const kycItems = Array.isArray(kycRes.data) ? kycRes.data : [];
+        if (studio && (studio.status || "").toLowerCase() === "active") {
+          showToast("Your studio is approved! Opening your Vendor Dashboard...");
+          await launchApprovedWorkspace();
+        } else {
+          renderPendingGateScreen(studio, kycItems);
+          showToast("Still pending HQ Admin review. We'll email you once approved.");
+        }
+      } catch (err) {
+        showToast(err.message || "Unable to check approval status right now.");
+      } finally {
+        pendingRefreshBtn.disabled = false;
+        pendingRefreshBtn.textContent = "Check Approval Status";
+      }
+    });
+  }
+
+  if (pendingResubmitForm) {
+    pendingResubmitForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const bizInput = document.getElementById("vd-pending-resub-biz");
+      const typeSelect = document.getElementById("vd-pending-resub-type");
+      const fileInput = document.getElementById("vd-pending-resub-file");
+      const errEl = document.getElementById("vd-pending-resub-error");
+      const btn = document.getElementById("vd-pending-resub-btn");
+
+      const showResubErr = (msg) => {
+        if (!errEl) return;
+        errEl.textContent = msg || "";
+        errEl.hidden = !msg;
+      };
+      showResubErr("");
+
+      const bizName = (bizInput?.value || "").trim();
+      const docType = typeSelect?.value || "business_permit";
+      const file = fileInput?.files?.[0];
+      if (!bizName) {
+        showResubErr("Please enter your registered business name.");
+        bizInput?.focus();
+        return;
+      }
+      if (!file) {
+        showResubErr("Please select a business permit document to upload.");
+        fileInput?.focus();
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Uploading & submitting...";
+      try {
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("document_type", docType);
+        const up = await api.post("/uploads/document", fd, true);
+        const documents = up.data?.document_url
+          ? [{ document_type: up.data.document_type || docType, file_url: up.data.document_url }]
+          : [];
+
+        await api.post("/vendor/verification", {
+          business_name: bizName,
+          business_info: `Resubmitted supporting document: ${docType} (${file.name})`,
+          documents,
+        });
+
+        pendingResubmitForm.reset();
+        showToast("Updated business permit submitted for HQ Admin review!");
+        const [studioRes, kycRes] = await Promise.all([
+          api.get("/vendor/studio"),
+          api.get("/vendor/verification"),
+        ]);
+        renderPendingGateScreen(studioRes.data, Array.isArray(kycRes.data) ? kycRes.data : []);
+      } catch (err) {
+        showResubErr(err.message || "Failed to submit updated permit.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Submit Updated Permit";
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Bootstrap Dashboard (Redirects Non-Vendors to login.html)
+     ------------------------------------------------------------------------ */
+  async function initDashboard() {
+    if (!api) {
+      window.location.replace("login.html");
+      return;
+    }
+    currentUser = api.isAuthenticated() ? await api.fetchMe() : null;
+
+    if (!currentUser || currentUser.role !== "vendor") {
+      window.location.replace("login.html");
+      return;
+    }
+
+    try {
+      const welcomeToast = sessionStorage.getItem("flicksy_vendor_welcome_toast");
+      if (welcomeToast) {
+        sessionStorage.removeItem("flicksy_vendor_welcome_toast");
+        showToast(welcomeToast);
+      }
+    } catch {
+      // Ignore sessionStorage errors
+    }
+
+    // Check studio approval status BEFORE revealing the dashboard workspace
+    try {
+      const [studioRes, kycRes] = await Promise.all([
+        api.get("/vendor/studio"),
+        api.get("/vendor/verification"),
+      ]);
+      const studio = studioRes.data;
+      const kycItems = Array.isArray(kycRes.data) ? kycRes.data : [];
+
+      if (!studio || (studio.status || "").toLowerCase() !== "active") {
+        renderPendingGateScreen(studio, kycItems);
+        return;
+      }
+    } catch (err) {
+      showToast(err.message || "Unable to verify studio approval status.");
+    }
+
+    await launchApprovedWorkspace();
   }
 
   initDashboard();
