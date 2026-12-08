@@ -237,9 +237,17 @@
       const actionsEl = document.getElementById("bd-status-actions");
       actionsEl.innerHTML = "";
       if (b.status === "approved") {
-        actionsEl.innerHTML = `<a href="../booking/checkout.html?booking_id=${b.booking_id}" class="cp-btn cp-btn--primary">Pay 30% Downpayment</a>`;
+        actionsEl.innerHTML = `
+          <a href="../booking/checkout.html?booking_id=${b.booking_id}" class="cp-btn cp-btn--primary">Pay Downpayment / Checkout</a>
+          <button type="button" class="cp-btn cp-btn--outline" id="bd-cancel-btn">Cancel Request</button>
+        `;
       } else if (b.status === "pending") {
         actionsEl.innerHTML = `<button type="button" class="cp-btn cp-btn--outline" id="bd-cancel-btn">Cancel Request</button>`;
+      } else if (b.status === "completed") {
+        actionsEl.innerHTML = `<a href="bookings.html" class="cp-btn cp-btn--primary">Leave Verified Review</a>`;
+      }
+
+      if (b.status === "pending" || b.status === "approved") {
         document.getElementById("bd-cancel-btn")?.addEventListener("click", async () => {
           const btn = document.getElementById("bd-cancel-btn");
           btn.disabled = true;
@@ -254,8 +262,6 @@
             btn.textContent = "Cancel Request";
           }
         });
-      } else if (b.status === "completed") {
-        actionsEl.innerHTML = `<a href="bookings.html" class="cp-btn cp-btn--primary">Leave Verified Review</a>`;
       }
 
       document.getElementById("bd-event-type").textContent = b.event_type || "Private Event";
@@ -269,24 +275,35 @@
       document.getElementById("bd-studio-rating").textContent = `${Number(studioInfo?.average_rating ?? 5).toFixed(1)} (${studioInfo?.total_reviews ?? 0})`;
       document.getElementById("bd-studio-location").textContent = b.studio_location || studioInfo?.location || "Metro Manila";
 
+      const pkgPrice = Number(b.package_price_snapshot || 0);
+      const travelFee = Number(b.travel_fee_snapshot || 0);
+      let itemizedSubtotal = pkgPrice + travelFee;
+
       const breakdownRows = [
-        `<div class="cp-breakdown-row"><span>${escapeHtml(b.package_name)}</span><strong>${formatPeso(b.package_price_snapshot)}</strong></div>`,
+        `<div class="cp-breakdown-row"><span>${escapeHtml(b.package_name)}</span><strong>${formatPeso(pkgPrice)}</strong></div>`,
       ];
-      if (Number(b.travel_fee_snapshot || 0) > 0) {
+      if (travelFee > 0) {
         breakdownRows.push(
-          `<div class="cp-breakdown-row"><span>Travel Fee</span><strong>${formatPeso(b.travel_fee_snapshot)}</strong></div>`
+          `<div class="cp-breakdown-row"><span>Travel Fee</span><strong>${formatPeso(travelFee)}</strong></div>`
         );
       }
       (b.addons || []).forEach((a) => {
         const lineTotal = Number(a.price_snapshot || 0) * Number(a.quantity || 1);
+        itemizedSubtotal += lineTotal;
         const label = Number(a.quantity || 1) > 1 ? `${a.name} ×${a.quantity}` : a.name;
         breakdownRows.push(
           `<div class="cp-breakdown-row"><span>${escapeHtml(label)}</span><strong>${formatPeso(lineTotal)}</strong></div>`
         );
       });
+      const total = Number(b.total_amount || 0);
+      const extraHoursFee = Math.round((total - itemizedSubtotal) * 100) / 100;
+      if (extraHoursFee > 0.01) {
+        breakdownRows.push(
+          `<div class="cp-breakdown-row"><span>Extra Hours / Overtime Fee</span><strong>${formatPeso(extraHoursFee)}</strong></div>`
+        );
+      }
       document.getElementById("bd-breakdown-list").innerHTML = breakdownRows.join("");
 
-      const total = Number(b.total_amount || 0);
       const paid = (b.payments || [])
         .filter((p) => p.status === "completed")
         .reduce((sum, p) => sum + Number(p.amount || 0), 0);

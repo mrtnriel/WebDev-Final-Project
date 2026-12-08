@@ -76,6 +76,12 @@ def update_my_studio():
     travel_fee = data.get('travel_fee')
     max_bookings = data.get('max_bookings_per_day')
     contact_info = data.get('contact_info')
+    book_ahead = data.get('book_ahead')
+    space_needed = data.get('space_needed')
+    digital_delivery = data.get('digital_delivery')
+    print_formats = data.get('print_formats')
+    addons_summary = data.get('addons_summary')
+    booking_policy = data.get('booking_policy')
     category_ids = data.get('category_ids')  # list of ints
 
     try:
@@ -92,11 +98,19 @@ def update_my_studio():
                     operating_hours = COALESCE(%s, operating_hours),
                     travel_fee = COALESCE(%s, travel_fee),
                     max_bookings_per_day = COALESCE(%s, max_bookings_per_day),
-                    contact_info = COALESCE(%s, contact_info)
+                    contact_info = COALESCE(%s, contact_info),
+                    book_ahead = COALESCE(%s, book_ahead),
+                    space_needed = COALESCE(%s, space_needed),
+                    digital_delivery = COALESCE(%s, digital_delivery),
+                    print_formats = COALESCE(%s, print_formats),
+                    addons_summary = COALESCE(%s, addons_summary),
+                    booking_policy = COALESCE(%s, booking_policy)
                 WHERE studio_id = %s
                 RETURNING *;
             """, (studio_name, description, logo_url, cover_photo_url, location, 
-                  service_areas, operating_hours, travel_fee, max_bookings, contact_info, studio_id))
+                  service_areas, operating_hours, travel_fee, max_bookings, contact_info,
+                  book_ahead, space_needed, digital_delivery, print_formats, addons_summary, booking_policy,
+                  studio_id))
             updated_studio = _format_row(cur.fetchone())
 
             # Update categories if provided
@@ -237,9 +251,20 @@ def create_package():
             """, (studio_id, name, description, inclusions, price, duration_hours, image_url))
             new_pkg = _format_row(cur.fetchone())
 
-            # Associate add-ons
-            for aid in addon_ids:
-                cur.execute("INSERT INTO package_addons (package_id, addon_id) VALUES (%s, %s) ON CONFLICT DO NOTHING;", (new_pkg['package_id'], aid))
+            # Validate and associate add-ons (must belong to this vendor's studio)
+            if addon_ids:
+                if not isinstance(addon_ids, list):
+                    return error_response("addon_ids must be a list of add-on IDs.", 400)
+                unique_aids = list({int(a) for a in addon_ids})
+                cur.execute(
+                    "SELECT addon_id FROM addons WHERE studio_id = %s AND addon_id = ANY(%s);",
+                    (studio_id, unique_aids)
+                )
+                owned_aids = {r['addon_id'] for r in cur.fetchall()}
+                if len(owned_aids) != len(unique_aids):
+                    return error_response("One or more selected add-ons do not belong to your studio.", 403)
+                for aid in unique_aids:
+                    cur.execute("INSERT INTO package_addons (package_id, addon_id) VALUES (%s, %s) ON CONFLICT DO NOTHING;", (new_pkg['package_id'], aid))
 
         return success_response(new_pkg, "Package created successfully.", 201)
     except Exception as e:
@@ -250,6 +275,8 @@ def create_package():
 def update_package(package_id):
     user_id = request.current_user['user_id']
     studio_id = _get_vendor_studio_id(user_id)
+    if not studio_id:
+        return error_response("Studio not found.", 404)
     data = request.get_json() or {}
 
     try:
@@ -273,10 +300,19 @@ def update_package(package_id):
             if not updated_pkg:
                 return error_response("Package not found or access denied.", 404)
 
-            # Update addons mapping if provided
+            # Update addons mapping if provided (must belong to this vendor's studio)
             if 'addon_ids' in data and isinstance(data['addon_ids'], list):
+                unique_aids = list({int(a) for a in data['addon_ids']})
+                if unique_aids:
+                    cur.execute(
+                        "SELECT addon_id FROM addons WHERE studio_id = %s AND addon_id = ANY(%s);",
+                        (studio_id, unique_aids)
+                    )
+                    owned_aids = {r['addon_id'] for r in cur.fetchall()}
+                    if len(owned_aids) != len(unique_aids):
+                        return error_response("One or more selected add-ons do not belong to your studio.", 403)
                 cur.execute("DELETE FROM package_addons WHERE package_id = %s;", (package_id,))
-                for aid in data['addon_ids']:
+                for aid in unique_aids:
                     cur.execute("INSERT INTO package_addons (package_id, addon_id) VALUES (%s, %s) ON CONFLICT DO NOTHING;", (package_id, aid))
 
         return success_response(_format_row(updated_pkg), "Package updated successfully.")
@@ -335,6 +371,8 @@ def get_vendor_addons():
 def create_addon():
     user_id = request.current_user['user_id']
     studio_id = _get_vendor_studio_id(user_id)
+    if not studio_id:
+        return error_response("Studio not found.", 404)
     data = request.get_json() or {}
 
     name = data.get('name', '').strip()
@@ -360,6 +398,8 @@ def create_addon():
 def update_addon(addon_id):
     user_id = request.current_user['user_id']
     studio_id = _get_vendor_studio_id(user_id)
+    if not studio_id:
+        return error_response("Studio not found.", 404)
     data = request.get_json() or {}
 
     try:
@@ -426,6 +466,8 @@ def get_vendor_templates():
 def create_template():
     user_id = request.current_user['user_id']
     studio_id = _get_vendor_studio_id(user_id)
+    if not studio_id:
+        return error_response("Studio not found.", 404)
     data = request.get_json() or {}
 
     name = data.get('name', '').strip()
@@ -451,6 +493,8 @@ def create_template():
 def update_template(template_id):
     user_id = request.current_user['user_id']
     studio_id = _get_vendor_studio_id(user_id)
+    if not studio_id:
+        return error_response("Studio not found.", 404)
     data = request.get_json() or {}
     try:
         with get_db_cursor(commit=True) as cur:

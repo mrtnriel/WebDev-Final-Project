@@ -32,8 +32,12 @@ class Config:
     # Server & Demo Mode
     HOST = os.getenv('HOST', '127.0.0.1')
     PORT = int(os.getenv('PORT', 5000))
-    DEBUG = os.getenv('DEBUG', 'True').lower() in ('true', '1', 'yes')
-    ALLOW_DEMO_SWITCH = os.getenv('ALLOW_DEMO_SWITCH', 'True').lower() in ('true', '1', 'yes')
+    DEBUG = os.getenv('DEBUG', 'False').lower() in ('true', '1', 'yes')
+    ALLOW_DEMO_SWITCH = os.getenv('ALLOW_DEMO_SWITCH', 'False').lower() in ('true', '1', 'yes')
+
+    # Request & CORS Security
+    MAX_CONTENT_LENGTH = int(os.getenv('MAX_CONTENT_LENGTH', 16 * 1024 * 1024))  # 16MB hard cap
+    CORS_ORIGINS = os.getenv('CORS_ORIGINS', '').strip()
 
     # Platform Business Rules
     PLATFORM_COMMISSION_RATE = float(os.getenv('PLATFORM_COMMISSION_RATE', 0.10))

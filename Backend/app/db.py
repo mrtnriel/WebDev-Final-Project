@@ -12,6 +12,7 @@ except ImportError:
     RealDictCursor = None
 
 _connection_pool = None
+_direct_connections = set()
 
 def init_db_pool(app):
     """Initialize Neon PostgreSQL connection pool."""
@@ -45,13 +46,17 @@ def get_db_connection():
         raise RuntimeError("DATABASE_URL is not configured in .env.")
         
     if _connection_pool is None:
-        return psycopg2.connect(database_url)
+        conn = psycopg2.connect(database_url)
+        _direct_connections.add(id(conn))
+        return conn
 
     try:
         conn = _connection_pool.getconn()
     except Exception:
         # Fallback to direct connection if pool exhausted
-        return psycopg2.connect(database_url)
+        conn = psycopg2.connect(database_url)
+        _direct_connections.add(id(conn))
+        return conn
 
     # Check if connection was closed by server
     is_dead = (conn.closed != 0)
@@ -70,13 +75,23 @@ def get_db_connection():
         except Exception:
             pass
         conn = psycopg2.connect(database_url)
+        _direct_connections.add(id(conn))
 
     return conn
 
 def release_db_connection(conn):
-    """Safely return connection to pool or close if disconnected."""
+    """Safely return connection to pool or close if direct/disconnected."""
     global _connection_pool
     if conn is None:
+        return
+    conn_id = id(conn)
+    if conn_id in _direct_connections:
+        _direct_connections.discard(conn_id)
+        try:
+            if conn.closed == 0:
+                conn.close()
+        except Exception:
+            pass
         return
     try:
         if conn.closed != 0:
