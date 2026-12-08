@@ -3,6 +3,7 @@ from flask import request
 from app.blueprints.admin import admin_bp
 from app.db import get_db_cursor
 from app.utils.auth import token_required, require_role
+from app.utils.email_helper import send_vendor_kyc_decision_email
 from app.utils.responses import success_response, error_response
 
 def _format_row(row):
@@ -178,14 +179,36 @@ def review_verification(verification_id):
             if new_status == 'approved':
                 cur.execute("UPDATE studios SET status = 'active' WHERE vendor_id = %s;", (sub['vendor_id'],))
 
-            # Notify vendor
+            # Fetch vendor contact + studio name for email notification
+            cur.execute("""
+                SELECT u.email, u.full_name, s.studio_name
+                FROM users u
+                LEFT JOIN studios s ON s.vendor_id = u.user_id
+                WHERE u.user_id = %s;
+            """, (sub['vendor_id'],))
+            vendor_contact = cur.fetchone()
+
+            # Notify vendor in-app
             cur.execute("""
                 INSERT INTO notifications (user_id, type, message, reference_id, action_url)
                 VALUES (%s, 'verification', %s, %s, %s);
             """, (sub['vendor_id'], f"Your studio verification was {new_status.upper()}. Admin Remarks: {admin_remarks}", 
                   verification_id, "/vendor/verification"))
 
-        return success_response(_format_row(sub), f"Verification {new_status} successfully.")
+        # Send email notification (non-blocking / fail-safe)
+        email_sent = False
+        if vendor_contact and vendor_contact.get('email'):
+            email_sent = send_vendor_kyc_decision_email(
+                to_email=vendor_contact['email'],
+                vendor_name=vendor_contact.get('full_name') or 'Vendor',
+                studio_name=vendor_contact.get('studio_name') or sub.get('business_name') or 'Your Studio',
+                status=new_status,
+                admin_remarks=admin_remarks,
+            )
+
+        result_payload = _format_row(sub)
+        result_payload['email_notified'] = email_sent
+        return success_response(result_payload, f"Verification {new_status} successfully.")
     except Exception as e:
         return error_response(f"Database error: {str(e)}", 500)
 

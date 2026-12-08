@@ -38,3 +38,11 @@ class Config:
     # Platform Business Rules
     PLATFORM_COMMISSION_RATE = float(os.getenv('PLATFORM_COMMISSION_RATE', 0.10))
     DOWNPAYMENT_PERCENTAGE = float(os.getenv('DOWNPAYMENT_PERCENTAGE', 0.30))
+
+    # Email Notifications (SMTP)
+    SMTP_HOST = os.getenv('SMTP_HOST', 'smtp.gmail.com')
+    SMTP_PORT = int(os.getenv('SMTP_PORT', 587))
+    SMTP_USER = os.getenv('SMTP_USER', '')
+    SMTP_PASSWORD = os.getenv('SMTP_PASSWORD', '')
+    SMTP_FROM_NAME = os.getenv('SMTP_FROM_NAME', 'Flicksy Studio Portal')
+    FRONTEND_BASE_URL = os.getenv('FRONTEND_BASE_URL', 'http://localhost:8080').rstrip('/')

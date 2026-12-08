@@ -154,9 +154,10 @@
     return res.data;
   }
 
-  async function register({ full_name, email, password, role = "client", studio_name }) {
+  async function register({ full_name, email, password, role = "client", studio_name, location }) {
     const payload = { full_name, email, password, role };
     if (studio_name) payload.studio_name = studio_name;
+    if (location) payload.location = location;
     const res = await request("/auth/register", "POST", payload);
     return res.data;
   }
