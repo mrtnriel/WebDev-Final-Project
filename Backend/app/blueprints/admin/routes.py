@@ -400,3 +400,238 @@ def update_category(category_id):
         return success_response(_format_row(cat), "Category updated successfully.")
     except Exception as e:
         return error_response(f"Database error: {str(e)}", 500)
+
+
+# ------------------------------------------------------------
+# 7. Payments & Simulated Refunds (Admin Governance)
+# ------------------------------------------------------------
+@admin_bp.route('/payments', methods=['GET'])
+@require_role('admin')
+def list_admin_payments():
+    status_filter = request.args.get('status', 'all').strip().lower()
+    search = request.args.get('search', '').strip()
+
+    if status_filter not in ('all', 'completed', 'refunded'):
+        return error_response("Invalid status filter. Choose from: ['all', 'completed', 'refunded']", 400)
+
+    try:
+        with get_db_cursor() as cur:
+            query = """
+                SELECT * FROM (
+                    SELECT
+                        b.booking_id,
+                        b.status AS booking_status,
+                        b.event_date,
+                        b.total_amount,
+                        u.full_name AS client_name,
+                        u.email AS client_email,
+                        s.studio_name,
+                        COALESCE(SUM(p.amount), 0.00) AS amount_paid,
+                        COUNT(p.payment_id) AS payment_count,
+                        CASE
+                            WHEN BOOL_AND(p.status = 'refunded') THEN 'refunded'
+                            ELSE 'completed'
+                        END AS payment_status,
+                        (ARRAY_AGG(p.reference_number ORDER BY p.paid_at DESC, p.payment_id DESC))[1] AS latest_reference,
+                        MAX(p.paid_at) AS latest_paid_at,
+                        STRING_AGG(DISTINCT p.payment_method, ' + ') AS payment_methods,
+                        COALESCE(c.commission_amount, 0.00) AS commission_amount,
+                        COALESCE(c.net_vendor_earnings, 0.00) AS net_vendor_earnings,
+                        COALESCE(c.settlement_status, 'unpaid') AS settlement_status
+                    FROM bookings b
+                    JOIN users u ON b.client_id = u.user_id
+                    JOIN studios s ON b.studio_id = s.studio_id
+                    JOIN payments p ON p.booking_id = b.booking_id AND p.status IN ('completed', 'refunded')
+                    LEFT JOIN commissions c ON c.booking_id = b.booking_id
+                    GROUP BY b.booking_id, u.full_name, u.email, s.studio_name,
+                             c.commission_amount, c.net_vendor_earnings, c.settlement_status
+                ) ledger
+                WHERE 1=1
+            """
+            params = []
+
+            if status_filter in ('completed', 'refunded'):
+                query += " AND ledger.payment_status = %s"
+                params.append(status_filter)
+
+            if search:
+                query += """
+                    AND (
+                        ledger.client_name ILIKE %s
+                        OR ledger.client_email ILIKE %s
+                        OR ledger.studio_name ILIKE %s
+                        OR ledger.latest_reference ILIKE %s
+                        OR CAST(ledger.booking_id AS TEXT) = %s
+                    )
+                """
+                like = f"%{search}%"
+                params.extend([like, like, like, like, search])
+
+            query += " ORDER BY ledger.latest_paid_at DESC NULLS LAST, ledger.booking_id DESC;"
+            cur.execute(query, tuple(params))
+            rows = _format_rows(cur.fetchall())
+
+        return success_response(rows, "Payment ledger retrieved successfully.")
+    except Exception as e:
+        return error_response(f"Database error: {str(e)}", 500)
+
+
+@admin_bp.route('/payments/<int:booking_id>/refund', methods=['PATCH'])
+@require_role('admin')
+def toggle_booking_refund(booking_id):
+    data = request.get_json(silent=True) or {}
+    reason = (data.get('reason') or '').strip()
+    requested_refund = data.get('refunded')
+
+    try:
+        with get_db_cursor(commit=True) as cur:
+            cur.execute("""
+                SELECT b.booking_id, b.client_id, b.studio_id, b.event_date, b.status,
+                       s.vendor_id, s.studio_name
+                FROM bookings b
+                JOIN studios s ON b.studio_id = s.studio_id
+                WHERE b.booking_id = %s
+                FOR UPDATE OF b;
+            """, (booking_id,))
+            booking = cur.fetchone()
+            if not booking:
+                return error_response("Booking not found.", 404)
+
+            cur.execute("""
+                SELECT payment_id, amount, status
+                FROM payments
+                WHERE booking_id = %s AND status IN ('completed', 'refunded');
+            """, (booking_id,))
+            payments = cur.fetchall()
+            if not payments:
+                return error_response("No completed or refunded payments found for this booking.", 404)
+
+            has_completed = any(p['status'] == 'completed' for p in payments)
+            has_refunded = any(p['status'] == 'refunded' for p in payments)
+
+            if isinstance(requested_refund, bool):
+                issue_refund = requested_refund
+            else:
+                issue_refund = has_completed
+
+            if issue_refund:
+                if not has_completed:
+                    return error_response("Payments for this booking are already refunded.", 409)
+
+                cur.execute("""
+                    UPDATE payments
+                    SET status = 'refunded'
+                    WHERE booking_id = %s AND status = 'completed'
+                    RETURNING amount;
+                """, (booking_id,))
+                refunded_rows = cur.fetchall()
+                refunded_total = sum((Decimal(str(r['amount'])) for r in refunded_rows), Decimal('0.00'))
+
+                # Reverse platform/vendor commission settlement so KPIs reflect the refund
+                cur.execute("""
+                    UPDATE commissions
+                    SET settlement_status = 'unpaid'
+                    WHERE booking_id = %s;
+                """, (booking_id,))
+
+                # Cancel booking and release studio calendar date
+                if booking['status'] not in ('cancelled', 'rejected'):
+                    cur.execute(
+                        "UPDATE bookings SET status = 'cancelled' WHERE booking_id = %s;",
+                        (booking_id,),
+                    )
+                cur.execute(
+                    "DELETE FROM studio_availability WHERE booking_id = %s AND studio_id = %s;",
+                    (booking_id, booking['studio_id']),
+                )
+
+                reason_suffix = f" Reason: {reason}" if reason else ""
+                cur.execute("""
+                    INSERT INTO notifications (user_id, type, message, reference_id, action_url)
+                    VALUES (%s, 'payment', %s, %s, %s);
+                """, (
+                    booking['client_id'],
+                    f"HQ Admin issued a simulated refund of ₱{float(refunded_total):,.2f} for Booking #{booking_id}. Your booking has been cancelled.{reason_suffix}",
+                    booking_id,
+                    f"/client/bookings/{booking_id}",
+                ))
+                cur.execute("""
+                    INSERT INTO notifications (user_id, type, message, reference_id, action_url)
+                    VALUES (%s, 'payment', %s, %s, %s);
+                """, (
+                    booking['vendor_id'],
+                    f"HQ Admin refunded ₱{float(refunded_total):,.2f} for Booking #{booking_id} and released {booking['event_date']} on your calendar.{reason_suffix}",
+                    booking_id,
+                    f"/vendor/bookings/{booking_id}",
+                ))
+
+                return success_response({
+                    "booking_id": booking_id,
+                    "payment_status": "refunded",
+                    "booking_status": "cancelled",
+                    "amount": float(refunded_total),
+                }, f"Refund of ₱{float(refunded_total):,.2f} issued for Booking #{booking_id}.")
+
+            # Revert refund -> restore completed payments, commission settlement, and booking confirmation
+            if not has_refunded:
+                return error_response("No refunded payments found to revert for this booking.", 409)
+
+            cur.execute("""
+                UPDATE payments
+                SET status = 'completed'
+                WHERE booking_id = %s AND status = 'refunded'
+                RETURNING amount;
+            """, (booking_id,))
+            restored_rows = cur.fetchall()
+            restored_total = sum((Decimal(str(r['amount'])) for r in restored_rows), Decimal('0.00'))
+
+            cur.execute("""
+                UPDATE commissions
+                SET settlement_status = 'settled'
+                WHERE booking_id = %s;
+            """, (booking_id,))
+
+            next_booking_status = booking['status']
+            if booking['status'] == 'cancelled':
+                next_booking_status = 'confirmed'
+                cur.execute(
+                    "UPDATE bookings SET status = 'confirmed' WHERE booking_id = %s;",
+                    (booking_id,),
+                )
+                cur.execute(
+                    "SELECT availability_id FROM studio_availability WHERE booking_id = %s AND studio_id = %s;",
+                    (booking_id, booking['studio_id']),
+                )
+                if not cur.fetchone():
+                    cur.execute("""
+                        INSERT INTO studio_availability (studio_id, booking_id, date, is_available, reason)
+                        VALUES (%s, %s, %s, FALSE, 'Booked (Refund Reverted)');
+                    """, (booking['studio_id'], booking_id, booking['event_date']))
+
+            cur.execute("""
+                INSERT INTO notifications (user_id, type, message, reference_id, action_url)
+                VALUES (%s, 'payment', %s, %s, %s);
+            """, (
+                booking['client_id'],
+                f"HQ Admin reverted the refund for Booking #{booking_id} (₱{float(restored_total):,.2f}). Booking status is now {next_booking_status}.",
+                booking_id,
+                f"/client/bookings/{booking_id}",
+            ))
+            cur.execute("""
+                INSERT INTO notifications (user_id, type, message, reference_id, action_url)
+                VALUES (%s, 'payment', %s, %s, %s);
+            """, (
+                booking['vendor_id'],
+                f"HQ Admin reverted the refund for Booking #{booking_id} (₱{float(restored_total):,.2f}). Booking status is now {next_booking_status}.",
+                booking_id,
+                f"/vendor/bookings/{booking_id}",
+            ))
+
+            return success_response({
+                "booking_id": booking_id,
+                "payment_status": "completed",
+                "booking_status": next_booking_status,
+                "amount": float(restored_total),
+            }, f"Refund reverted for Booking #{booking_id}.")
+    except Exception as e:
+        return error_response(f"Database error: {str(e)}", 500)

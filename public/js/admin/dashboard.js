@@ -24,6 +24,7 @@
   let activeTab = "overview";
   let activeKycStatus = "pending";
   let activeReportStatus = "open";
+  let activePaymentStatus = "all";
 
   const TAB_META = {
     overview: {
@@ -41,6 +42,10 @@
     moderation: {
       title: "Moderation Queue",
       sub: "Investigate and resolve client or vendor abuse reports.",
+    },
+    payments: {
+      title: "Payments & Refunds",
+      sub: "Review settled bookings and toggle simulated refunds with automatic calendar release.",
     },
     categories: {
       title: "Occasion Categories",
@@ -424,7 +429,107 @@
   });
 
   /* ------------------------------------------------------------------------
-     5. Global Occasion Categories CRUD
+     5. Payments & Simulated Refunds
+     ------------------------------------------------------------------------ */
+  const paymentsTbody = document.getElementById("ad-payments-tbody");
+  const paymentSearchInput = document.getElementById("ad-payment-search");
+
+  async function loadPayments(status = activePaymentStatus) {
+    activePaymentStatus = status;
+    if (!paymentsTbody) return;
+
+    const qs = new URLSearchParams();
+    if (status && status !== "all") qs.set("status", status);
+    if (paymentSearchInput?.value.trim()) qs.set("search", paymentSearchInput.value.trim());
+
+    try {
+      const res = await api.get(`/admin/payments${qs.toString() ? `?${qs.toString()}` : ""}`);
+      const list = Array.isArray(res.data) ? res.data : [];
+
+      if (list.length === 0) {
+        paymentsTbody.innerHTML = `<tr><td colspan="5" class="ad-empty">No matching payments found.</td></tr>`;
+        return;
+      }
+
+      paymentsTbody.innerHTML = list
+        .map((p) => {
+          const isRefunded = p.payment_status === "refunded";
+          const toggleLabel = isRefunded ? "Revert Refund" : "Issue Refund";
+          const toggleCls = isRefunded ? "ad-btn--ghost" : "ad-btn--danger";
+
+          return `
+            <tr>
+              <td>
+                <strong>Booking #${p.booking_id}</strong>
+                <div class="ad-queue-card__meta">${escapeHtml(p.latest_reference || "—")} · ${escapeHtml(formatDate(p.event_date))}</div>
+              </td>
+              <td>
+                <strong>${escapeHtml(p.client_name)}</strong>
+                <div class="ad-queue-card__meta">${escapeHtml(p.studio_name)}</div>
+              </td>
+              <td>
+                <strong>${escapeHtml(formatPeso(p.amount_paid))}</strong>
+                <div class="ad-queue-card__meta">10% Fee: ${escapeHtml(formatPeso(p.commission_amount))} · ${escapeHtml(p.payment_methods || "—")}</div>
+              </td>
+              <td>
+                <span class="ad-badge ad-badge--${escapeHtml(p.payment_status)}">${escapeHtml(p.payment_status)}</span>
+                <div class="ad-queue-card__meta">Booking: ${escapeHtml(p.booking_status)}</div>
+              </td>
+              <td>
+                <div class="ad-queue-actions">
+                  <button
+                    type="button"
+                    class="ad-btn ${toggleCls} ad-btn--sm"
+                    data-refund-booking="${p.booking_id}"
+                    data-next-refund="${isRefunded ? "false" : "true"}"
+                  >
+                    ${toggleLabel}
+                  </button>
+                </div>
+              </td>
+            </tr>`;
+        })
+        .join("");
+
+      paymentsTbody.querySelectorAll("[data-refund-booking]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const bid = Number(btn.dataset.refundBooking);
+          const nextRefund = btn.dataset.nextRefund === "true";
+          btn.disabled = true;
+          btn.textContent = nextRefund ? "Refunding..." : "Reverting...";
+          try {
+            const res = await api.patch(`/admin/payments/${bid}/refund`, { refunded: nextRefund });
+            showToast(res.message || (nextRefund ? `Booking #${bid} refunded.` : `Booking #${bid} refund reverted.`));
+            await Promise.all([loadPayments(activePaymentStatus), loadKpis()]);
+          } catch (err) {
+            showToast(err.message || "Failed to update refund status.");
+            btn.disabled = false;
+            btn.textContent = nextRefund ? "Issue Refund" : "Revert Refund";
+          }
+        });
+      });
+    } catch (err) {
+      paymentsTbody.innerHTML = `<tr><td colspan="5" class="ad-empty" style="color:var(--error);">${escapeHtml(err.message || "Failed to load payments.")}</td></tr>`;
+    }
+  }
+
+  document.querySelectorAll("[data-payment-status]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-payment-status]").forEach((b) => b.classList.toggle("is-active", b === btn));
+      loadPayments(btn.dataset.paymentStatus);
+    });
+  });
+
+  let paymentSearchTimer = null;
+  if (paymentSearchInput) {
+    paymentSearchInput.addEventListener("input", () => {
+      clearTimeout(paymentSearchTimer);
+      paymentSearchTimer = setTimeout(() => loadPayments(activePaymentStatus), 250);
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     6. Global Occasion Categories CRUD
      ------------------------------------------------------------------------ */
   const catsTbody = document.getElementById("ad-cats-tbody");
   const catForm = document.getElementById("ad-cat-form");
@@ -723,6 +828,7 @@
       loadKycQueue(activeKycStatus),
       loadUsers(),
       loadReports(activeReportStatus),
+      loadPayments(activePaymentStatus),
       loadCategories(),
       loadAdminNotifications(),
     ]);
