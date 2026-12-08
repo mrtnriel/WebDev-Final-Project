@@ -19,9 +19,95 @@
   />
 
   <link rel="stylesheet" href="../../css/styles.css?v=2" />
-  <link rel="stylesheet" href="../../css/vendor/vendor.css?v=26" />
+  <link rel="stylesheet" href="../../css/vendor/vendor.css?v=29" />
 </head>
 <body class="vendor-app-body">
+  <!-- Strict Full-Screen Pending Approval Gate (Shown Instead of Dashboard Until Approved) -->
+  <div class="vd-pending-screen" id="vd-pending-screen" hidden>
+    <header class="vd-pending-topbar">
+      <div class="vd-pending-topbar-inner">
+        <a href="../../index.html" class="vd-pending-logo" aria-label="Flicksy Marketplace">
+          <img src="../../assets/8c15c.svg" alt="Flicksy" width="112" height="32" />
+        </a>
+        <div class="vd-pending-topbar-actions">
+          <a href="../../index.html" class="vd-pending-link">Marketplace</a>
+          <button type="button" class="vd-btn vd-btn--secondary vd-btn--sm" id="vd-pending-logout-btn">Sign Out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="vd-pending-main" aria-labelledby="vd-pending-title">
+      <div class="vd-pending-container">
+        <div class="vd-pending-head">
+          <span class="vd-badge vd-badge--pending" id="vd-pending-status-badge">Pending Review</span>
+          <h1 class="vd-pending-title" id="vd-pending-title">Your studio application is under review</h1>
+          <p class="vd-pending-sub" id="vd-pending-sub">
+            Flicksy HQ Admin is reviewing your business permit and studio details. We will send an email to <strong id="vd-pending-email">your email</strong> once your account is approved.
+          </p>
+        </div>
+
+        <section class="vd-reg-summary vd-pending-summary" aria-label="Application summary">
+          <div class="vd-reg-summary-head">
+            <span class="vd-reg-summary-title">Application Status</span>
+            <span class="vd-pending-updated" id="vd-pending-submitted-at"></span>
+          </div>
+          <dl class="vd-reg-summary-list">
+            <div class="vd-reg-summary-row">
+              <dt>Studio Name</dt>
+              <dd id="vd-pending-studio-name">—</dd>
+            </div>
+            <div class="vd-reg-summary-row">
+              <dt>Registered Business</dt>
+              <dd id="vd-pending-biz-name">—</dd>
+            </div>
+            <div class="vd-reg-summary-row">
+              <dt>Verification Status</dt>
+              <dd id="vd-pending-kyc-status">Pending HQ Admin Approval</dd>
+            </div>
+            <div class="vd-reg-summary-row" id="vd-pending-remarks-row" hidden>
+              <dt>Admin Remarks</dt>
+              <dd id="vd-pending-remarks">—</dd>
+            </div>
+          </dl>
+        </section>
+
+        <!-- Resubmission Form (Only visible if HQ Admin requested resubmission / rejected / no KYC yet) -->
+        <section class="vd-pending-resubmit" id="vd-pending-resubmit-wrap" hidden>
+          <h2 class="vd-panel-title">Submit Updated Business Permit</h2>
+          <p class="vd-panel-sub">Upload a clear copy of your business permit or registration document for HQ Admin to review again.</p>
+          <form class="vd-form-grid" id="vd-pending-resubmit-form" novalidate>
+            <label class="vd-field">
+              <span>Registered Business Name *</span>
+              <input type="text" id="vd-pending-resub-biz" class="vd-input" placeholder="e.g. Lumina Events Corp." required />
+            </label>
+            <label class="vd-field">
+              <span>Document Type *</span>
+              <select id="vd-pending-resub-type" class="vd-input">
+                <option value="business_permit">Mayor's / Business Permit</option>
+                <option value="dti_sec_registration">DTI / SEC Registration</option>
+                <option value="coi_insurance">Certificate of Insurance (COI)</option>
+                <option value="bir_cor">BIR Certificate of Registration</option>
+              </select>
+            </label>
+            <label class="vd-field vd-field--full">
+              <span>Upload Business Permit (PDF, PNG, JPG, WebP · Max 10 MB) *</span>
+              <input type="file" id="vd-pending-resub-file" class="vd-input" accept=".pdf,image/png,image/jpeg,image/webp" required />
+            </label>
+            <p class="vd-login-error vd-field--full" id="vd-pending-resub-error" role="alert" hidden></p>
+            <div class="vd-field--full">
+              <button type="submit" class="vd-btn vd-btn--primary" id="vd-pending-resub-btn">Submit Updated Permit</button>
+            </div>
+          </form>
+        </section>
+
+        <div class="vd-pending-actions">
+          <button type="button" class="vd-btn vd-btn--primary" id="vd-pending-refresh-btn">Check Approval Status</button>
+          <a href="../../index.html" class="vd-btn vd-btn--secondary vd-pending-home-btn">Back to Marketplace</a>
+        </div>
+      </div>
+    </main>
+  </div>
+
   <!-- Full-Viewport App Shell (No Public Navbar / No Public Footer) -->
   <div class="vd-app-shell" id="vd-workspace" hidden>
     <!-- Mobile Sidebar Backdrop -->
@@ -782,6 +868,6 @@
   <div class="flicksy-toast" id="flicksy-toast" role="status" aria-live="polite" hidden></div>
 
   <script src="../../js/api.js"></script>
-  <script src="../../js/vendor/dashboard.js?v=21"></script>
+  <script src="../../js/vendor/dashboard.js?v=22"></script>
 </body>
 </html>
