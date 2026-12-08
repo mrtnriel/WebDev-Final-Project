@@ -349,6 +349,7 @@ def get_receipt(booking_id):
             cur.execute("""
                 SELECT 
                     b.booking_id,
+                    b.client_id,
                     b.event_date,
                     b.event_time,
                     b.event_location,
@@ -357,10 +358,6 @@ def get_receipt(booking_id):
                     u.email AS client_email,
                     s.studio_name,
                     s.vendor_id,
-                    p.amount AS amount_paid,
-                    p.payment_method,
-                    p.reference_number,
-                    p.paid_at,
                     c.commission_rate,
                     c.commission_amount,
                     c.net_vendor_earnings,
@@ -368,21 +365,63 @@ def get_receipt(booking_id):
                 FROM bookings b
                 JOIN users u ON b.client_id = u.user_id
                 JOIN studios s ON b.studio_id = s.studio_id
-                JOIN payments p ON b.booking_id = p.booking_id AND p.status = 'completed'
                 LEFT JOIN commissions c ON b.booking_id = c.booking_id
                 WHERE b.booking_id = %s;
             """, (booking_id,))
-            receipt = cur.fetchone()
+            booking = cur.fetchone()
 
-            if not receipt:
+            if not booking:
                 return error_response("No completed payment receipt found for this booking.", 404)
 
             # Access check
-            if role == 'client' and receipt['client_email'] != user['email']:
+            if role == 'client' and booking['client_id'] != user_id:
                 return error_response("Unauthorized.", 403)
-            if role == 'vendor' and receipt['vendor_id'] != user_id:
+            if role == 'vendor' and booking['vendor_id'] != user_id:
                 return error_response("Unauthorized.", 403)
 
-        return success_response(_format_row(receipt), "Settlement receipt retrieved successfully.")
+            # Fetch all completed payments chronologically so downpayment + 70% balance aggregate accurately
+            cur.execute("""
+                SELECT
+                    payment_id,
+                    amount,
+                    payment_type,
+                    payment_method,
+                    reference_number,
+                    status,
+                    paid_at
+                FROM payments
+                WHERE booking_id = %s AND status = 'completed'
+                ORDER BY paid_at ASC, payment_id ASC;
+            """, (booking_id,))
+            completed_payments = cur.fetchall()
+
+            if not completed_payments:
+                return error_response("No completed payment receipt found for this booking.", 404)
+
+            total_amount = Decimal(str(booking['total_amount']))
+            amount_paid = sum((Decimal(str(p['amount'])) for p in completed_payments), Decimal('0.00'))
+            remaining_balance = max(Decimal('0.00'), total_amount - amount_paid)
+            latest_payment = completed_payments[-1]
+
+            methods = []
+            for p in completed_payments:
+                m = p.get('payment_method')
+                if m and m not in methods:
+                    methods.append(m)
+
+            receipt = _format_row(booking)
+            receipt.pop('client_id', None)
+            receipt.update({
+                'amount_paid': float(amount_paid),
+                'remaining_balance': float(remaining_balance),
+                'is_fully_paid': remaining_balance <= Decimal('0.00'),
+                'payment_method': ' + '.join(methods) if methods else None,
+                'reference_number': latest_payment['reference_number'],
+                'paid_at': latest_payment['paid_at'].isoformat() if hasattr(latest_payment['paid_at'], 'isoformat') else latest_payment['paid_at'],
+                'payment_count': len(completed_payments),
+                'payments': _format_rows(completed_payments),
+            })
+
+        return success_response(receipt, "Settlement receipt retrieved successfully.")
     except Exception as e:
         return error_response(f"Database error: {str(e)}", 500)
