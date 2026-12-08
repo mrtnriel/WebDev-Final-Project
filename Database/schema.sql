@@ -1,5 +1,5 @@
 -- ============================================================
--- flicksy — PostgreSQL (Neon DB) Schema (21 Normalized Tables)
+-- flicksy — PostgreSQL (Neon DB) Schema (23 Normalized Tables)
 -- ============================================================
 
 -- 1. users (Soft-delete enabled; email_verified defaults TRUE for fixed demo accounts)
