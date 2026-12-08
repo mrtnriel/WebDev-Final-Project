@@ -38,6 +38,7 @@ class Config:
     # Request & CORS Security
     MAX_CONTENT_LENGTH = int(os.getenv('MAX_CONTENT_LENGTH', 16 * 1024 * 1024))  # 16MB hard cap
     CORS_ORIGINS = os.getenv('CORS_ORIGINS', '').strip()
+    RATE_LIMIT_ENABLED = os.getenv('RATE_LIMIT_ENABLED', 'True').lower() in ('true', '1', 'yes')
 
     # Platform Business Rules
     PLATFORM_COMMISSION_RATE = float(os.getenv('PLATFORM_COMMISSION_RATE', 0.10))
