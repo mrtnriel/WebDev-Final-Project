@@ -16,9 +16,10 @@
   const modalBody = document.getElementById("modal-body");
   const modalCloseBtn = document.getElementById("modal-close-btn");
 
-  const VALID_TABS = ["pending", "to_pay", "in_preparation", "completed", "to_review"];
-  const urlTab = new URLSearchParams(window.location.search).get("tab");
-  let activeTab = VALID_TABS.includes(urlTab) ? urlTab : "pending";
+  const VALID_TABS = ["pending", "to_pay", "in_preparation", "completed", "to_review", "cancelled"];
+  const rawUrlTab = new URLSearchParams(window.location.search).get("tab");
+  const normalizedUrlTab = rawUrlTab === "rejected" ? "cancelled" : rawUrlTab;
+  let activeTab = VALID_TABS.includes(normalizedUrlTab) ? normalizedUrlTab : "pending";
 
   let toastTimer = null;
   let packageImagesById = {};
@@ -223,6 +224,11 @@
       desc: "Completed events that haven't been rated yet will show up here so you can share your experience.",
       cta: false,
     },
+    cancelled: {
+      title: "No cancelled or declined bookings",
+      desc: "Reservations you cancel or requests declined by a studio will appear here for your records.",
+      cta: false,
+    },
   };
 
   function filterBookingsByTab(bookings, tab) {
@@ -239,6 +245,8 @@
           return status === "completed";
         case "to_review":
           return status === "completed" && !reviewsByBookingId[Number(b.booking_id)];
+        case "cancelled":
+          return status === "cancelled" || status === "rejected";
         default:
           return false;
       }
@@ -333,6 +341,10 @@
       paymentStatusLine = `30% Downpayment Paid (${formatPeso(downpaymentDue)})`;
     } else if (isCompleted) {
       paymentStatusLine = `Event Completed · 30% Downpayment Paid (${formatPeso(downpaymentDue)})`;
+    } else if (status === "rejected") {
+      paymentStatusLine = "Booking declined by studio · No payment collected";
+    } else if (status === "cancelled") {
+      paymentStatusLine = "Booking cancelled";
     }
 
     const needsPayment = status === "approved" || status === "payment_pending";
@@ -348,7 +360,13 @@
 
     const viewBtnCls = needsPayment || needsReview ? "cp-btn--outline" : "cp-btn--primary";
 
-    const countdownText = isCompleted ? "Event completed" : getDaysLeftText(b.event_date);
+    const countdownText = isCompleted
+      ? "Event completed"
+      : status === "rejected"
+        ? "Declined"
+        : status === "cancelled"
+          ? "Cancelled"
+          : getDaysLeftText(b.event_date);
 
     return `
       <article class="cp-booking-card">

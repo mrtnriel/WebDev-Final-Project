@@ -95,7 +95,36 @@
       if (!r) throw new Error("Receipt not available.");
       const paidAmt = Number(r.amount_paid || 0);
       const totalAmt = Number(r.total_amount || 0);
-      const balance = Math.max(0, totalAmt - paidAmt);
+      const balance =
+        r.remaining_balance !== undefined && r.remaining_balance !== null
+          ? Number(r.remaining_balance)
+          : Math.max(0, totalAmt - paidAmt);
+
+      const paymentTypeLabel = (type) => {
+        const t = String(type || "").toLowerCase();
+        if (t === "downpayment") return "30% Downpayment";
+        if (t === "balance") return "70% Balance";
+        if (t === "full") return "Full Payment";
+        return "Payment";
+      };
+
+      const paymentsList = Array.isArray(r.payments) ? r.payments : [];
+      const breakdownHtml =
+        paymentsList.length > 1
+          ? `
+            <hr style="border:0;border-top:1px solid #e0d6cc;margin:4px 0;" />
+            <div style="font-size:12px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#6b6b6b;">Payment Breakdown</div>
+            ${paymentsList
+              .map(
+                (p) => `
+              <div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;">
+                <span>${escapeHtml(paymentTypeLabel(p.payment_type))} · ${escapeHtml(p.reference_number || "—")}</span>
+                <strong>${formatPeso(p.amount, true)}</strong>
+              </div>`
+              )
+              .join("")}
+          `
+          : "";
 
       openModal({
         eyebrow: `RECEIPT · ${r.reference_number || `FLK-${bookingId}`}`,
@@ -106,9 +135,10 @@
             <div style="display:flex;justify-content:space-between;"><span>Event Date</span><strong>${escapeHtml(formatEventDate(r.event_date))}</strong></div>
             <div style="display:flex;justify-content:space-between;"><span>Venue</span><strong>${escapeHtml(r.event_location || "—")}</strong></div>
             <div style="display:flex;justify-content:space-between;"><span>Payment Method</span><strong>${escapeHtml(r.payment_method || "—")}</strong></div>
+            ${breakdownHtml}
             <hr style="border:0;border-top:1px solid #e0d6cc;margin:4px 0;" />
             <div style="display:flex;justify-content:space-between;"><span>Contract Total</span><strong>${formatPeso(totalAmt, true)}</strong></div>
-            <div style="display:flex;justify-content:space-between;color:#5c0d10;"><span>Amount Paid</span><strong>${formatPeso(paidAmt, true)}</strong></div>
+            <div style="display:flex;justify-content:space-between;color:#5c0d10;"><span>Total Paid</span><strong>${formatPeso(paidAmt, true)}</strong></div>
             <div style="display:flex;justify-content:space-between;"><span>Remaining Balance</span><strong>${formatPeso(balance, true)}</strong></div>
           </div>
           <div style="margin-top:16px;display:flex;justify-content:flex-end;gap:10px;">
