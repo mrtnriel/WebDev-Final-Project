@@ -186,6 +186,39 @@
     if (retryBtn) retryBtn.addEventListener("click", loadPackagesFromBackend);
   }
 
+  function populateOccasionOptions(categories) {
+    if (!occasionSelect || !Array.isArray(categories) || categories.length === 0) return;
+    const prevValue = occasionSelect.value;
+    const sorted = [...categories]
+      .filter((c) => c && c.name)
+      .sort((a, b) => {
+        const aOther = a.name.toLowerCase() === "others";
+        const bOther = b.name.toLowerCase() === "others";
+        if (aOther !== bOther) return aOther ? 1 : -1;
+        return a.name.localeCompare(b.name);
+      });
+
+    occasionSelect.innerHTML =
+      `<option value="">All Occasions</option>` +
+      sorted
+        .map((c) => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`)
+        .join("");
+
+    if (prevValue) {
+      const match = sorted.find((c) => c.name.toLowerCase() === prevValue.toLowerCase());
+      if (match) occasionSelect.value = match.name;
+    }
+  }
+
+  function setOccasionValue(rawValue) {
+    if (!occasionSelect || !rawValue) return;
+    const target = String(rawValue).trim().toLowerCase();
+    const match = Array.from(occasionSelect.options).find(
+      (opt) => opt.value.toLowerCase() === target
+    );
+    if (match) occasionSelect.value = match.value;
+  }
+
   async function loadPackagesFromBackend() {
     if (!api || !gridEl || isFetching) return;
     isFetching = true;
@@ -193,10 +226,12 @@
     renderLoadingSkeletons();
 
     try {
-      const [pkgRes, studioRes] = await Promise.all([
+      const [pkgRes, studioRes, catRes] = await Promise.all([
         api.get("/marketplace/packages"),
         api.get("/marketplace/studios"),
+        api.get("/marketplace/categories").catch(() => null),
       ]);
+      populateOccasionOptions(catRes?.data);
       const studiosMap = {};
       (studioRes.data || []).forEach((s) => {
         studiosMap[s.studio_id] = s;
@@ -404,7 +439,7 @@
     const urlPriceMax = params.get("priceMax");
 
     if (urlOccasion || urlSearch || urlLocation || urlBudget || urlPriceMin || urlPriceMax) {
-      if (urlOccasion && occasionSelect) occasionSelect.value = urlOccasion;
+      if (urlOccasion) setOccasionValue(urlOccasion);
       if (urlSearch && searchInput) searchInput.value = urlSearch;
       if (urlLocation && locationSelect) locationSelect.value = urlLocation;
       if (urlBudget || urlPriceMin || urlPriceMax) {
@@ -421,7 +456,7 @@
       const saved = JSON.parse(localStorage.getItem(FILTER_STORAGE_KEY) || "null");
       if (saved) {
         if (searchInput && saved.search) searchInput.value = saved.search;
-        if (occasionSelect && saved.occasion) occasionSelect.value = saved.occasion;
+        if (saved.occasion) setOccasionValue(saved.occasion);
         if (locationSelect && saved.location) locationSelect.value = saved.location;
         if (priceSelect && saved.price) priceSelect.value = saved.price;
         if (priceMinInput && saved.priceMin) priceMinInput.value = saved.priceMin;

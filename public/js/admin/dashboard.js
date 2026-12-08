@@ -532,6 +532,191 @@
     });
   }
 
+  /* ------------------------------------------------------------------------
+     Admin Topbar Notifications Bell (/api/v1/notifications)
+     ------------------------------------------------------------------------ */
+  let cachedNotifications = [];
+  let notifPollTimer = null;
+  let notifEventsBound = false;
+
+  function formatNotifRelativeTime(isoString) {
+    if (!isoString) return "";
+    const ts = new Date(isoString).getTime();
+    if (Number.isNaN(ts)) return "";
+    const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    if (diffSec < 60) return "Just now";
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `${diffMin}m ago`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr}h ago`;
+    const diffDay = Math.floor(diffHr / 24);
+    if (diffDay < 7) return `${diffDay}d ago`;
+    return new Date(ts).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  }
+
+  function getAdminNotifIconSvg(type) {
+    const t = String(type || "").toLowerCase();
+    if (t === "verification") {
+      return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>`;
+    }
+    if (t === "moderation") {
+      return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></svg>`;
+    }
+    return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`;
+  }
+
+  function resolveAdminNotifTab(notif) {
+    const type = String(notif?.type || "").toLowerCase();
+    const actionUrl = String(notif?.action_url || "").toLowerCase();
+    if (type === "verification" || actionUrl.includes("kyc") || actionUrl.includes("verification")) {
+      return "kyc";
+    }
+    if (type === "moderation" || actionUrl.includes("moderation") || actionUrl.includes("report")) {
+      return "moderation";
+    }
+    return "overview";
+  }
+
+  function closeAdminNotifDropdown() {
+    const btn = document.getElementById("ad-notif-btn");
+    const menu = document.getElementById("ad-notif-dropdown");
+    if (menu) menu.hidden = true;
+    if (btn) btn.setAttribute("aria-expanded", "false");
+  }
+
+  function renderAdminNotifications() {
+    const menu = document.getElementById("ad-notif-dropdown");
+    const badge = document.getElementById("ad-notif-badge");
+    if (!menu) return;
+
+    const unreadCount = cachedNotifications.filter((n) => !n.is_read).length;
+    if (badge) {
+      badge.textContent = unreadCount > 0 ? (unreadCount > 9 ? "9+" : String(unreadCount)) : "";
+      badge.hidden = unreadCount === 0;
+    }
+
+    const itemsHtml =
+      cachedNotifications.length === 0
+        ? `<p class="ad-notif-empty">You’re all caught up!</p>`
+        : cachedNotifications
+            .slice(0, 15)
+            .map((n) => {
+              const typeLabel = String(n.type || "update").toLowerCase();
+              const timeText = formatNotifRelativeTime(n.created_at);
+              return `
+              <button type="button" class="ad-notif-item${n.is_read ? "" : " is-unread"}" data-ad-notif-id="${n.notification_id}">
+                <span class="ad-notif-item-icon">${getAdminNotifIconSvg(typeLabel)}</span>
+                <span class="ad-notif-item-body">
+                  <span class="ad-notif-msg">${escapeHtml(n.message)}</span>
+                  <span class="ad-notif-meta-row">
+                    <span class="ad-notif-meta">${escapeHtml(typeLabel)}</span>
+                    ${timeText ? `<span>${escapeHtml(timeText)}</span>` : ""}
+                  </span>
+                </span>
+                ${n.is_read ? "" : `<span class="ad-notif-dot" aria-label="Unread"></span>`}
+              </button>`;
+            })
+            .join("");
+
+    menu.innerHTML = `
+      <div class="ad-notif-head">
+        <span class="ad-notif-title">
+          <strong>Notifications</strong>
+          ${unreadCount > 0 ? `<span class="ad-notif-count">${unreadCount}</span>` : ""}
+        </span>
+        ${unreadCount > 0 ? `<button type="button" class="ad-notif-mark-all" id="ad-notif-mark-all">Mark all read</button>` : ""}
+      </div>
+      <div class="ad-notif-list">${itemsHtml}</div>
+    `;
+
+    const markAllBtn = menu.querySelector("#ad-notif-mark-all");
+    if (markAllBtn) {
+      markAllBtn.addEventListener("click", async () => {
+        cachedNotifications = cachedNotifications.map((n) => ({ ...n, is_read: true }));
+        renderAdminNotifications();
+        try {
+          await api.patch("/notifications/mark-all-read");
+        } catch {
+          // Non-blocking
+        }
+      });
+    }
+
+    menu.querySelectorAll("[data-ad-notif-id]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const nid = Number(btn.dataset.adNotifId);
+        const notif = cachedNotifications.find((n) => Number(n.notification_id) === nid);
+        cachedNotifications = cachedNotifications.map((n) =>
+          Number(n.notification_id) === nid ? { ...n, is_read: true } : n
+        );
+        renderAdminNotifications();
+        closeAdminNotifDropdown();
+        try {
+          await api.patch(`/notifications/${nid}/read`);
+        } catch {
+          // Non-blocking
+        }
+        const targetTab = resolveAdminNotifTab(notif);
+        switchTab(targetTab);
+        if (targetTab === "kyc") loadKycQueue(activeKycStatus);
+        if (targetTab === "moderation") loadReports(activeReportStatus);
+      });
+    });
+  }
+
+  async function loadAdminNotifications() {
+    if (!api || !api.isAuthenticated()) return;
+    try {
+      const res = await api.get("/notifications");
+      cachedNotifications = Array.isArray(res.data) ? res.data : [];
+      renderAdminNotifications();
+    } catch {
+      // Non-blocking
+    }
+  }
+
+  function bindAdminNotificationEvents() {
+    if (notifEventsBound) return;
+    const wrap = document.getElementById("ad-notif-wrap");
+    const btn = document.getElementById("ad-notif-btn");
+    const menu = document.getElementById("ad-notif-dropdown");
+    if (!wrap || !btn || !menu) return;
+    notifEventsBound = true;
+
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const willOpen = menu.hidden;
+      menu.hidden = !willOpen;
+      btn.setAttribute("aria-expanded", String(willOpen));
+      if (willOpen) {
+        renderAdminNotifications();
+        loadAdminNotifications();
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!menu.hidden && !wrap.contains(e.target)) {
+        closeAdminNotifDropdown();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !menu.hidden) {
+        closeAdminNotifDropdown();
+        btn.focus();
+      }
+    });
+
+    if (!notifPollTimer) {
+      notifPollTimer = setInterval(() => {
+        if (document.visibilityState === "visible") {
+          loadAdminNotifications();
+        }
+      }, 30000);
+    }
+  }
+
   async function refreshAll() {
     await Promise.all([
       loadKpis(),
@@ -539,6 +724,7 @@
       loadUsers(),
       loadReports(activeReportStatus),
       loadCategories(),
+      loadAdminNotifications(),
     ]);
   }
 
@@ -574,6 +760,7 @@
     document.getElementById("ad-user-email").textContent = currentAdmin.email || "";
     document.getElementById("ad-user-avatar").textContent = name.charAt(0).toUpperCase();
 
+    bindAdminNotificationEvents();
     await refreshAll();
   }
 

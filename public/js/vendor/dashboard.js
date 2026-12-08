@@ -3439,6 +3439,193 @@
     if (pendingScreenEl) pendingScreenEl.hidden = false;
   }
 
+  /* ------------------------------------------------------------------------
+     Vendor Topbar Notifications Bell (/api/v1/notifications)
+     ------------------------------------------------------------------------ */
+  let cachedNotifications = [];
+  let notifPollTimer = null;
+  let notifEventsBound = false;
+
+  function formatNotifRelativeTime(isoString) {
+    if (!isoString) return "";
+    const ts = new Date(isoString).getTime();
+    if (Number.isNaN(ts)) return "";
+    const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    if (diffSec < 60) return "Just now";
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `${diffMin}m ago`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr}h ago`;
+    const diffDay = Math.floor(diffHr / 24);
+    if (diffDay < 7) return `${diffDay}d ago`;
+    return new Date(ts).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  }
+
+  function getNotifIconSvg(type) {
+    const t = String(type || "").toLowerCase();
+    if (t === "message") {
+      return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`;
+    }
+    if (t === "payment") {
+      return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>`;
+    }
+    if (t === "verification") {
+      return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>`;
+    }
+    if (t === "booking" || t === "cancellation") {
+      return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
+    }
+    return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`;
+  }
+
+  function resolveVendorNotifTab(notif) {
+    const actionUrl = String(notif?.action_url || "").toLowerCase();
+    const type = String(notif?.type || "").toLowerCase();
+    if (actionUrl.includes("/reviews")) return "reviews";
+    if (type === "message" || actionUrl.includes("/inbox")) return "messages";
+    if (type === "payment") return "earnings";
+    if (type === "verification" || actionUrl.includes("/verification")) return "kyc";
+    return "bookings";
+  }
+
+  function closeVendorNotifDropdown() {
+    const btn = document.getElementById("vd-notif-btn");
+    const menu = document.getElementById("vd-notif-dropdown");
+    if (menu) menu.hidden = true;
+    if (btn) btn.setAttribute("aria-expanded", "false");
+  }
+
+  function renderVendorNotifications() {
+    const menu = document.getElementById("vd-notif-dropdown");
+    const badge = document.getElementById("vd-notif-badge");
+    if (!menu) return;
+
+    const unreadCount = cachedNotifications.filter((n) => !n.is_read).length;
+    if (badge) {
+      badge.textContent = unreadCount > 0 ? (unreadCount > 9 ? "9+" : String(unreadCount)) : "";
+      badge.hidden = unreadCount === 0;
+    }
+
+    const itemsHtml =
+      cachedNotifications.length === 0
+        ? `<p class="vd-notif-empty">You’re all caught up!</p>`
+        : cachedNotifications
+            .slice(0, 15)
+            .map((n) => {
+              const typeLabel = String(n.type || "update").toLowerCase();
+              const timeText = formatNotifRelativeTime(n.created_at);
+              return `
+              <button type="button" class="vd-notif-item${n.is_read ? "" : " is-unread"}" data-vd-notif-id="${n.notification_id}">
+                <span class="vd-notif-item-icon">${getNotifIconSvg(typeLabel)}</span>
+                <span class="vd-notif-item-body">
+                  <span class="vd-notif-msg">${escapeHtml(n.message)}</span>
+                  <span class="vd-notif-meta-row">
+                    <span class="vd-notif-meta">${escapeHtml(typeLabel)}</span>
+                    ${timeText ? `<span>${escapeHtml(timeText)}</span>` : ""}
+                  </span>
+                </span>
+                ${n.is_read ? "" : `<span class="vd-notif-dot" aria-label="Unread"></span>`}
+              </button>`;
+            })
+            .join("");
+
+    menu.innerHTML = `
+      <div class="vd-notif-head">
+        <span class="vd-notif-title">
+          <strong>Notifications</strong>
+          ${unreadCount > 0 ? `<span class="vd-notif-count">${unreadCount}</span>` : ""}
+        </span>
+        ${unreadCount > 0 ? `<button type="button" class="vd-notif-mark-all" id="vd-notif-mark-all">Mark all read</button>` : ""}
+      </div>
+      <div class="vd-notif-list">${itemsHtml}</div>
+    `;
+
+    const markAllBtn = menu.querySelector("#vd-notif-mark-all");
+    if (markAllBtn) {
+      markAllBtn.addEventListener("click", async () => {
+        cachedNotifications = cachedNotifications.map((n) => ({ ...n, is_read: true }));
+        renderVendorNotifications();
+        try {
+          await api.patch("/notifications/mark-all-read");
+        } catch {
+          // Non-blocking
+        }
+      });
+    }
+
+    menu.querySelectorAll("[data-vd-notif-id]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const nid = Number(btn.dataset.vdNotifId);
+        const notif = cachedNotifications.find((n) => Number(n.notification_id) === nid);
+        cachedNotifications = cachedNotifications.map((n) =>
+          Number(n.notification_id) === nid ? { ...n, is_read: true } : n
+        );
+        renderVendorNotifications();
+        closeVendorNotifDropdown();
+        try {
+          await api.patch(`/notifications/${nid}/read`);
+        } catch {
+          // Non-blocking
+        }
+        const targetTab = resolveVendorNotifTab(notif);
+        activateTab(targetTab);
+      });
+    });
+  }
+
+  async function loadVendorNotifications() {
+    if (!api || !api.isAuthenticated()) return;
+    try {
+      const res = await api.get("/notifications");
+      cachedNotifications = Array.isArray(res.data) ? res.data : [];
+      renderVendorNotifications();
+    } catch {
+      // Non-blocking
+    }
+  }
+
+  function bindVendorNotificationEvents() {
+    if (notifEventsBound) return;
+    const wrap = document.getElementById("vd-notif-wrap");
+    const btn = document.getElementById("vd-notif-btn");
+    const menu = document.getElementById("vd-notif-dropdown");
+    if (!wrap || !btn || !menu) return;
+    notifEventsBound = true;
+
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const willOpen = menu.hidden;
+      menu.hidden = !willOpen;
+      btn.setAttribute("aria-expanded", String(willOpen));
+      if (willOpen) {
+        renderVendorNotifications();
+        loadVendorNotifications();
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!menu.hidden && !wrap.contains(e.target)) {
+        closeVendorNotifDropdown();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !menu.hidden) {
+        closeVendorNotifDropdown();
+        btn.focus();
+      }
+    });
+
+    if (!notifPollTimer) {
+      notifPollTimer = setInterval(() => {
+        if (document.visibilityState === "visible") {
+          loadVendorNotifications();
+        }
+      }, 30000);
+    }
+  }
+
   async function launchApprovedWorkspace() {
     if (pendingScreenEl) pendingScreenEl.hidden = true;
     if (workspaceEl) workspaceEl.hidden = false;
@@ -3451,6 +3638,8 @@
     if (userEmailEl) userEmailEl.textContent = currentUser.email || "";
     if (userAvatarEl) userAvatarEl.textContent = displayName.charAt(0).toUpperCase();
 
+    bindVendorNotificationEvents();
+
     await Promise.all([
       loadStudioProfileAndKyc(),
       loadBookingsAndKpis(),
@@ -3459,6 +3648,7 @@
       loadTemplates(),
       loadAvailability(),
       loadConversations(),
+      loadVendorNotifications(),
     ]);
     await loadStudioReviews();
   }
