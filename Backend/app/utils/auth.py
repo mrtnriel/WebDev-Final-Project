@@ -1,3 +1,4 @@
+import hashlib
 from datetime import datetime, timezone, timedelta
 from functools import wraps
 from flask import request, current_app
@@ -30,6 +31,41 @@ def generate_token(user):
     token = jwt.encode(payload, secret, algorithm='HS256')
     return token
 
+
+def password_hash_fingerprint(password_hash):
+    """Short SHA-256 fingerprint of a user's current password hash for single-use reset tokens."""
+    return hashlib.sha256((password_hash or '').encode('utf-8')).hexdigest()[:16]
+
+
+def generate_password_reset_token(user, expires_minutes=30):
+    """Generate a short-lived, single-use JWT for resetting a user's password."""
+    secret = current_app.config['JWT_SECRET_KEY']
+    payload = {
+        'purpose': 'password_reset',
+        'user_id': user['user_id'],
+        'email': user['email'],
+        'pwd_fp': password_hash_fingerprint(user.get('password_hash', '')),
+        'exp': datetime.now(timezone.utc) + timedelta(minutes=expires_minutes),
+        'iat': datetime.now(timezone.utc)
+    }
+    return jwt.encode(payload, secret, algorithm='HS256')
+
+
+def verify_password_reset_token(token):
+    """Decode and validate a password reset JWT. Returns (payload, error_message)."""
+    try:
+        secret = current_app.config['JWT_SECRET_KEY']
+        decoded = jwt.decode(token, secret, algorithms=['HS256'])
+    except jwt.ExpiredSignatureError:
+        return None, "This password reset link has expired. Please request a new one."
+    except jwt.InvalidTokenError:
+        return None, "Invalid password reset link. Please request a new one."
+
+    if decoded.get('purpose') != 'password_reset' or not decoded.get('user_id'):
+        return None, "Invalid password reset link. Please request a new one."
+
+    return decoded, None
+
 def token_required(f):
     """
     Decorator to protect endpoints. Validates Bearer token in Authorization header.
@@ -54,6 +90,9 @@ def token_required(f):
         except jwt.ExpiredSignatureError:
             return error_response("Your session token has expired. Please log in again.", 401)
         except jwt.InvalidTokenError:
+            return error_response("Invalid authentication token. Please log in again.", 401)
+
+        if decoded.get('purpose') == 'password_reset':
             return error_response("Invalid authentication token. Please log in again.", 401)
 
         # Live account status verification against PostgreSQL

@@ -126,6 +126,9 @@
                       </svg>
                     </button>
                   </div>
+                  <div class="auth-forgot-row">
+                    <button type="button" class="auth-forgot-link" data-switch-mode="forgot">Forgot password?</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -135,29 +138,10 @@
             <div class="auth-actions auth-actions--login">
               <button type="submit" class="auth-submit-btn">Log In</button>
 
-              <div class="auth-divider" aria-hidden="true">
-                <img src="../../assets/d1f33.svg" alt="" width="231" height="1" class="auth-divider-line auth-divider-line--left" />
-                <span class="auth-divider-text">or</span>
-                <img src="../../assets/8481a.svg" alt="" width="212" height="1" class="auth-divider-line auth-divider-line--right" />
-              </div>
-
-              <div class="auth-social-row">
-                <button type="button" class="auth-social-btn" data-social-provider="Google" aria-label="Sign in with Google">
-                  <img src="../../assets/08fbe.svg" alt="" width="40" height="40" />
-                </button>
-                <button type="button" class="auth-social-btn" data-social-provider="Facebook" aria-label="Sign in with Facebook">
-                  <img src="../../assets/6f9d3.svg" alt="" width="38" height="38" />
-                </button>
-              </div>
-
               <div class="auth-switch-group">
                 <p class="auth-switch-text">
                   New to Flicksy?
                   <button type="button" class="auth-switch-link" data-switch-mode="signup">Sign Up</button>
-                </p>
-                <p class="auth-vendor-cta">
-                  Own a photobooth studio?
-                  <a href="../vendor/register.html" class="auth-vendor-link">Register as a Vendor</a>
                 </p>
               </div>
 
@@ -304,33 +288,139 @@
             <div class="auth-actions auth-actions--signup">
               <button type="submit" class="auth-submit-btn">Sign Up</button>
 
-              <div class="auth-divider" aria-hidden="true">
-                <img src="../../assets/d1f33.svg" alt="" width="231" height="1" class="auth-divider-line auth-divider-line--left" />
-                <span class="auth-divider-text">or</span>
-                <img src="../../assets/8481a.svg" alt="" width="212" height="1" class="auth-divider-line auth-divider-line--right" />
-              </div>
-
-              <div class="auth-social-row">
-                <button type="button" class="auth-social-btn" data-social-provider="Google" aria-label="Sign up with Google">
-                  <img src="../../assets/08fbe.svg" alt="" width="40" height="40" />
-                </button>
-                <button type="button" class="auth-social-btn" data-social-provider="Facebook" aria-label="Sign up with Facebook">
-                  <img src="../../assets/6f9d3.svg" alt="" width="38" height="38" />
-                </button>
-              </div>
-
               <div class="auth-switch-group">
                 <p class="auth-switch-text">
                   Already have an account?
                   <button type="button" class="auth-switch-link" data-switch-mode="login">Log In</button>
                 </p>
-                <p class="auth-vendor-cta">
-                  Own a photobooth studio?
-                  <a href="../vendor/register.html" class="auth-vendor-link">Register as a Vendor</a>
-                </p>
               </div>
             </div>
           </form>
+
+          <!-- ==================== FORGOT PASSWORD PANEL ==================== -->
+          <div class="auth-panel auth-panel--login" id="forgot-panel" data-auth-panel="forgot" hidden>
+            <div class="auth-heading-wrap">
+              <h1 class="auth-title" id="forgot-heading">Forgot Password</h1>
+            </div>
+
+            <form class="auth-form" id="forgot-form" novalidate aria-labelledby="forgot-heading">
+              <p class="auth-subtitle">Enter the email address associated with your Flicksy account and we’ll send you a reset link.</p>
+
+              <div class="auth-fields">
+                <div class="auth-field-row">
+                  <div class="auth-field">
+                    <label class="auth-label" for="forgot-email">E-Mail</label>
+                    <div class="auth-input-wrap">
+                      <input
+                        type="email"
+                        id="forgot-email"
+                        name="email"
+                        class="auth-input"
+                        autocomplete="email"
+                        required
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <p class="auth-error" id="forgot-error" role="alert" hidden></p>
+
+              <div class="auth-actions auth-actions--signup">
+                <button type="submit" class="auth-submit-btn">Send Reset Link</button>
+
+                <div class="auth-switch-group">
+                  <p class="auth-switch-text">
+                    Remembered your password?
+                    <button type="button" class="auth-switch-link" data-switch-mode="login">Back to Log In</button>
+                  </p>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <!-- ==================== RESET PASSWORD PANEL ==================== -->
+          <div class="auth-panel auth-panel--login" id="reset-panel" data-auth-panel="reset" hidden>
+            <div class="auth-heading-wrap">
+              <h1 class="auth-title" id="reset-heading">Reset Password</h1>
+            </div>
+
+            <form class="auth-form" id="reset-form" novalidate aria-labelledby="reset-heading">
+              <p class="auth-subtitle">Choose a new password (at least 6 characters) for your Flicksy account.</p>
+
+              <div class="auth-fields">
+                <div class="auth-field-row">
+                  <div class="auth-field">
+                    <label class="auth-label" for="reset-password">New Password</label>
+                    <div class="auth-input-wrap auth-input-wrap--password">
+                      <input
+                        type="password"
+                        id="reset-password"
+                        name="new_password"
+                        class="auth-input"
+                        autocomplete="new-password"
+                        required
+                      />
+                      <button
+                        type="button"
+                        class="auth-eye-btn"
+                        data-toggle-password="reset-password"
+                        aria-label="Show password"
+                        aria-pressed="false"
+                      >
+                        <img src="../../assets/84c44.svg" alt="" width="22" height="22" class="auth-eye-icon auth-eye-icon--hidden" />
+                        <svg class="auth-eye-icon auth-eye-icon--visible" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true" hidden>
+                          <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" stroke="#1e1c1a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                          <circle cx="12" cy="12" r="3" stroke="#1e1c1a" stroke-width="1.8" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="auth-field-row">
+                  <div class="auth-field">
+                    <label class="auth-label" for="reset-confirm-password">Confirm New Password</label>
+                    <div class="auth-input-wrap auth-input-wrap--password">
+                      <input
+                        type="password"
+                        id="reset-confirm-password"
+                        name="confirm_password"
+                        class="auth-input"
+                        autocomplete="new-password"
+                        required
+                      />
+                      <button
+                        type="button"
+                        class="auth-eye-btn"
+                        data-toggle-password="reset-confirm-password"
+                        aria-label="Show password"
+                        aria-pressed="false"
+                      >
+                        <img src="../../assets/811b5.svg" alt="" width="22" height="22" class="auth-eye-icon auth-eye-icon--hidden" />
+                        <svg class="auth-eye-icon auth-eye-icon--visible" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true" hidden>
+                          <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" stroke="#1e1c1a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                          <circle cx="12" cy="12" r="3" stroke="#1e1c1a" stroke-width="1.8" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <p class="auth-error" id="reset-error" role="alert" hidden></p>
+
+              <div class="auth-actions auth-actions--signup">
+                <button type="submit" class="auth-submit-btn">Update Password</button>
+
+                <div class="auth-switch-group">
+                  <p class="auth-switch-text">
+                    <button type="button" class="auth-switch-link" data-switch-mode="login">Back to Log In</button>
+                  </p>
+                </div>
+              </div>
+            </form>
+          </div>
         </div>
       </div>
     </section>

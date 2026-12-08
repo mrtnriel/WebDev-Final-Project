@@ -196,6 +196,14 @@
     clearSession();
   }
 
+  async function forgotPassword(email) {
+    return request("/auth/forgot-password", "POST", { email });
+  }
+
+  async function resetPassword(token, new_password) {
+    return request("/auth/reset-password", "POST", { token, new_password });
+  }
+
   /* ------------------------------------------------------------------------
      Asset URL Helper (Resolves relative DB paths like 'assets/foo.png')
      ------------------------------------------------------------------------ */
@@ -339,6 +347,8 @@
     fetchMe,
     switchDemo,
     logout,
+    forgotPassword,
+    resetPassword,
     resolveAssetUrl,
   };
 })();
