@@ -213,11 +213,12 @@ def delete_cloud_image():
     user_id = user.get('user_id')
 
     try:
-        # Ownership check: non-admins cannot delete KYC docs or another studio's portfolio images
+        # Ownership check: non-admins may only delete assets provably owned by them
         if role != 'admin':
             if public_id.startswith('flicksy/documents/'):
                 return error_response("Forbidden: You cannot delete KYC verification documents.", 403)
             with get_db_cursor() as cur:
+                # 1. Check studio_images table first
                 cur.execute("""
                     SELECT s.vendor_id
                     FROM studio_images si
@@ -225,10 +226,53 @@ def delete_cloud_image():
                     WHERE si.public_id = %s;
                 """, (public_id,))
                 owner_row = cur.fetchone()
-                if owner_row and owner_row['vendor_id'] != user_id:
-                    return error_response("Forbidden: You do not own this studio image.", 403)
-                if not owner_row and role != 'vendor':
-                    return error_response("Forbidden: Only asset owners or administrators can delete cloud images.", 403)
+                if owner_row:
+                    if owner_row['vendor_id'] != user_id:
+                        return error_response("Forbidden: You do not own this studio image.", 403)
+                else:
+                    # 2. Verify public_id is referenced in a resource owned by this user/vendor
+                    like_pattern = f"%/{public_id}%"
+                    is_owner = False
+
+                    cur.execute(
+                        "SELECT 1 FROM users WHERE user_id = %s AND profile_pic_url LIKE %s;",
+                        (user_id, like_pattern)
+                    )
+                    if cur.fetchone():
+                        is_owner = True
+
+                    if not is_owner and role == 'vendor':
+                        cur.execute("""
+                            SELECT 1 FROM studios
+                            WHERE vendor_id = %s
+                              AND (logo_url LIKE %s OR cover_photo_url LIKE %s)
+                            UNION
+                            SELECT 1 FROM packages p
+                            JOIN studios s ON p.studio_id = s.studio_id
+                            WHERE s.vendor_id = %s AND p.image_url LIKE %s
+                            UNION
+                            SELECT 1 FROM addons a
+                            JOIN studios s ON a.studio_id = s.studio_id
+                            WHERE s.vendor_id = %s AND a.image_url LIKE %s
+                            UNION
+                            SELECT 1 FROM photostrip_templates t
+                            JOIN studios s ON t.studio_id = s.studio_id
+                            WHERE s.vendor_id = %s AND t.preview_url LIKE %s
+                            LIMIT 1;
+                        """, (
+                            user_id, like_pattern, like_pattern,
+                            user_id, like_pattern,
+                            user_id, like_pattern,
+                            user_id, like_pattern,
+                        ))
+                        if cur.fetchone():
+                            is_owner = True
+
+                    if not is_owner:
+                        return error_response(
+                            "Forbidden: You can only delete cloud images that belong to your own account or studio.",
+                            403
+                        )
 
         # 1. Delete from Cloudinary
         deleted = delete_image(public_id)

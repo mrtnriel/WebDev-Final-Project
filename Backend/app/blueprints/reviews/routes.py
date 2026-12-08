@@ -130,6 +130,15 @@ def edit_review(review_id):
     if rating is None and comment is None:
         return error_response("Provide rating or comment to update.", 400)
 
+    rating_int = None
+    if rating is not None:
+        try:
+            rating_int = int(rating)
+            if rating_int < 1 or rating_int > 5:
+                raise ValueError
+        except (ValueError, TypeError):
+            return error_response("Rating must be an integer between 1 and 5.", 400)
+
     try:
         with get_db_cursor(commit=True) as cur:
             cur.execute("SELECT client_id FROM reviews WHERE review_id = %s;", (review_id,))
@@ -147,7 +156,7 @@ def edit_review(review_id):
                     updated_at = NOW()
                 WHERE review_id = %s
                 RETURNING *;
-            """, (rating, comment, review_id))
+            """, (rating_int, comment, review_id))
             updated = _format_row(cur.fetchone())
 
         return success_response(updated, "Review updated successfully.")

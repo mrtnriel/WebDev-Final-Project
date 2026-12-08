@@ -44,6 +44,52 @@
     return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   }
 
+  function formatPaidDate(iso) {
+    if (!iso) return "—";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso;
+    return d.toLocaleString("en-PH", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  }
+
+  function formatPaymentMethod(method) {
+    if (!method) return "—";
+    return String(method)
+      .split(" + ")
+      .map((part) => {
+        const key = part.trim().toLowerCase();
+        if (key === "simulated_card" || key === "card") return "Credit / Debit Card";
+        if (key === "gcash") return "GCash";
+        if (key === "maya" || key === "paymaya") return "Maya";
+        if (key === "bank_transfer") return "Bank Transfer";
+        if (key === "cash") return "Cash";
+        return part.trim().replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+      })
+      .join(" + ");
+  }
+
+  function printReceipt(receipt) {
+    const prevTitle = document.title;
+    const rawRef = receipt?.reference_number || `Booking-${receipt?.booking_id || "Receipt"}`;
+    const safeRef = String(rawRef).replace(/[^a-zA-Z0-9_-]+/g, "-");
+    document.title = `Flicksy-Receipt-${safeRef}`;
+
+    const restoreTitle = () => {
+      document.title = prevTitle;
+      window.removeEventListener("afterprint", restoreTitle);
+    };
+    window.addEventListener("afterprint", restoreTitle);
+
+    window.print();
+    // Fallback in case browser does not fire afterprint
+    setTimeout(restoreTitle, 1500);
+  }
+
   function showToast(msg) {
     if (!toastEl) return;
     toastEl.textContent = msg;
@@ -54,13 +100,14 @@
     }, 3000);
   }
 
-  function openModal({ eyebrow, title, html }) {
+  function openModal({ eyebrow, title, html, isReceipt = false }) {
     if (!modalBackdrop) return;
     modalEyebrow.textContent = eyebrow;
     modalTitle.textContent = title;
     modalBody.innerHTML = html;
     modalBackdrop.hidden = false;
     modalBackdrop.setAttribute("aria-hidden", "false");
+    document.body.classList.toggle("cp-receipt-open", Boolean(isReceipt));
     modalCloseBtn?.focus();
   }
 
@@ -68,6 +115,7 @@
     if (!modalBackdrop) return;
     modalBackdrop.hidden = true;
     modalBackdrop.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("cp-receipt-open");
   }
 
   if (modalCloseBtn) modalCloseBtn.addEventListener("click", closeModal);
@@ -108,16 +156,18 @@
         return "Payment";
       };
 
+      const isFullyPaid = Boolean(r.is_fully_paid || balance <= 0);
+      const statusLabel = isFullyPaid ? "PAID IN FULL" : "PARTIALLY PAID (30% DOWNPAYMENT)";
       const paymentsList = Array.isArray(r.payments) ? r.payments : [];
       const breakdownHtml =
         paymentsList.length > 1
           ? `
-            <hr style="border:0;border-top:1px solid #e0d6cc;margin:4px 0;" />
-            <div style="font-size:12px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#6b6b6b;">Payment Breakdown</div>
+            <hr class="cp-receipt-divider" />
+            <div class="cp-receipt-section-label">Payment Breakdown</div>
             ${paymentsList
               .map(
                 (p) => `
-              <div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;">
+              <div class="cp-receipt-row cp-receipt-row--sub">
                 <span>${escapeHtml(paymentTypeLabel(p.payment_type))} · ${escapeHtml(p.reference_number || "—")}</span>
                 <strong>${formatPeso(p.amount, true)}</strong>
               </div>`
@@ -129,23 +179,60 @@
       openModal({
         eyebrow: `RECEIPT · ${r.reference_number || `FLK-${bookingId}`}`,
         title: r.studio_name || `Booking #${bookingId}`,
+        isReceipt: true,
         html: `
-          <div style="display:grid;gap:10px;padding:14px 16px;background:#faf8f4;border:1px solid #e6ddd3;border-radius:12px;font-size:14px;">
-            <div style="display:flex;justify-content:space-between;"><span>Reference Number</span><strong>${escapeHtml(r.reference_number || "—")}</strong></div>
-            <div style="display:flex;justify-content:space-between;"><span>Event Date</span><strong>${escapeHtml(formatEventDate(r.event_date))}</strong></div>
-            <div style="display:flex;justify-content:space-between;"><span>Venue</span><strong>${escapeHtml(r.event_location || "—")}</strong></div>
-            <div style="display:flex;justify-content:space-between;"><span>Payment Method</span><strong>${escapeHtml(r.payment_method || "—")}</strong></div>
-            ${breakdownHtml}
-            <hr style="border:0;border-top:1px solid #e0d6cc;margin:4px 0;" />
-            <div style="display:flex;justify-content:space-between;"><span>Contract Total</span><strong>${formatPeso(totalAmt, true)}</strong></div>
-            <div style="display:flex;justify-content:space-between;color:#5c0d10;"><span>Total Paid</span><strong>${formatPeso(paidAmt, true)}</strong></div>
-            <div style="display:flex;justify-content:space-between;"><span>Remaining Balance</span><strong>${formatPeso(balance, true)}</strong></div>
+          <div class="cp-receipt-print-head" aria-hidden="true">
+            <div class="cp-receipt-print-brand">
+              <span class="cp-receipt-print-logo">flicksy.</span>
+              <span class="cp-receipt-print-tag">OFFICIAL SETTLEMENT RECEIPT</span>
+            </div>
+            <div class="cp-receipt-print-meta">
+              <div><strong>Booking #${escapeHtml(bookingId)}</strong></div>
+              <div>Issued: ${escapeHtml(formatPaidDate(r.paid_at))}</div>
+            </div>
           </div>
-          <div style="margin-top:16px;display:flex;justify-content:flex-end;gap:10px;">
+
+          <div class="cp-receipt-sheet">
+            <div class="cp-receipt-status ${isFullyPaid ? "cp-receipt-status--paid" : "cp-receipt-status--partial"}">
+              ${statusLabel}
+            </div>
+            <div class="cp-receipt-row"><span>Reference Number</span><strong>${escapeHtml(r.reference_number || "—")}</strong></div>
+            <div class="cp-receipt-row"><span>Client</span><strong>${escapeHtml(r.client_name || "—")}</strong></div>
+            <div class="cp-receipt-row"><span>Studio</span><strong>${escapeHtml(r.studio_name || "—")}</strong></div>
+            <div class="cp-receipt-row"><span>Event Date</span><strong>${escapeHtml(formatEventDate(r.event_date))}</strong></div>
+            <div class="cp-receipt-row"><span>Venue</span><strong>${escapeHtml(r.event_location || "—")}</strong></div>
+            <div class="cp-receipt-row"><span>Payment Method</span><strong>${escapeHtml(formatPaymentMethod(r.payment_method))}</strong></div>
+            <div class="cp-receipt-row"><span>Date Paid</span><strong>${escapeHtml(formatPaidDate(r.paid_at))}</strong></div>
+            ${breakdownHtml}
+            <hr class="cp-receipt-divider" />
+            <div class="cp-receipt-row"><span>Contract Total</span><strong>${formatPeso(totalAmt, true)}</strong></div>
+            <div class="cp-receipt-row cp-receipt-row--accent"><span>Total Paid</span><strong>${formatPeso(paidAmt, true)}</strong></div>
+            <div class="cp-receipt-row"><span>Remaining Balance</span><strong>${formatPeso(balance, true)}</strong></div>
+          </div>
+
+          <div class="cp-receipt-print-foot" aria-hidden="true">
+            <p>Thank you for booking with Flicksy Photobooth Rentals. Keep this receipt for your event records.</p>
+            <p>Booking Reference: #${escapeHtml(bookingId)} · ${escapeHtml(r.reference_number || "—")}</p>
+          </div>
+
+          <div class="cp-receipt-actions">
+            <button type="button" class="cp-btn cp-btn--outline" id="cp-print-receipt-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                <rect x="6" y="14" width="12" height="8"></rect>
+              </svg>
+              Print / Save PDF
+            </button>
             <a href="booking-detail.html?id=${bookingId}" class="cp-btn cp-btn--primary">View Booking</a>
           </div>
         `,
       });
+
+      const printBtn = document.getElementById("cp-print-receipt-btn");
+      if (printBtn) {
+        printBtn.addEventListener("click", () => printReceipt(r));
+      }
     } catch (err) {
       openModal({
         eyebrow: "SETTLEMENT RECEIPT",

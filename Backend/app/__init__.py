@@ -10,7 +10,30 @@ def create_app(config_class=Config):
     app.config.from_object(config_class)
     
     # Enable Cross-Origin Resource Sharing for frontend access
-    CORS(app, resources={r"/api/*": {"origins": "*"}})
+    raw_origins = app.config.get('CORS_ORIGINS', '')
+    if raw_origins == '*':
+        allowed_origins = '*'
+    elif raw_origins:
+        allowed_origins = [o.strip() for o in raw_origins.split(',') if o.strip()]
+    else:
+        allowed_origins = [
+            app.config.get('FRONTEND_BASE_URL', 'https://flicksy-photobooth-rentals.vercel.app'),
+            'http://127.0.0.1:5000',
+            'http://localhost:5000',
+            'http://127.0.0.1:5500',
+            'http://localhost:5500',
+            'http://127.0.0.1:3000',
+            'http://localhost:3000',
+            'http://127.0.0.1:8000',
+            'http://localhost:8000',
+        ]
+    CORS(app, resources={r"/api/*": {"origins": allowed_origins}})
+
+    if not app.config.get('DEBUG'):
+        if app.config.get('SECRET_KEY') == 'default-dev-secret-key-flicksy-2026':
+            app.logger.warning("SECURITY WARNING: SECRET_KEY is using the default dev fallback.")
+        if app.config.get('JWT_SECRET_KEY') == 'default-dev-jwt-secret-key-flicksy':
+            app.logger.warning("SECURITY WARNING: JWT_SECRET_KEY is using the default dev fallback.")
     
     # Initialize Database Pool & Cloudinary
     with app.app_context():
@@ -45,6 +68,10 @@ def create_app(config_class=Config):
     @app.errorhandler(405)
     def method_not_allowed(error):
         return error_response("HTTP method not allowed for this endpoint.", 405)
+
+    @app.errorhandler(413)
+    def request_entity_too_large(error):
+        return error_response("Uploaded payload is too large. Maximum allowed size is 16MB.", 413)
 
     @app.errorhandler(500)
     def internal_server_error(error):

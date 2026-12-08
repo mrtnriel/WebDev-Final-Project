@@ -3,6 +3,7 @@ from decimal import Decimal
 from datetime import datetime
 from flask import request
 from app.blueprints.payments import payments_bp
+from app.config import Config
 from app.db import get_db_cursor
 from app.utils.auth import token_required
 from app.utils.responses import success_response, error_response
@@ -73,13 +74,15 @@ def pay_downpayment():
             if cur.fetchone():
                 return error_response("Payment has already been completed for this booking.", 409)
 
-            # 2. Direct Split-Payment Math (30% Downpayment or 100% Full, 10% Platform Take, 90% Net Vendor)
+            # 2. Direct Split-Payment Math (Configured Downpayment % or 100% Full, Configured Platform Take %)
             is_full = payment_type == 'full'
             total_amount = Decimal(str(booking['total_amount']))
-            charge_amount = total_amount if is_full else round(total_amount * Decimal('0.30'), 2)
+            dp_ratio = Decimal(str(Config.DOWNPAYMENT_PERCENTAGE))
+            comm_ratio = Decimal(str(Config.PLATFORM_COMMISSION_RATE))
+            charge_amount = total_amount if is_full else round(total_amount * dp_ratio, 2)
             remaining_balance = Decimal('0.00') if is_full else (total_amount - charge_amount)
-            commission_rate = Decimal('10.00')  # 10% standard take rate
-            commission_amount = round(charge_amount * Decimal('0.10'), 2)
+            commission_rate = round(comm_ratio * Decimal('100'), 2)
+            commission_amount = round(charge_amount * comm_ratio, 2)
             net_vendor_earnings = charge_amount - commission_amount
 
             ref_prefix = "FLK-FULL" if is_full else "FLK-PAY"
@@ -221,9 +224,10 @@ def mark_balance_paid():
             if balance_amount <= Decimal('0.00'):
                 return error_response("Booking is already fully paid.", 409)
 
-            # 90 / 10 Direct Split on the 70% remaining balance
-            commission_rate = Decimal('10.00')
-            balance_commission = round(balance_amount * Decimal('0.10'), 2)
+            # Direct Split on the remaining balance using configured platform commission rate
+            comm_ratio = Decimal(str(Config.PLATFORM_COMMISSION_RATE))
+            commission_rate = round(comm_ratio * Decimal('100'), 2)
+            balance_commission = round(balance_amount * comm_ratio, 2)
             balance_net = balance_amount - balance_commission
 
             ref_code = f"FLK-BAL-{uuid.uuid4().hex[:8].upper()}"

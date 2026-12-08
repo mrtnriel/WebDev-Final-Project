@@ -114,6 +114,9 @@
 
   async function loadPackageDetails() {
     if (!api) return;
+    const titleEl = document.getElementById("pd-title");
+    const studioEl = document.getElementById("pd-studio");
+    const priceEl = document.getElementById("pd-price");
     try {
       const pkgRes = await api.get(`/marketplace/packages/${resolvedPkgId}`);
       const pkg = pkgRes.data;
@@ -132,9 +135,6 @@
       }
 
       const categoryEl = document.getElementById("pd-category");
-      const titleEl = document.getElementById("pd-title");
-      const studioEl = document.getElementById("pd-studio");
-      const priceEl = document.getElementById("pd-price");
       const descEl = document.getElementById("pd-description");
       const inclusionsEl = document.getElementById("pd-inclusions-list");
       const serviceAreaEl = document.getElementById("pd-service-area");

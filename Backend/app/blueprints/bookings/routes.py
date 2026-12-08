@@ -3,6 +3,7 @@ from decimal import Decimal
 from datetime import datetime, date
 from flask import request
 from app.blueprints.bookings import bookings_bp
+from app.config import Config
 from app.db import get_db_cursor
 from app.utils.auth import token_required, require_role
 from app.utils.responses import success_response, error_response
@@ -217,7 +218,7 @@ def create_booking():
 
         result_data = _format_row(new_booking)
         result_data['addons'] = saved_addons
-        result_data['downpayment_due_upon_acceptance'] = round(float(total_amount) * 0.30, 2)
+        result_data['downpayment_due_upon_acceptance'] = round(float(total_amount) * float(Config.DOWNPAYMENT_PERCENTAGE), 2)
 
         return success_response(result_data, "Reservation request submitted successfully. Zero upfront charge. Awaiting studio review.", 201)
 
