@@ -36,13 +36,13 @@
 
   if (boothPhotoEl && !prefersReducedMotion) {
     const BOOTH_PRINT_STRIPS = [
-      { src: "assets/95654.png", width: "199.71%", objectFit: "fill" },
-      { src: "assets/5daf8.png", width: "192.85%", objectFit: "fill" },
-      { src: "assets/f49fb.png", width: "100%", objectFit: "cover" },
-      { src: "assets/c67a0.png", width: "200.56%", objectFit: "fill" },
-      { src: "assets/af27d.png", width: "100%", objectFit: "cover" },
-      { src: "assets/14bb3.png", width: "200%", objectFit: "fill" },
-      { src: "assets/b6e8a.png", width: "100%", objectFit: "cover" },
+      { src: "assets/95654.webp", width: "199.71%", objectFit: "fill" },
+      { src: "assets/5daf8.webp", width: "192.85%", objectFit: "fill" },
+      { src: "assets/f49fb.webp", width: "100%", objectFit: "cover" },
+      { src: "assets/c67a0.webp", width: "200.56%", objectFit: "fill" },
+      { src: "assets/af27d.webp", width: "100%", objectFit: "cover" },
+      { src: "assets/14bb3.webp", width: "200%", objectFit: "fill" },
+      { src: "assets/b6e8a.webp", width: "100%", objectFit: "cover" },
     ];
 
     let stripIndex = 0;
@@ -193,27 +193,27 @@
 
   const OCCASION_MEDIA = {
     Birthday: {
-      src: "assets/be3a4.png",
+      src: "assets/be3a4.webp",
       alt: "Friends celebrating at a birthday photobooth",
     },
     Corporate: {
-      src: "assets/25114.png",
+      src: "assets/25114.webp",
       alt: "Team posing at a corporate event photobooth",
     },
     Debut: {
-      src: "assets/50754.png",
+      src: "assets/50754.webp",
       alt: "Guests celebrating at a debut photobooth",
     },
     Graduation: {
-      src: "assets/54200.png",
+      src: "assets/54200.webp",
       alt: "Graduates celebrating at a graduation event",
     },
     Wedding: {
-      src: "assets/0f8b4.png",
+      src: "assets/0f8b4.webp",
       alt: "Couple celebrating at a wedding reception photobooth",
     },
     Others: {
-      src: "assets/f6ef9.png",
+      src: "assets/f6ef9.webp",
       alt: "Guests enjoying a private party photobooth",
     },
   };
@@ -316,7 +316,7 @@
             ratingSpan.textContent = count > 0 ? `${Number(s.average_rating || 5).toFixed(1)} (${count})` : "5.0 (New)";
           }
 
-          const rawCover = s.cover_photo_url || s.logo_url || "assets/placeholder-image.png";
+          const rawCover = s.cover_photo_url || s.logo_url || "assets/placeholder-image.webp";
           const coverImg = card.querySelector(".studio-card-bg img");
           if (coverImg && rawCover) {
             const resolvedUrl = window.FlicksyAPI.resolveAssetUrl(rawCover, "");

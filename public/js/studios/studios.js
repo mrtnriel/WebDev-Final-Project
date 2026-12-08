@@ -174,8 +174,8 @@
   function renderStudioCard(studio) {
     const categories = Array.isArray(studio.categories) ? studio.categories.map((c) => c.name) : [];
     const coverImg = api
-      ? api.resolveAssetUrl(studio.cover_photo_url || studio.logo_url || "assets/placeholder-image.png", "../../")
-      : "../../assets/placeholder-image.png";
+      ? api.resolveAssetUrl(studio.cover_photo_url || studio.logo_url || "assets/placeholder-image.webp", "../../")
+      : "../../assets/placeholder-image.webp";
     const ratingVal = Number(studio.average_rating || 0);
     const reviewCount = Number(studio.total_reviews || 0);
     const ratingText = reviewCount > 0 ? `${ratingVal.toFixed(1)} (${reviewCount})` : "5.0 (New)";
@@ -195,7 +195,7 @@
         data-keywords="${escapeHtml(`${studio.studio_name} ${studio.description || ""} ${studio.service_areas || ""}`)}"
       >
         <div class="studio-card-bg">
-          <img src="${escapeHtml(coverImg)}" alt="${escapeHtml(studio.studio_name)}" />
+          <img src="${escapeHtml(coverImg)}" alt="${escapeHtml(studio.studio_name)}" loading="lazy" decoding="async" />
           <div class="studio-bg-tint"></div>
         </div>
         <div class="studio-scrim" aria-hidden="true"></div>

@@ -157,7 +157,7 @@
         const reviewLabel = reviewCount > 0 ? `(${reviewCount} Review${reviewCount === 1 ? "" : "s"})` : "(New)";
         const serviceAreas = studioMeta?.service_areas || pkg.studio_location || "Metro Manila";
         const areaShort = formatCompactArea(serviceAreas);
-        const imgSrc = api.resolveAssetUrl(pkg.image_url || "assets/d0f7a.png", "../../");
+        const imgSrc = api.resolveAssetUrl(pkg.image_url || "assets/d0f7a.webp", "../../");
         const pkgName = pkg.package_name || pkg.name || "Photobooth Package";
         const studioName = pkg.studio_name || "Verified Studio";
 
@@ -238,7 +238,7 @@
 
     gridEl.innerHTML = savedStudios
       .map((s) => {
-        const bgSrc = api.resolveAssetUrl(s.cover_photo_url || s.logo_url || "assets/placeholder-image.png", "../../");
+        const bgSrc = api.resolveAssetUrl(s.cover_photo_url || s.logo_url || "assets/placeholder-image.webp", "../../");
         const rating = Number(s.average_rating || 5).toFixed(1);
         const reviews = Number(s.total_reviews || 0);
         const tags = (s.categories || [])
@@ -248,7 +248,7 @@
 
         return `
           <article class="cp-saved-card" data-studio-card="${s.studio_id}">
-            <img src="${escapeHtml(bgSrc)}" alt="${escapeHtml(s.studio_name)}" class="cp-saved-card__bg" />
+            <img src="${escapeHtml(bgSrc)}" alt="${escapeHtml(s.studio_name)}" class="cp-saved-card__bg" loading="lazy" decoding="async" />
             <div class="cp-saved-card__scrim" aria-hidden="true"></div>
 
             <div class="cp-saved-card__top">

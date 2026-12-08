@@ -408,7 +408,7 @@
           .map((tpl) => {
             const tid = String(tpl.template_id);
             const selected = initialVal === tid;
-            const imgSrc = api.resolveAssetUrl(tpl.preview_url || "assets/e31f4.png", "../../");
+            const imgSrc = api.resolveAssetUrl(tpl.preview_url || "assets/e31f4.webp", "../../");
             return `
               <button type="button" class="bk-template-card${selected ? " is-selected" : ""}" data-tpl-id="${escapeHtml(tid)}" role="radio" aria-checked="${selected}">
                 <span class="bk-template-check" aria-hidden="true">✓</span>
@@ -1044,7 +1044,7 @@
         packageBadge: currentPkg.badge,
         packageName: currentPkg.name,
         studio: currentPkg.studio_name,
-        packageImage: api.resolveAssetUrl(currentPkg.image_url || "assets/e31f4.png", "../../"),
+        packageImage: api.resolveAssetUrl(currentPkg.image_url || "assets/e31f4.webp", "../../"),
         packagePrice: Number(created.package_price_snapshot ?? currentPkg.price),
         travelFee: Number(created.travel_fee_snapshot ?? travelFee),
         extraHoursFee,

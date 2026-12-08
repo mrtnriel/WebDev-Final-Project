@@ -243,7 +243,7 @@
     } else if (studio.cover_photo_url || studio.logo_url) {
       bannerImages = [api.resolveAssetUrl(studio.cover_photo_url || studio.logo_url, "../../")];
     } else {
-      bannerImages = ["../../assets/placeholder-image.png"];
+      bannerImages = ["../../assets/placeholder-image.webp"];
     }
     setBanner(0);
 
@@ -251,7 +251,7 @@
       const pkgs = Array.isArray(studio.packages) ? studio.packages : [];
       packagesTrack.innerHTML = pkgs
         .map((pkg) => {
-          const imgUrl = api.resolveAssetUrl(pkg.image_url || "assets/d0f7a.png", "../../");
+          const imgUrl = api.resolveAssetUrl(pkg.image_url || "assets/d0f7a.webp", "../../");
           return `
             <a href="../packages/package-details.html?id=${pkg.package_id}" class="sd-pkg-card">
               <div class="sd-pkg-media">
