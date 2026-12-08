@@ -464,13 +464,13 @@
 
   if (boothPhotoEl && !prefersReducedMotion) {
     const BOOTH_PRINT_STRIPS = [
-      { src: "../../assets/95654.png", width: "199.71%", objectFit: "fill" },
-      { src: "../../assets/5daf8.png", width: "192.85%", objectFit: "fill" },
-      { src: "../../assets/f49fb.png", width: "100%", objectFit: "cover" },
-      { src: "../../assets/c67a0.png", width: "200.56%", objectFit: "fill" },
-      { src: "../../assets/af27d.png", width: "100%", objectFit: "cover" },
-      { src: "../../assets/14bb3.png", width: "200%", objectFit: "fill" },
-      { src: "../../assets/b6e8a.png", width: "100%", objectFit: "cover" },
+      { src: "../../assets/95654.webp", width: "199.71%", objectFit: "fill" },
+      { src: "../../assets/5daf8.webp", width: "192.85%", objectFit: "fill" },
+      { src: "../../assets/f49fb.webp", width: "100%", objectFit: "cover" },
+      { src: "../../assets/c67a0.webp", width: "200.56%", objectFit: "fill" },
+      { src: "../../assets/af27d.webp", width: "100%", objectFit: "cover" },
+      { src: "../../assets/14bb3.webp", width: "200%", objectFit: "fill" },
+      { src: "../../assets/b6e8a.webp", width: "100%", objectFit: "cover" },
     ];
 
     let stripIndex = 0;

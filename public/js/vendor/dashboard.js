@@ -923,7 +923,7 @@
 
       const renderPackageCard = (p) => {
         const isActive = p.is_active !== false;
-        const thumbSrc = api.resolveAssetUrl(p.image_url || "assets/placeholder-image.png", "../../");
+        const thumbSrc = api.resolveAssetUrl(p.image_url || "assets/placeholder-image.webp", "../../");
         return `
         <article class="vd-item-card vd-pkg-card${isActive ? "" : " is-inactive"}">
           <div class="vd-pkg-thumb">
@@ -1006,7 +1006,7 @@
   }
 
   function openDeactivatePackageModal(pkg) {
-    const thumbSrc = api.resolveAssetUrl(pkg.image_url || "assets/placeholder-image.png", "../../");
+    const thumbSrc = api.resolveAssetUrl(pkg.image_url || "assets/placeholder-image.webp", "../../");
     openModal({
       eyebrow: "Packages",
       title: "Deactivate Package?",
@@ -1046,7 +1046,7 @@
   }
 
   function openPermanentDeletePackageModal(pkg) {
-    const thumbSrc = api.resolveAssetUrl(pkg.image_url || "assets/placeholder-image.png", "../../");
+    const thumbSrc = api.resolveAssetUrl(pkg.image_url || "assets/placeholder-image.webp", "../../");
     openModal({
       eyebrow: "Packages",
       title: "Delete Package Permanently?",
@@ -1834,11 +1834,11 @@
 
       const renderTemplateCard = (t) => {
         const isActive = t.is_active !== false;
-        const src = api.resolveAssetUrl(t.preview_url || "assets/placeholder-image.png", "../../");
+        const src = api.resolveAssetUrl(t.preview_url || "assets/placeholder-image.webp", "../../");
         return `
           <article class="vd-tpl-card${isActive ? "" : " is-inactive"}">
             <div class="vd-tpl-card__media">
-              <img src="${escapeHtml(src)}" alt="${escapeHtml(t.name)}" />
+              <img src="${escapeHtml(src)}" alt="${escapeHtml(t.name)}" loading="lazy" decoding="async" />
             </div>
             <div class="vd-tpl-card__body">
               <strong class="vd-tpl-card__title" style="font-size:14px;">${escapeHtml(t.name)}</strong>
@@ -1907,7 +1907,7 @@
   }
 
   function openRemoveTemplateModal(tpl) {
-    const imgSrc = api.resolveAssetUrl(tpl.preview_url || "assets/placeholder-image.png", "../../");
+    const imgSrc = api.resolveAssetUrl(tpl.preview_url || "assets/placeholder-image.webp", "../../");
     openModal({
       eyebrow: "Photostrip Templates",
       title: "Deactivate Template?",
@@ -1947,7 +1947,7 @@
   }
 
   function openPermanentDeleteTemplateModal(tpl) {
-    const imgSrc = api.resolveAssetUrl(tpl.preview_url || "assets/placeholder-image.png", "../../");
+    const imgSrc = api.resolveAssetUrl(tpl.preview_url || "assets/placeholder-image.webp", "../../");
     openModal({
       eyebrow: "Photostrip Templates",
       title: "Delete Template Permanently?",
@@ -2746,7 +2746,7 @@
 
     const pkg = allPackages.find((p) => Number(p.package_id) === Number(matchingBooking.package_id));
     const photoSrc = api.resolveAssetUrl(
-      pkg?.image_url || "assets/placeholder-image.png",
+      pkg?.image_url || "assets/placeholder-image.webp",
       "../../"
     );
     const pay = getPaymentSummary(matchingBooking.payment_status);
@@ -2968,7 +2968,7 @@
   const studioFormEl = document.getElementById("vd-studio-form");
   const kycListEl = document.getElementById("vd-kyc-list");
 
-  const PLACEHOLDER_MEDIA_URL = "../../assets/placeholder-image.png";
+  const PLACEHOLDER_MEDIA_URL = "../../assets/placeholder-image.webp";
 
   function renderMediaPreview(elId, url, altText, emptyText) {
     const el = document.getElementById(elId);
@@ -3105,7 +3105,7 @@
           const canDelete = Boolean(img.public_id);
           return `
             <div style="position:relative;border:1px solid rgba(92,13,16,0.14);border-radius:10px;overflow:hidden;background:#faf7f5;">
-              <img src="${escapeHtml(src)}" alt="Portfolio photo" style="width:100%;height:84px;object-fit:cover;display:block;" />
+              <img src="${escapeHtml(src)}" alt="Portfolio photo" loading="lazy" decoding="async" style="width:100%;height:84px;object-fit:cover;display:block;" />
               ${
                 canDelete
                   ? `<button type="button" class="vd-btn vd-btn--danger vd-btn--sm" data-del-public-id="${escapeHtml(img.public_id)}" style="width:100%;border-radius:0;padding:4px 6px;font-size:11px;">Remove</button>`

@@ -260,11 +260,11 @@
 
         relatedGridEl.innerHTML = others
           .map((item) => {
-            const img = api.resolveAssetUrl(item.image_url || "assets/d0f7a.png", "../../");
+            const img = api.resolveAssetUrl(item.image_url || "assets/d0f7a.webp", "../../");
             return `
               <a href="package-details.html?id=${item.package_id}" class="pd-related-card">
                 <div class="pd-related-thumb">
-                  <img src="${escapeHtml(img)}" alt="${escapeHtml(item.name)} photobooth" />
+                  <img src="${escapeHtml(img)}" alt="${escapeHtml(item.name)} photobooth" loading="lazy" decoding="async" />
                 </div>
                 <div class="pd-related-meta">
                   <p class="pd-related-name">${escapeHtml(item.name)}</p>

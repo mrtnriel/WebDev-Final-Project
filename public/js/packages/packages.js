@@ -109,8 +109,8 @@
     const serviceAreasShort = formatServiceAreas(serviceAreas);
     const detailsHref = `package-details.html?id=${pkg.package_id}`;
     const imgUrl = api
-      ? api.resolveAssetUrl(pkg.image_url || "assets/d0f7a.png", "../../")
-      : "../../assets/d0f7a.png";
+      ? api.resolveAssetUrl(pkg.image_url || "assets/d0f7a.webp", "../../")
+      : "../../assets/d0f7a.webp";
 
     return `
       <article

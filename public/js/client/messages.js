@@ -312,7 +312,7 @@
     }
 
     const photoSrc = api.resolveAssetUrl(
-      packagesById[matchingBooking.package_id] || conv.studio_logo || "assets/e31f4.png",
+      packagesById[matchingBooking.package_id] || conv.studio_logo || "assets/e31f4.webp",
       "../../"
     );
     const isPaid = matchingBooking.payment_status === "completed";

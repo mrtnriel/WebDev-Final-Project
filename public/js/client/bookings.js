@@ -319,7 +319,7 @@
 
     const subLine = [b.studio_name, b.event_type].filter(Boolean).join(" · ");
     const thumbSrc = api.resolveAssetUrl(
-      packageImagesById[b.package_id] || b.studio_logo || "assets/e31f4.png",
+      packageImagesById[b.package_id] || b.studio_logo || "assets/e31f4.webp",
       "../../"
     );
     const downpaymentDue = Math.round(Number(b.total_amount || 0) * 0.3 * 100) / 100;
@@ -353,7 +353,7 @@
     return `
       <article class="cp-booking-card">
         <div class="cp-booking-card__thumb">
-          <img src="${escapeHtml(thumbSrc)}" alt="${escapeHtml(b.package_name)}" />
+          <img src="${escapeHtml(thumbSrc)}" alt="${escapeHtml(b.package_name)}" loading="lazy" decoding="async" />
         </div>
         <div class="cp-booking-card__body">
           <div class="cp-booking-card__top">

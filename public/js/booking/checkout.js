@@ -30,7 +30,7 @@
     requests: "",
   };
 
-  const DEFAULT_PKG_IMAGE = "assets/e31f4.png";
+  const DEFAULT_PKG_IMAGE = "assets/e31f4.webp";
 
   function formatPeso(amount) {
     return `₱${Number(amount || 0).toLocaleString("en-PH", {

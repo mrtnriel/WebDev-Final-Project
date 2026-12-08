@@ -41,7 +41,7 @@
 
     gridEl.innerHTML = filtered
       .map((t) => {
-        const imgSrc = api.resolveAssetUrl(t.preview_url || "assets/5daf8.png", "../../");
+        const imgSrc = api.resolveAssetUrl(t.preview_url || "assets/5daf8.webp", "../../");
         return `
           <article class="gal-card">
             <div class="gal-card__media">
