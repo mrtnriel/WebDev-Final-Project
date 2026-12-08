@@ -264,15 +264,43 @@
     if (retryBtn) retryBtn.addEventListener("click", loadStudiosFromBackend);
   }
 
+  function populateOccasionOptions(categories) {
+    if (!occasionSelect || !Array.isArray(categories) || categories.length === 0) return;
+    const prevValue = occasionSelect.value;
+    const sorted = [...categories]
+      .filter((c) => c && c.name)
+      .sort((a, b) => {
+        const aOther = a.name.toLowerCase() === "others";
+        const bOther = b.name.toLowerCase() === "others";
+        if (aOther !== bOther) return aOther ? 1 : -1;
+        return a.name.localeCompare(b.name);
+      });
+
+    occasionSelect.innerHTML =
+      `<option value="">Pick an occasion</option>` +
+      sorted
+        .map((c) => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`)
+        .join("");
+
+    const params = new URLSearchParams(window.location.search);
+    const desired = prevValue || params.get("occasion") || "";
+    if (desired) {
+      const match = sorted.find((c) => c.name.toLowerCase() === desired.trim().toLowerCase());
+      if (match) occasionSelect.value = match.name;
+    }
+  }
+
   async function loadStudiosFromBackend() {
     if (!api || !gridEl) return;
     renderLoadingSkeletons();
 
     try {
-      const [res] = await Promise.all([
+      const [res, , catRes] = await Promise.all([
         api.get("/marketplace/studios?sort_by=rating"),
         syncFavoritesFromBackend(),
+        api.get("/marketplace/categories").catch(() => null),
       ]);
+      populateOccasionOptions(catRes?.data);
       const studios = Array.isArray(res.data) ? res.data : [];
       gridEl.setAttribute("aria-busy", "false");
 
@@ -331,7 +359,9 @@
       const cardLead = card.dataset.lead || "";
       const cardPrice = Number(card.dataset.price || 0);
 
-      const okOccasion = !occasion || categories.includes(occasion);
+      const okOccasion =
+        !occasion ||
+        categories.some((c) => c.trim().toLowerCase() === occasion.toLowerCase());
       const okSearch = !query || name.includes(query) || keywords.includes(query);
       const okLocation =
         !location ||

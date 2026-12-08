@@ -557,6 +557,14 @@ def submit_verification():
                     VALUES (%s, %s, %s);
                 """, (new_sub['verification_id'], doc.get('document_type', 'business_permit'), doc.get('file_url', '')))
 
+            # Notify active platform admins of the new KYC submission
+            cur.execute("""
+                INSERT INTO notifications (user_id, type, message, reference_id, action_url)
+                SELECT user_id, 'verification', %s, %s, '/admin/kyc'
+                FROM users
+                WHERE role = 'admin' AND account_status = 'active';
+            """, (f"New vendor KYC submission from {business_name} is awaiting review.", new_sub['verification_id']))
+
         return success_response(new_sub, "Vendor verification submitted successfully. Awaiting platform admin review.", 201)
     except Exception as e:
         return error_response(f"Database error: {str(e)}", 500)

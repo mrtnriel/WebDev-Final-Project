@@ -48,6 +48,14 @@ def submit_report():
             """, (reporter_id, target_type, target_id, reason, evidence_url if evidence_url else None))
             new_report = _format_row(cur.fetchone())
 
+            # Notify active platform admins of the new moderation report
+            cur.execute("""
+                INSERT INTO notifications (user_id, type, message, reference_id, action_url)
+                SELECT user_id, 'moderation', %s, %s, '/admin/moderation'
+                FROM users
+                WHERE role = 'admin' AND account_status = 'active';
+            """, (f"New moderation report filed against {target_type} #{target_id}: {reason[:120]}", new_report['report_id']))
+
         return success_response(new_report, "Report submitted successfully. Platform administrators will review it.", 201)
     except Exception as e:
         return error_response(f"Database error: {str(e)}", 500)
