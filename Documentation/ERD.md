@@ -4,6 +4,8 @@ erDiagram
     users ||--o{ vendor_verifications : "submits"
     vendor_verifications ||--o{ vendor_documents : "includes"
     users ||--o{ studios : "owns"
+    users ||--o{ saved_studios : "saves"
+    users ||--o{ saved_packages : "saves"
     users ||--o{ bookings : "places"
     users ||--o{ notifications : "receives"
     users ||--o{ conversations : "participates"
@@ -11,6 +13,7 @@ erDiagram
     users ||--o{ reviews : "writes"
     users ||--o{ moderation_reports : "submits"
 
+    studios ||--o{ saved_studios : "saved_by"
     studios ||--o{ studio_categories : "tagged_with"
     categories ||--o{ studio_categories : "categorizes"
     studios ||--o{ studio_images : "displays"
@@ -22,6 +25,7 @@ erDiagram
     studios ||--o{ conversations : "has"
     studios ||--o{ reviews : "receives"
 
+    packages ||--o{ saved_packages : "saved_by"
     packages ||--o{ package_addons : "allows"
     addons ||--o{ package_addons : "assigned_to"
     packages ||--o{ bookings : "selected_in"
@@ -40,10 +44,11 @@ erDiagram
         bigserial user_id PK
         varchar full_name
         varchar email UK
-        varchar password_hash
+        text password_hash
         varchar role
         boolean email_verified
-        varchar profile_pic_url
+        varchar phone
+        text profile_pic_url
         varchar account_status
         timestamp created_at
         timestamp deleted_at
@@ -65,7 +70,7 @@ erDiagram
         bigserial document_id PK
         bigint verification_id FK
         varchar document_type
-        varchar file_url
+        text file_url
         timestamp uploaded_at
     }
 
@@ -80,15 +85,27 @@ erDiagram
         bigint vendor_id FK
         varchar studio_name
         text description
-        varchar logo_url
-        varchar cover_photo_url
+        text logo_url
+        text cover_photo_url
         varchar location
         text service_areas
         varchar operating_hours
         numeric travel_fee
         int max_bookings_per_day
         varchar contact_info
+        varchar book_ahead
+        varchar space_needed
+        varchar digital_delivery
+        varchar print_formats
+        text addons_summary
+        text booking_policy
         varchar status
+    }
+
+    saved_studios {
+        bigint user_id PK,FK
+        bigint studio_id PK,FK
+        timestamp created_at
     }
 
     studio_categories {
@@ -99,7 +116,7 @@ erDiagram
     studio_images {
         bigserial image_id PK
         bigint studio_id FK
-        varchar image_url
+        text image_url
         varchar public_id
         timestamp uploaded_at
     }
@@ -121,8 +138,14 @@ erDiagram
         text inclusions
         numeric price
         int duration_hours
-        varchar image_url
+        text image_url
         boolean is_active
+    }
+
+    saved_packages {
+        bigint user_id PK,FK
+        bigint package_id PK,FK
+        timestamp created_at
     }
 
     addons {
@@ -142,7 +165,7 @@ erDiagram
         bigserial template_id PK
         bigint studio_id FK
         varchar name
-        varchar preview_url
+        text preview_url
         boolean is_active
     }
 
@@ -154,8 +177,12 @@ erDiagram
         bigint template_id FK
         date event_date
         time event_time
+        varchar event_type
         varchar event_location
         text event_details
+        varchar contact_name
+        varchar contact_phone
+        varchar contact_email
         numeric package_price_snapshot
         numeric travel_fee_snapshot
         numeric total_amount
@@ -176,7 +203,7 @@ erDiagram
         numeric amount
         varchar payment_type
         varchar payment_method
-        varchar reference_number
+        varchar reference_number UK
         varchar status
         timestamp paid_at
     }
@@ -189,7 +216,7 @@ erDiagram
         numeric commission_amount
         numeric net_vendor_earnings
         varchar settlement_status
-        varchar settlement_receipt_url
+        text settlement_receipt_url
         timestamp settled_at
     }
 
@@ -205,7 +232,7 @@ erDiagram
         bigint conversation_id FK
         bigint sender_id FK
         text body
-        varchar attachment_url
+        text attachment_url
         boolean is_read
         timestamp sent_at
     }
@@ -239,7 +266,7 @@ erDiagram
         varchar target_type
         bigint target_id
         text reason
-        varchar evidence_url
+        text evidence_url
         varchar status
         bigint resolved_by FK
         timestamp created_at

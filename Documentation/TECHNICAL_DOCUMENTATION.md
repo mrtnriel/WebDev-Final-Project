@@ -13,17 +13,17 @@ The system digitizes and standardizes package discovery, photostrip template sel
 
 | Phase / Module | Scope & Objectives | Status | Current Details |
 |---|---|---|---|
-| **Phase 1: Database Architecture & Setup** | Neon PostgreSQL 21-table normalized schema (3NF), primary/foreign keys, check constraints, indexes, connection pool manager (`psycopg2.pool.SimpleConnectionPool`), environment configurations (`.env`), and demo seed data (6 studios, packages, templates). | **Completed & Tested** | Neon cloud PostgreSQL active. Centralized TLS connection manager via `db.py` and base probe `/api/v1/health`. |
-| **Phase 2: Authentication & Access Control** | User registration (Client & Vendor), Werkzeug password hashing (bcrypt), login, JWT token issuance (RFC 7519), demo persona switcher (1-click testing for classroom presentations), logout, and RBAC decorators (`@token_required`, `@role_required`). | **Completed & Tested** | Implemented in `blueprints/auth`. Full RBAC and live account status checks (`active`, `suspended`, `deleted`) verified. |
-| **Phase 3: User Profile Management** | User profile view, profile update (`full_name`, `profile_pic_url`), secure password change, and self-service account soft-deletion (`account_status = 'deleted'`, `deleted_at = NOW()`) to preserve financial and booking audit trails. | **Completed & Tested** | Implemented in `blueprints/users`. Strict ownership enforcement via verified JWT claims. |
-| **Phase 4: Cloud Media & Document Storage** | Cloudinary integration via Python SDK. Single image upload with MIME & size validation ($\le 5\text{MB}$), bulk portfolio upload, KYC document upload (permits/COI $\le 10\text{MB}$), and cloud asset deletion via `public_id`. | **Completed & Tested** | Implemented in `blueprints/uploads` and `utils/cloudinary_helper.py`. Prevents database bloat by storing only structured URLs and asset IDs. |
+| **Phase 1: Database Architecture & Setup** | Neon PostgreSQL 23-table normalized schema (3NF), primary/foreign keys, check constraints, 10 indexes, connection pool manager (`psycopg2.pool.ThreadedConnectionPool`), environment configurations (`.env`), and demo seed data (6 studios, packages, templates). | **Completed & Tested** | Neon cloud PostgreSQL active. Centralized TLS connection manager via `db.py` and base probe `/api/v1/health`. |
+| **Phase 2: Authentication & Access Control** | User registration (Client & KYC-gated Vendor), Werkzeug password hashing (`scrypt`), login, JWT token issuance (RFC 7519), sliding-window rate limiting, SMTP forgot/reset password, gated demo persona switcher (`ALLOW_DEMO_SWITCH`), logout, and RBAC decorators (`@token_required`, `@require_role`). | **Completed & Tested** | Implemented in `blueprints/auth`, `utils/auth.py`, `utils/rate_limit.py`, and `utils/email_helper.py`. Full RBAC and live account status checks (`active`, `suspended`, `deleted`) verified. |
+| **Phase 3: User Profile & Favorites Management** | User profile view, profile update (`full_name`, `phone`, `profile_pic_url`), secure password change, self-service account soft-deletion (`account_status = 'deleted'`, `deleted_at = NOW()`), and saved studios & saved packages favorites. | **Completed & Tested** | Implemented in `blueprints/users`. Strict ownership enforcement via verified JWT claims. |
+| **Phase 4: Cloud Media & Document Storage** | Cloudinary integration via Python SDK. Single image upload with MIME & size validation ($\le 5\text{MB}$), bulk portfolio upload, KYC document upload (permits/COI $\le 10\text{MB}$), `16MB` request cap (`413`), and ownership-verified cloud asset deletion via `public_id`. | **Completed & Tested** | Implemented in `blueprints/uploads` and `utils/cloudinary_helper.py`. Prevents database bloat by storing only structured URLs and asset IDs. |
 | **Phase 5: Marketplace Discovery & Public Catalog** | Occasion categories listing, multi-attribute studio search & filter (occasion, location, price, live rating calculation), detailed studio storefronts, monthly availability calendar, package catalog with instant quote calculator, and photostrip gallery. | **Completed & Tested** | Implemented in `blueprints/marketplace`. Fully accessible to public visitors and authenticated users alike. |
-| **Phase 6: Vendor Storefront, Catalog & KYC** | 4-step vendor KYC onboarding (1:N verification history with admin remarks), storefront profile settings, operating hours, travel fees, packages CRUD, add-ons CRUD, photostrip templates CRUD, and manual calendar blackout toggle. | **Completed & Tested** | Implemented in `blueprints/vendor`. Ensures independent studios have full autonomy over their catalog and scheduling. |
-| **Phase 7: Booking Engine & 5-Step Tracker** | Booking reservation creation with zero upfront charge, price & travel fee snapshotting, date availability and `max_bookings_per_day` validation, vendor accept/decline, date locking, 5-stage tracker advancement, and cancellation with date release. | **Completed & Tested** | Implemented in `blueprints/bookings`. Enforces atomic capacity checks and lifecycle integrity (`Request Sent` $\to$ `Accepted` $\to$ `Paid` $\to$ `Dispatched` $\to$ `On-Site`). |
-| **Phase 8: Direct Split Payment & Settlements** | Simulated 30% direct downpayment processing, 90% net vendor earnings allocation, automatic 10% platform commission deduction, settlement receipt record generation, and itemized historical ledgers. | **Completed & Tested** | Implemented in `blueprints/payments`. Eliminates custodial escrow; snapshots commission rates for immutable financial reporting. |
-| **Phase 9: Messaging & Notifications** | Authenticated client-to-studio 1-on-1 messaging threads with attachment support, unread badges, and user notification feed with deep-link routing (`action_url`). | **Completed & Tested** | Implemented in `blueprints/chat` and `blueprints/notifications`. Connects event hosts directly with studio operators. |
-| **Phase 10: Reviews, Moderation & Admin Governance** | Single-use verified review per completed booking (1–5 stars) with vendor replies, content moderation reporting queue (studios, users, images, reviews, messages), user suspension/soft-deletes, KYC queue review, and global KPI analytics (GMV, take-rate revenue). | **Completed & Tested** | Implemented in `blueprints/reviews` and `blueprints/admin`. Provides complete administrative governance and platform auditing. |
-| **Phase 11: Backend Audit & Verification** | End-to-end integration test suite covering all 11 blueprints with live Neon DB and Cloudinary cloud storage, positive and negative test cases, and Postman Collection/Environment files. | **Completed & Tested** | **45 / 45 Automated Tests Passed (100% pass rate).** Postman collection and environment files generated and verified. |
+| **Phase 6: Vendor Storefront, Catalog & KYC** | KYC-gated vendor onboarding (`studios.status = 'pending'` until approved, 1:N verification history with admin remarks + Gmail SMTP decision emails), storefront profile settings, operating hours, travel fees, packages/add-ons/templates CRUD, and availability calendar blackouts. | **Completed & Tested** | Implemented in `blueprints/vendor`. Ensures independent studios have full autonomy over their catalog and scheduling. |
+| **Phase 7: Booking Engine & 5-Step Tracker** | Booking reservation creation with zero upfront charge, price & travel fee snapshotting, date availability and `max_bookings_per_day` validation, vendor accept/decline, date locking, 5-stage tracker advancement, and cancellation with date release. | **Completed & Tested** | Implemented in `blueprints/bookings`. Enforces atomic capacity checks (`FOR UPDATE`) and lifecycle integrity (`Request Sent` $\to$ `Accepted` $\to$ `Paid` $\to$ `Dispatched` $\to$ `On-Site`). |
+| **Phase 8: Direct Split Payment & Settlements** | Simulated 30% downpayment or 100% full online payment (`FOR UPDATE` concurrency lock), vendor-recorded 70% balance payment, 90% net vendor / 10% platform commission ledger, aggregated printable/PDF settlement receipts, and itemized historical ledgers. | **Completed & Tested** | Implemented in `blueprints/payments`. Eliminates custodial escrow; snapshots commission rates for immutable financial reporting. |
+| **Phase 9: Messaging & Notifications** | Authenticated client-to-studio 1-on-1 messaging threads with image attachments and own-message deletion, unread badges, and client/vendor/admin notification feeds with deep-link routing (`action_url`). | **Completed & Tested** | Implemented in `blueprints/chat` and `blueprints/notifications`. Connects event hosts directly with studio operators. |
+| **Phase 10: Reviews, Moderation & Admin Governance** | Single-use verified review per completed booking (1–5 stars) with edit and vendor replies, content moderation reporting queue, user suspension/soft-deletes, KYC queue review with Gmail SMTP emails, admin payments ledger & simulated refunds, occasion categories CRUD, and global KPI analytics. | **Completed & Tested** | Implemented in `blueprints/reviews` and `blueprints/admin`. Provides complete administrative governance and platform auditing. |
+| **Phase 11: Backend Audit & Verification** | End-to-end integration test suite covering all 11 blueprints (83 API endpoints) with Neon DB and Cloudinary cloud storage, automated security/regression checks, and Postman Collection/Environment files. | **Completed & Tested** | All 83 API endpoints verified; Postman collection and environment files maintained in `Postman/`. |
 
 ---
 
@@ -115,7 +115,7 @@ flowchart TD
 
 ## 3. Database Entity Relationship Model
 
-Deployed on **Neon PostgreSQL** with 21 normalized relational tables (3NF), strict foreign key cascades, and check constraints:
+Deployed on **Neon PostgreSQL** with 23 normalized relational tables (3NF), 10 performance indexes, strict foreign key cascades, and check constraints (see also [Documentation/ERD.md](ERD.md)):
 
 ```mermaid
 erDiagram
@@ -124,6 +124,8 @@ erDiagram
     users ||--o{ vendor_verifications : "submits"
     vendor_verifications ||--o{ vendor_documents : "includes"
     users ||--o{ studios : "owns"
+    users ||--o{ saved_studios : "saves"
+    users ||--o{ saved_packages : "saves"
     users ||--o{ bookings : "places"
     users ||--o{ notifications : "receives"
     users ||--o{ conversations : "participates"
@@ -131,6 +133,7 @@ erDiagram
     users ||--o{ reviews : "writes"
     users ||--o{ moderation_reports : "submits"
 
+    studios ||--o{ saved_studios : "saved_by"
     studios ||--o{ studio_categories : "tagged_with"
     categories ||--o{ studio_categories : "categorizes"
     studios ||--o{ studio_images : "displays"
@@ -142,6 +145,7 @@ erDiagram
     studios ||--o{ conversations : "has"
     studios ||--o{ reviews : "receives"
 
+    packages ||--o{ saved_packages : "saved_by"
     packages ||--o{ package_addons : "allows"
     addons ||--o{ package_addons : "assigned_to"
     packages ||--o{ bookings : "selected_in"
@@ -163,6 +167,7 @@ erDiagram
         text password_hash
         varchar role
         boolean email_verified
+        varchar phone
         text profile_pic_url
         varchar account_status
         timestamp created_at
@@ -208,7 +213,19 @@ erDiagram
         numeric travel_fee
         int max_bookings_per_day
         varchar contact_info
+        varchar book_ahead
+        varchar space_needed
+        varchar digital_delivery
+        varchar print_formats
+        text addons_summary
+        text booking_policy
         varchar status
+    }
+
+    saved_studios {
+        bigint user_id PK,FK
+        bigint studio_id PK,FK
+        timestamp created_at
     }
 
     studio_categories {
@@ -245,6 +262,12 @@ erDiagram
         boolean is_active
     }
 
+    saved_packages {
+        bigint user_id PK,FK
+        bigint package_id PK,FK
+        timestamp created_at
+    }
+
     addons {
         bigserial addon_id PK
         bigint studio_id FK
@@ -274,8 +297,12 @@ erDiagram
         bigint template_id FK
         date event_date
         time event_time
+        varchar event_type
         varchar event_location
         text event_details
+        varchar contact_name
+        varchar contact_phone
+        varchar contact_email
         numeric package_price_snapshot
         numeric travel_fee_snapshot
         numeric total_amount
@@ -294,6 +321,7 @@ erDiagram
         bigserial payment_id PK
         bigint booking_id FK
         numeric amount
+        varchar payment_type
         varchar payment_method
         varchar reference_number UK
         varchar status
@@ -325,6 +353,7 @@ erDiagram
         bigint sender_id FK
         text body
         text attachment_url
+        boolean is_read
         timestamp sent_at
     }
 
@@ -373,22 +402,30 @@ erDiagram
 |---|---|---|---|
 | `GET` | `/api/v1/health` | Public | Service sanity check, API version, and database pool status probe |
 
-### Module 2: Authentication & Demo Personas (`/api/v1/auth`)
+### Module 2: Authentication, Password Reset & Demo Personas (`/api/v1/auth`)
 | Method | Endpoint | Access | Purpose |
 |---|---|---|---|
-| `POST` | `/api/v1/auth/register` | Public | Register new Client or Vendor account (creates initial studio entity for vendors) |
-| `POST` | `/api/v1/auth/login` | Public | Authenticate user, verify password hash, check soft-delete, issue JWT |
+| `POST` | `/api/v1/auth/register` | Public (Rate-Limited) | Register new Client or Vendor account (creates studio in `'pending'` status until KYC approval) |
+| `POST` | `/api/v1/auth/login` | Public (Rate-Limited) | Authenticate user, verify Werkzeug `scrypt` hash, check soft-delete, issue JWT |
 | `GET` | `/api/v1/auth/me` | Authenticated | Validate token and retrieve current user identity and studio info |
-| `POST` | `/api/v1/auth/switch-demo` | Public / Dev | Helper to switch personas in 1 click (`admin`, `client`, `lumina`, `noir`, etc.) |
+| `POST` | `/api/v1/auth/switch-demo` | Gated (`ALLOW_DEMO_SWITCH`) | 1-click demo persona switcher (`admin`, `client`, `pbj`, `mvn`, `flashbox`, `selfiebooth`, `goodtake`, `fotografi`) |
 | `POST` | `/api/v1/auth/logout` | Authenticated | Client-side session termination |
+| `POST` | `/api/v1/auth/forgot-password` | Public (Rate-Limited) | Send signed 30-minute single-use password reset link via Gmail SMTP |
+| `POST` | `/api/v1/auth/reset-password` | Public (Rate-Limited) | Verify signed reset token and update password hash |
 
-### Module 3: User Profile Management (`/api/v1/users`)
+### Module 3: User Profile & Favorites Management (`/api/v1/users`)
 | Method | Endpoint | Access | Purpose |
 |---|---|---|---|
-| `GET` | `/api/v1/users/profile` | Authenticated | View own profile details and role |
-| `PATCH` | `/api/v1/users/profile` | Authenticated | Update full name and profile picture URL |
-| `PATCH` | `/api/v1/users/change-password` | Authenticated | Verify old password and set new bcrypt hashed password |
+| `GET` | `/api/v1/users/profile` | Authenticated | View own profile details, phone, avatar, and role |
+| `PATCH` | `/api/v1/users/profile` | Authenticated | Update full name, Philippine mobile number, and profile picture URL |
+| `PATCH` | `/api/v1/users/change-password` | Authenticated | Verify current password and set new Werkzeug `scrypt` password hash |
 | `DELETE` | `/api/v1/users/account` | Authenticated | Soft-delete own account (`deleted_at = NOW()`) to preserve ledger history |
+| `GET` | `/api/v1/users/favorites` | Authenticated | List saved favorite studios |
+| `POST` | `/api/v1/users/favorites/<id>` | Authenticated | Save a studio to favorites |
+| `DELETE` | `/api/v1/users/favorites/<id>` | Authenticated | Remove a studio from favorites |
+| `GET` | `/api/v1/users/favorites/packages` | Authenticated | List saved favorite packages |
+| `POST` | `/api/v1/users/favorites/packages/<id>` | Authenticated | Save a package to favorites |
+| `DELETE` | `/api/v1/users/favorites/packages/<id>` | Authenticated | Remove a package from favorites |
 
 ### Module 4: Cloud Media & Document Storage (`/api/v1/uploads`)
 | Method | Endpoint | Access | Purpose |
@@ -396,7 +433,7 @@ erDiagram
 | `POST` | `/api/v1/uploads/image` | Authenticated | Upload single image to Cloudinary ($\le 5\text{MB}$), returns `image_url` and `public_id` |
 | `POST` | `/api/v1/uploads/portfolio` | Vendor | Bulk upload portfolio photos to Cloudinary and insert into `studio_images` |
 | `POST` | `/api/v1/uploads/document` | Vendor | Upload KYC document or insurance COI PDF ($\le 10\text{MB}$) to Cloudinary |
-| `DELETE` | `/api/v1/uploads/image` | Authenticated | Destroy cloud asset in Cloudinary by `public_id` to prevent orphaned files |
+| `DELETE` | `/api/v1/uploads/image` | Owner / Admin | Destroy owned cloud asset in Cloudinary by `public_id` (enforces ownership check) |
 
 ### Module 5: Public Marketplace & Discovery (`/api/v1/marketplace`)
 | Method | Endpoint | Access | Purpose |
@@ -424,7 +461,9 @@ erDiagram
 | `DELETE` | `/api/v1/vendor/addons/<id>` | Vendor | Deactivate add-on |
 | `GET` | `/api/v1/vendor/templates` | Vendor | List photostrip template designs |
 | `POST` | `/api/v1/vendor/templates` | Vendor | Upload new photostrip template design |
-| `DELETE` | `/api/v1/vendor/templates/<id>` | Vendor | Delete photostrip template |
+| `PUT` | `/api/v1/vendor/templates/<id>` | Vendor | Update photostrip template name, preview, or active status |
+| `DELETE` | `/api/v1/vendor/templates/<id>` | Vendor | Deactivate or permanently delete unbooked photostrip template |
+| `GET` | `/api/v1/vendor/availability` | Vendor | List studio availability blocks and booking-linked date locks |
 | `POST` | `/api/v1/vendor/availability/toggle-block` | Vendor | Manually toggle calendar blackout date (`is_available = FALSE`) |
 | `GET` | `/api/v1/vendor/verification` | Vendor | View 1:N KYC onboarding status, submissions, and admin remarks |
 | `POST` | `/api/v1/vendor/verification` | Vendor | Submit or resubmit 4-step KYC application with uploaded document URLs |
@@ -452,9 +491,10 @@ erDiagram
 ### Module 8: Direct Split Payment & Settlements (`/api/v1/payments`)
 | Method | Endpoint | Access | Purpose |
 |---|---|---|---|
-| `POST` | `/api/v1/payments/downpayment` | Client | Process simulated 30% downpayment, deduct 10% platform commission, allocate 90% net vendor earnings, generate settlement receipt, and set status to `'confirmed'` |
+| `POST` | `/api/v1/payments/downpayment` | Client | Process simulated 30% downpayment or 100% full online payment (`FOR UPDATE` lock), record 10% platform / 90% vendor split, and set booking to `'confirmed'` |
+| `POST` | `/api/v1/payments/balance` | Vendor | Record remaining 70% balance settlement and update cumulative commission ledger |
 | `GET` | `/api/v1/payments/history` | Client, Vendor | View payment ledger with itemized 90% / 10% split breakdowns |
-| `GET` | `/api/v1/payments/receipt/<id>` | Authenticated | Retrieve direct split settlement receipt metadata |
+| `GET` | `/api/v1/payments/receipt/<id>` | Authenticated | Retrieve aggregated multi-payment settlement receipt metadata (printable/PDF-ready) |
 
 > [!IMPORTANT]
 > **Simulated Direct Split-Payment Policy (No Custodial Escrow):**
@@ -470,7 +510,8 @@ erDiagram
 | `GET` | `/api/v1/conversations` | Authenticated | List all active conversation threads for current user with latest message snippet |
 | `POST` | `/api/v1/conversations` | Client | Retrieve existing thread or create new 1-on-1 thread with studio operator |
 | `GET` | `/api/v1/conversations/<id>/messages` | Authenticated | Fetch messages in thread (validates participant ownership) |
-| `POST` | `/api/v1/conversations/<id>/messages` | Authenticated | Send message with optional file/image attachment |
+| `POST` | `/api/v1/conversations/<id>/messages` | Authenticated | Send message with optional image attachment |
+| `DELETE` | `/api/v1/conversations/<id>/messages/<message_id>` | Authenticated | Delete own message from conversation |
 
 ### Module 10: In-App Notifications Feed (`/api/v1/notifications`)
 | Method | Endpoint | Access | Purpose |
@@ -482,9 +523,10 @@ erDiagram
 ### Module 11: Verified Reviews & Ratings (`/api/v1/reviews`)
 | Method | Endpoint | Access | Purpose |
 |---|---|---|---|
+| `GET` | `/api/v1/reviews/studio/<id>` | Public | List verified reviews and vendor replies for a studio |
 | `POST` | `/api/v1/reviews` | Client | Submit verified review (1–5 stars) on completed booking (strictly 1 review per booking) |
-| `PATCH` | `/api/v1/reviews/<id>` | Client | Edit previously submitted review (`updated_at` tracked) |
-| `POST` | `/api/v1/reviews/reply` | Vendor | Post public vendor response to customer review |
+| `PATCH` | `/api/v1/reviews/<id>` | Client | Edit previously submitted review (`rating` 1–5 validated, `updated_at` tracked) |
+| `POST` / `PATCH` / `PUT` | `/api/v1/reviews/<id>/reply` | Vendor | Post or edit public vendor response to a customer review |
 
 ### Module 12: Content Moderation & Reporting (`/api/v1/admin/reports`)
 | Method | Endpoint | Access | Purpose |
@@ -498,9 +540,12 @@ erDiagram
 |---|---|---|---|
 | `GET` | `/api/v1/admin/analytics/kpis` | Admin | Calculate global platform metrics: Total Users, Verified Studios, GMV, and 10% Commission Revenue |
 | `GET` | `/api/v1/admin/verifications` | Admin | Inspect pending vendor KYC submissions with uploaded documents |
-| `PATCH` | `/api/v1/admin/verifications/<id>` | Admin | Approve, reject, or request resubmission with `admin_remarks` |
+| `PATCH` | `/api/v1/admin/verifications/<id>` | Admin | Approve, reject, or request resubmission with `admin_remarks` + Gmail SMTP email notification |
 | `GET` | `/api/v1/admin/users` | Admin | Search and list users with soft-delete filter (`?status=active|suspended|deleted`) |
 | `PATCH` | `/api/v1/admin/users/<id>/status` | Admin | Suspend, reactivate, or soft-delete user account |
+| `GET` | `/api/v1/admin/payments` | Admin | Inspect platform-wide payment and commission settlement ledger |
+| `PATCH` | `/api/v1/admin/payments/<booking_id>/refund` | Admin | Process or toggle simulated refund for a booking |
+| `GET` | `/api/v1/admin/categories` | Admin | List all occasion categories (active and inactive) |
 | `POST` | `/api/v1/admin/categories` | Admin | Add global occasion category |
 | `PATCH` | `/api/v1/admin/categories/<id>` | Admin | Update occasion category name or active status |
 
@@ -602,5 +647,5 @@ Pre-configured Postman files are placed directly in the `Postman/` folder:
 3. In the environment selector dropdown (top-right), select **Flicksy API - Local Environment**.
 4. Run the requests in order:
    * **Authentication:** Call `Login as Client`, `Login as Vendor`, or `Login as Admin`. The returned JWT is automatically passed in the `Authorization: Bearer <token>` header.
-   * **Demo Persona Switcher:** Call `Switch Demo Persona` (`POST /api/v1/auth/switch-demo`) to test as Lumina Craft, RetroSnap, Noir & White, or Admin.
+   * **Demo Persona Switcher:** Call `Switch Demo Persona` (`POST /api/v1/auth/switch-demo`, when `ALLOW_DEMO_SWITCH=true`) to test as Photo Booth by PB&J (`pbj`), MVN (`mvn`), The Flashbox (`flashbox`), Client (`client`), or Admin (`admin`).
    * **Booking Flow:** Submit a booking request $\to$ switch to Vendor to Accept $\to$ switch to Client to pay 30% Downpayment $\to$ advance tracker to Dispatched and On-Site.
