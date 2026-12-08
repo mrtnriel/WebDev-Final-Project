@@ -13,6 +13,7 @@ from app.utils.auth import (
     token_required,
 )
 from app.utils.email_helper import send_password_reset_email
+from app.utils.rate_limit import rate_limit
 from app.utils.responses import success_response, error_response
 
 EMAIL_REGEX = r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$'
@@ -35,6 +36,7 @@ def _sanitize_user(user_row, studio_row=None):
 # 1. Register User (Client or Vendor)
 # ------------------------------------------------------------
 @auth_bp.route('/register', methods=['POST'])
+@rate_limit(max_requests=5, window_seconds=900, scope='auth_register')
 def register():
     data = request.get_json() or {}
     
@@ -94,6 +96,7 @@ def register():
 # 2. Login User
 # ------------------------------------------------------------
 @auth_bp.route('/login', methods=['POST'])
+@rate_limit(max_requests=10, window_seconds=60, scope='auth_login')
 def login():
     data = request.get_json() or {}
     
@@ -183,6 +186,7 @@ def get_current_user():
 # 4. Switch Demo Persona (Classroom Demo Helper)
 # ------------------------------------------------------------
 @auth_bp.route('/switch-demo', methods=['POST'])
+@rate_limit(max_requests=20, window_seconds=60, scope='auth_switch_demo')
 def switch_demo_persona():
     if not current_app.config.get('ALLOW_DEMO_SWITCH', False):
         return error_response("Demo persona switcher is disabled in this environment.", 403)
@@ -264,6 +268,7 @@ def logout():
 # 6. Forgot Password (Send Reset Email)
 # ------------------------------------------------------------
 @auth_bp.route('/forgot-password', methods=['POST'])
+@rate_limit(max_requests=3, window_seconds=900, scope='auth_forgot_password')
 def forgot_password():
     data = request.get_json(silent=True) or {}
     email = data.get('email', '').strip().lower()
@@ -302,6 +307,7 @@ def forgot_password():
 # 7. Reset Password (Verify Token & Update Password)
 # ------------------------------------------------------------
 @auth_bp.route('/reset-password', methods=['POST'])
+@rate_limit(max_requests=5, window_seconds=900, scope='auth_reset_password')
 def reset_password():
     data = request.get_json(silent=True) or {}
     token = (data.get('token') or '').strip()
