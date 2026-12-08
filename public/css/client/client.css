@@ -2614,3 +2614,204 @@ body.client-messages-page {
     text-align: left;
   }
 }
+
+/* ==========================================================================
+   Settlement Receipt Modal & Print View
+   ========================================================================== */
+.cp-receipt-print-head,
+.cp-receipt-print-foot {
+  display: none;
+}
+
+.cp-receipt-sheet {
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px;
+  background: #faf8f4;
+  border: 1px solid #e6ddd3;
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+.cp-receipt-status {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  margin-bottom: 2px;
+}
+
+.cp-receipt-status--paid {
+  background: #e6f4ea;
+  color: #137333;
+}
+
+.cp-receipt-status--partial {
+  background: #fef7e0;
+  color: #8c5a00;
+}
+
+.cp-receipt-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.cp-receipt-row span {
+  color: var(--ink-muted, #5c564f);
+}
+
+.cp-receipt-row strong {
+  text-align: right;
+  color: var(--ink-dark, #1e1c1a);
+}
+
+.cp-receipt-row--sub {
+  font-size: 13px;
+}
+
+.cp-receipt-row--accent span,
+.cp-receipt-row--accent strong {
+  color: var(--maroon-deep, #5c0d10);
+  font-weight: 700;
+}
+
+.cp-receipt-section-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-muted, #6b6b6b);
+}
+
+.cp-receipt-divider {
+  border: 0;
+  border-top: 1px solid #e0d6cc;
+  margin: 4px 0;
+}
+
+.cp-receipt-actions {
+  margin-top: 16px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  body.client-page.cp-receipt-open {
+    background: #ffffff !important;
+    color: #1e1c1a !important;
+  }
+
+  body.client-page.cp-receipt-open > header,
+  body.client-page.cp-receipt-open > main,
+  body.client-page.cp-receipt-open > footer,
+  body.client-page.cp-receipt-open > .flicksy-toast {
+    display: none !important;
+  }
+
+  body.client-page.cp-receipt-open #flicksy-modal {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    background: transparent !important;
+    padding: 0 !important;
+    backdrop-filter: none !important;
+  }
+
+  body.client-page.cp-receipt-open #flicksy-modal .flicksy-modal {
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+
+  body.client-page.cp-receipt-open #modal-close-btn,
+  body.client-page.cp-receipt-open #modal-eyebrow,
+  body.client-page.cp-receipt-open #modal-title,
+  body.client-page.cp-receipt-open .cp-receipt-actions {
+    display: none !important;
+  }
+
+  body.client-page.cp-receipt-open .cp-receipt-print-head {
+    display: flex !important;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    margin-bottom: 18px;
+    background: #5c0d10 !important;
+    color: #fcffd4 !important;
+    border-radius: 10px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body.client-page.cp-receipt-open .cp-receipt-print-brand {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  body.client-page.cp-receipt-open .cp-receipt-print-logo {
+    font-family: var(--font-heading, sans-serif);
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  body.client-page.cp-receipt-open .cp-receipt-print-tag {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    opacity: 0.9;
+  }
+
+  body.client-page.cp-receipt-open .cp-receipt-print-meta {
+    text-align: right;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  body.client-page.cp-receipt-open .cp-receipt-sheet {
+    background: #ffffff !important;
+    border: 1px solid #d9d0c5 !important;
+    border-radius: 10px;
+    padding: 18px 20px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body.client-page.cp-receipt-open .cp-receipt-print-foot {
+    display: block !important;
+    margin-top: 20px;
+    padding-top: 12px;
+    border-top: 1px solid #e0d6cc;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: #6b6b6b;
+    text-align: center;
+  }
+
+  body.client-page.cp-receipt-open .cp-receipt-print-foot p {
+    margin: 2px 0;
+  }
+}
