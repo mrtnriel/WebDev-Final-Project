@@ -178,10 +178,9 @@
       : "../../assets/placeholder-image.webp";
     const ratingVal = Number(studio.average_rating || 0);
     const reviewCount = Number(studio.total_reviews || 0);
-    const ratingText = reviewCount > 0 ? `${ratingVal.toFixed(1)} (${reviewCount})` : "5.0 (New)";
+    const ratingText = reviewCount > 0 ? ratingVal.toFixed(1) : "5.0";
     const leadKey = mapBookAheadToLeadKey(studio.book_ahead);
     const locationBlob = [studio.location, studio.service_areas].filter(Boolean).join(",");
-    const tagsHtml = categories.map((t) => `<span class="studio-tag">${escapeHtml(t)}</span>`).join("");
 
     return `
       <article
@@ -220,13 +219,11 @@
 
         <div class="studio-card-body">
           <div class="studio-card-info">
-            <h2 class="studio-name">${escapeHtml(studio.studio_name)}</h2>
-            <div class="studio-tags">${tagsHtml}</div>
-            <p class="studio-desc">${escapeHtml(studio.description || "")}</p>
             <p class="studio-location">
               <img src="../../assets/e0323.svg" alt="" width="19" height="19" />
               <span>${escapeHtml(studio.location || "Metro Manila")}</span>
             </p>
+            <h2 class="studio-name">${escapeHtml(studio.studio_name)}</h2>
           </div>
           <a href="studio-details.html?id=${studio.studio_id}" class="studio-cta-btn" data-studio-detail-link>View Full Studio</a>
         </div>

@@ -240,11 +240,6 @@
       .map((s) => {
         const bgSrc = api.resolveAssetUrl(s.cover_photo_url || s.logo_url || "assets/placeholder-image.webp", "../../");
         const rating = Number(s.average_rating || 5).toFixed(1);
-        const reviews = Number(s.total_reviews || 0);
-        const tags = (s.categories || [])
-          .slice(0, 4)
-          .map((c) => `<span class="cp-saved-tag">${escapeHtml(c.name || c)}</span>`)
-          .join("");
 
         return `
           <article class="cp-saved-card" data-studio-card="${s.studio_id}">
@@ -253,8 +248,8 @@
 
             <div class="cp-saved-card__top">
               <span class="cp-rating-badge">
-                <span aria-hidden="true">★</span>
-                <span>${rating} (${reviews})</span>
+                <img src="../../assets/57da6.svg" alt="" width="14" height="14" />
+                <span>${rating}</span>
               </span>
               <button
                 type="button"
@@ -263,22 +258,20 @@
                 aria-label="Remove ${escapeHtml(s.studio_name)} from favorites"
                 title="Remove from favorites"
               >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--gold)" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="var(--cream)" stroke="var(--cream)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
                 </svg>
               </button>
             </div>
 
             <div class="cp-saved-card__bottom">
-              <h2 class="cp-saved-card__name">${escapeHtml(s.studio_name)}</h2>
-              ${tags ? `<div class="cp-saved-tags">${tags}</div>` : ""}
-              <p class="cp-saved-card__desc">${escapeHtml(s.description || "Verified photobooth studio on Flicksy.")}</p>
               <span class="cp-saved-card__loc">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
                 </svg>
                 <span>${escapeHtml(s.location || "Metro Manila")}</span>
               </span>
+              <h2 class="cp-saved-card__name">${escapeHtml(s.studio_name)}</h2>
               <a href="../studios/studio-details.html?id=${s.studio_id}" class="cp-saved-card__cta">View Full Studio</a>
             </div>
           </article>`;

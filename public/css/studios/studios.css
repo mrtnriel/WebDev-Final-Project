@@ -159,37 +159,6 @@ body.studios-page {
   gap: clamp(20px, 2vw, 28px);
 }
 
-/* Extra image crop classes for the 3 additional studios */
-.st-img-selfie {
-  position: absolute;
-  height: 100%;
-  width: 177.87%;
-  left: -77.89%;
-  top: 0;
-  max-width: none;
-  object-fit: cover;
-}
-
-.st-img-goodtake {
-  position: absolute;
-  height: 150%;
-  width: 100%;
-  left: 0;
-  top: -8.3%;
-  max-width: none;
-  object-fit: cover;
-}
-
-.st-img-fotografi {
-  position: absolute;
-  height: 150%;
-  width: 100%;
-  left: 0;
-  top: 0;
-  max-width: none;
-  object-fit: cover;
-}
-
 .studio-card .studio-cta-btn {
   display: flex;
   align-items: center;
