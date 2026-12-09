@@ -2836,3 +2836,62 @@ body.client-messages-page {
     margin: 2px 0;
   }
 }
+
+/* Client Booking Detail — Photostrip Template Preview Chips */
+.cp-tpl-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.cp-tpl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px 5px 5px;
+  border-radius: 9px;
+  border: 1px solid rgba(92, 13, 16, 0.14);
+  background: #faf7f2;
+  color: #1d1d1f;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: zoom-in;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.cp-tpl-chip:hover {
+  border-color: rgba(92, 13, 16, 0.4);
+  box-shadow: 0 2px 8px rgba(29, 29, 31, 0.08);
+}
+
+.cp-tpl-chip--text {
+  padding: 5px 10px;
+  cursor: default;
+}
+
+.cp-tpl-chip__img {
+  width: 30px;
+  height: 42px;
+  object-fit: contain;
+  border-radius: 5px;
+  background: #ffffff;
+  border: 1px solid rgba(30, 28, 26, 0.08);
+  padding: 1px;
+  flex-shrink: 0;
+}
+
+.cp-tpl-modal-preview {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0 4px;
+}
+
+.cp-tpl-modal-preview img {
+  max-width: 100%;
+  max-height: 62vh;
+  object-fit: contain;
+  border-radius: 10px;
+  border: 1px solid rgba(30, 28, 26, 0.1);
+}

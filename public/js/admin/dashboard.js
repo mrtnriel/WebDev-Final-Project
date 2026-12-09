@@ -479,6 +479,13 @@
                 <div class="ad-queue-actions">
                   <button
                     type="button"
+                    class="ad-btn ad-btn--ghost ad-btn--sm"
+                    data-view-booking="${p.booking_id}"
+                  >
+                    Details
+                  </button>
+                  <button
+                    type="button"
                     class="ad-btn ${toggleCls} ad-btn--sm"
                     data-refund-booking="${p.booking_id}"
                     data-next-refund="${isRefunded ? "false" : "true"}"
@@ -490,6 +497,12 @@
             </tr>`;
         })
         .join("");
+
+      paymentsTbody.querySelectorAll("[data-view-booking]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          openAdminBookingModal(Number(btn.dataset.viewBooking));
+        });
+      });
 
       paymentsTbody.querySelectorAll("[data-refund-booking]").forEach((btn) => {
         btn.addEventListener("click", async () => {
@@ -519,6 +532,152 @@
       loadPayments(btn.dataset.paymentStatus);
     });
   });
+
+  function ensureAdminBookingModal() {
+    let backdrop = document.getElementById("ad-booking-modal-backdrop");
+    if (backdrop) return backdrop;
+
+    backdrop = document.createElement("div");
+    backdrop.id = "ad-booking-modal-backdrop";
+    backdrop.className = "ad-bk-modal-backdrop";
+    backdrop.hidden = true;
+    backdrop.innerHTML = `
+      <div class="ad-bk-modal" role="dialog" aria-modal="true" aria-labelledby="ad-bk-modal-title">
+        <div class="ad-bk-modal__head">
+          <div>
+            <p class="ad-bk-modal__eyebrow" id="ad-bk-modal-eyebrow">BOOKING DETAILS</p>
+            <h3 class="ad-bk-modal__title" id="ad-bk-modal-title">Booking</h3>
+          </div>
+          <button type="button" class="ad-bk-modal__close" id="ad-bk-modal-close" aria-label="Close booking details">×</button>
+        </div>
+        <div class="ad-bk-modal__body" id="ad-bk-modal-body"></div>
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+
+    const close = () => {
+      backdrop.hidden = true;
+    };
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop || e.target.id === "ad-bk-modal-close") close();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !backdrop.hidden) close();
+    });
+    return backdrop;
+  }
+
+  async function openAdminBookingModal(bookingId) {
+    if (!bookingId) return;
+    const backdrop = ensureAdminBookingModal();
+    const eyebrowEl = document.getElementById("ad-bk-modal-eyebrow");
+    const titleEl = document.getElementById("ad-bk-modal-title");
+    const bodyEl = document.getElementById("ad-bk-modal-body");
+
+    if (eyebrowEl) eyebrowEl.textContent = `BOOKING #${bookingId}`;
+    if (titleEl) titleEl.textContent = "Loading booking…";
+    if (bodyEl) bodyEl.innerHTML = `<p class="ad-bk-muted">Fetching booking details…</p>`;
+    backdrop.hidden = false;
+
+    try {
+      const res = await api.get(`/bookings/${bookingId}`);
+      const b = res.data;
+      if (!b) throw new Error("Booking not found.");
+
+      if (eyebrowEl) {
+        eyebrowEl.textContent = `BOOKING #${b.booking_id} · ${String(b.status || "").replace(/_/g, " ").toUpperCase()}`;
+      }
+      if (titleEl) titleEl.textContent = b.package_name || `Booking #${b.booking_id}`;
+
+      const pkgImg = b.package_image ? api.resolveAssetUrl(b.package_image, "../../") : "";
+      const templatesList =
+        Array.isArray(b.templates) && b.templates.length > 0
+          ? b.templates
+          : b.template_name || b.template_preview
+            ? [{ template_id: b.template_id, name: b.template_name, preview_url: b.template_preview }]
+            : [];
+      const addonsList = Array.isArray(b.addons) ? b.addons : [];
+      const paymentsList = Array.isArray(b.payments) ? b.payments : [];
+
+      bodyEl.innerHTML = `
+        <div class="ad-bk-section">
+          <p class="ad-bk-kicker">Package</p>
+          <div class="ad-bk-card">
+            ${pkgImg ? `<img class="ad-bk-thumb" src="${escapeHtml(pkgImg)}" alt="${escapeHtml(b.package_name || "Package")}" />` : ""}
+            <div class="ad-bk-card-info">
+              <div class="ad-bk-row"><strong>${escapeHtml(b.package_name || "Package")}</strong><strong>${escapeHtml(formatPeso(b.package_price_snapshot || 0))}</strong></div>
+              <p class="ad-bk-muted">${escapeHtml(b.studio_name || "")}${b.duration_hours ? ` · ${Number(b.duration_hours)} hrs` : ""}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="ad-bk-section">
+          <p class="ad-bk-kicker">${templatesList.length > 1 ? `Photostrip Templates (${templatesList.length})` : "Photostrip Template"}</p>
+          ${
+            templatesList.length > 0
+              ? `<div class="ad-bk-tpl-grid">${templatesList
+                  .map((t) => {
+                    const tImg = t.preview_url ? api.resolveAssetUrl(t.preview_url, "../../") : "";
+                    return `
+                      <div class="ad-bk-card ad-bk-card--compact">
+                        ${tImg ? `<img class="ad-bk-thumb ad-bk-thumb--strip" src="${escapeHtml(tImg)}" alt="${escapeHtml(t.name || "Template")}" />` : ""}
+                        <div class="ad-bk-card-info"><strong>${escapeHtml(t.name || "Studio Template")}</strong></div>
+                      </div>`;
+                  })
+                  .join("")}</div>`
+              : `<p class="ad-bk-muted">Standard / Custom Studio Strip</p>`
+          }
+        </div>
+
+        <div class="ad-bk-section">
+          <p class="ad-bk-kicker">Add-ons</p>
+          ${
+            addonsList.length > 0
+              ? `<ul class="ad-bk-list">${addonsList
+                  .map((a) => {
+                    const qty = Number(a.quantity || 1);
+                    const total = Number(a.price_snapshot || 0) * qty;
+                    return `<li class="ad-bk-row"><span>${escapeHtml(qty > 1 ? `${a.name} ×${qty}` : a.name)}</span><strong>${escapeHtml(formatPeso(total))}</strong></li>`;
+                  })
+                  .join("")}</ul>`
+              : `<p class="ad-bk-muted">No add-ons selected</p>`
+          }
+        </div>
+
+        <div class="ad-bk-section">
+          <p class="ad-bk-kicker">Event &amp; Client</p>
+          <div class="ad-bk-grid">
+            <div><span class="ad-bk-label">Event Date</span><p>${escapeHtml(formatDate(b.event_date))}${b.event_time ? ` · ${escapeHtml(b.event_time)}` : ""}</p></div>
+            <div><span class="ad-bk-label">Occasion</span><p>${escapeHtml(b.event_type || "General Event")}</p></div>
+            <div class="ad-bk-grid--full"><span class="ad-bk-label">Venue</span><p>${escapeHtml(b.event_location || "—")}</p></div>
+            <div><span class="ad-bk-label">Client</span><p>${escapeHtml(b.contact_name || b.client_name || "—")}</p></div>
+            <div><span class="ad-bk-label">Contact</span><p>${escapeHtml(b.contact_email || b.client_email || "—")}${b.contact_phone ? ` · ${escapeHtml(b.contact_phone)}` : ""}</p></div>
+          </div>
+          ${b.event_details ? `<p class="ad-bk-note">${escapeHtml(b.event_details)}</p>` : ""}
+        </div>
+
+        <div class="ad-bk-section">
+          <p class="ad-bk-kicker">Payments · Total ${escapeHtml(formatPeso(b.total_amount || 0))}</p>
+          ${
+            paymentsList.length > 0
+              ? `<ul class="ad-bk-list">${paymentsList
+                  .map((p) => `<li class="ad-bk-row"><span>${escapeHtml(String(p.payment_type || "payment").replace(/_/g, " "))} · ${escapeHtml(String(p.payment_method || "—").replace(/_/g, " "))}${p.reference_number ? ` · Ref: ${escapeHtml(p.reference_number)}` : ""} (${escapeHtml(p.status)})</span><strong>${escapeHtml(formatPeso(p.amount))}</strong></li>`)
+                  .join("")}</ul>`
+              : `<p class="ad-bk-muted">No recorded payments yet.</p>`
+          }
+        </div>
+      `;
+
+      bodyEl.querySelectorAll("img").forEach((img) => {
+        img.addEventListener("error", () => img.remove());
+      });
+    } catch (err) {
+      if (titleEl) titleEl.textContent = `Booking #${bookingId}`;
+      if (bodyEl) {
+        bodyEl.innerHTML = `<p class="ad-bk-muted" style="color:var(--error);">${escapeHtml(err.message || "Failed to load booking details.")}</p>`;
+      }
+    }
+  }
 
   let paymentSearchTimer = null;
   if (paymentSearchInput) {

@@ -267,7 +267,47 @@
       document.getElementById("bd-event-type").textContent = b.event_type || "Private Event";
       document.getElementById("bd-event-datetime").textContent = `${formatDate(b.event_date)} · ${formatTime(b.event_time)}`;
       document.getElementById("bd-event-venue").textContent = b.event_location || "—";
-      document.getElementById("bd-strip-design").textContent = b.template_name || "Custom / Standard Studio Strip";
+      const templatesList =
+        Array.isArray(b.templates) && b.templates.length > 0
+          ? b.templates
+          : b.template_name || b.template_preview
+            ? [{ template_id: b.template_id, name: b.template_name, preview_url: b.template_preview }]
+            : [];
+      const stripDesignEl = document.getElementById("bd-strip-design");
+      if (stripDesignEl) {
+        if (templatesList.length === 0) {
+          stripDesignEl.textContent = "Custom / Standard Studio Strip";
+        } else {
+          stripDesignEl.innerHTML = `<div class="cp-tpl-list">${templatesList
+            .map((tpl) => {
+              const imgUrl = tpl.preview_url ? api.resolveAssetUrl(tpl.preview_url, "../../") : "";
+              const name = tpl.name || "Studio Strip Template";
+              if (imgUrl) {
+                return `
+                  <button type="button" class="cp-tpl-chip" data-tpl-preview="${escapeHtml(imgUrl)}" data-tpl-name="${escapeHtml(name)}">
+                    <img class="cp-tpl-chip__img" src="${escapeHtml(imgUrl)}" alt="${escapeHtml(name)}" loading="lazy" />
+                    <span class="cp-tpl-chip__name">${escapeHtml(name)}</span>
+                  </button>`;
+              }
+              return `<span class="cp-tpl-chip cp-tpl-chip--text"><span class="cp-tpl-chip__name">${escapeHtml(name)}</span></span>`;
+            })
+            .join("")}</div>`;
+
+          stripDesignEl.querySelectorAll("[data-tpl-preview]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const src = btn.dataset.tplPreview;
+              const name = btn.dataset.tplName || "Photostrip Template";
+              openModal({
+                eyebrow: "PHOTOSTRIP TEMPLATE",
+                title: name,
+                html: `<div class="cp-tpl-modal-preview"><img src="${escapeHtml(src)}" alt="${escapeHtml(name)}" /></div>`,
+              });
+            });
+            const img = btn.querySelector("img");
+            if (img) img.addEventListener("error", () => img.remove());
+          });
+        }
+      }
       document.getElementById("bd-request-notes").textContent = b.event_details || "No additional requests provided.";
 
       document.getElementById("bd-studio-name").textContent = b.studio_name || "Studio";

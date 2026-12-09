@@ -528,7 +528,13 @@ def delete_template(template_id):
                     return error_response("Template not found.", 404)
 
                 cur.execute("SELECT COUNT(*) AS cnt FROM bookings WHERE template_id = %s;", (template_id,))
-                if cur.fetchone()['cnt'] > 0:
+                in_bookings = cur.fetchone()['cnt'] > 0
+                if not in_bookings:
+                    cur.execute("SELECT to_regclass('public.booking_templates') AS tbl;")
+                    if cur.fetchone()['tbl']:
+                        cur.execute("SELECT COUNT(*) AS cnt FROM booking_templates WHERE template_id = %s;", (template_id,))
+                        in_bookings = cur.fetchone()['cnt'] > 0
+                if in_bookings:
                     return error_response("Cannot permanently delete this template because it is linked to existing bookings. Deactivate it instead.", 409)
 
                 cur.execute("DELETE FROM photostrip_templates WHERE template_id = %s AND studio_id = %s RETURNING template_id;", (template_id, studio_id))
