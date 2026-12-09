@@ -107,18 +107,18 @@ body.studio-details-page {
 }
 
 .sd-fav-btn.is-saved {
-  background-color: var(--maroon-deep);
+  background-color: var(--bg-surface);
   border-color: var(--maroon-deep);
 }
 
 .sd-fav-btn.is-saved .flicksy-heart-icon {
-  fill: var(--gold);
-  stroke: var(--gold);
+  fill: var(--maroon-deep);
+  stroke: var(--maroon-deep);
 }
 
 .sd-fav-btn.is-saved:hover {
-  background-color: var(--maroon-mid);
-  border-color: var(--maroon-mid);
+  background-color: rgba(92, 13, 16, 0.08);
+  border-color: var(--maroon-deep);
 }
 
 .sd-report-btn {

@@ -1202,12 +1202,13 @@ button {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background-color: var(--bg-white);
-  color: #dc2626;
+  background-color: var(--cream);
+  border: 2px solid var(--cream);
+  color: var(--maroon-deep);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: transform 180ms var(--ease-out-expo), background-color 180ms ease;
+  transition: transform 180ms var(--ease-out-expo), background-color 180ms ease, border-color 180ms ease;
 }
 
 .save-studio-btn[hidden] {
@@ -1231,25 +1232,28 @@ button {
 
 .save-studio-btn .flicksy-heart-icon {
   fill: none;
-  stroke: #dc2626;
+  stroke: var(--maroon-deep);
 }
 
 .save-studio-btn:hover {
   transform: scale(1.08);
-  background-color: #fef2f2;
+  background-color: #f4f8ba;
+  border-color: #f4f8ba;
 }
 
 .save-studio-btn.is-saved {
-  background-color: var(--bg-white);
+  background-color: var(--cream);
+  border-color: var(--cream);
 }
 
 .save-studio-btn.is-saved:hover {
-  background-color: #fef2f2;
+  background-color: #f4f8ba;
+  border-color: #f4f8ba;
 }
 
 .save-studio-btn.is-saved .flicksy-heart-icon {
-  fill: #dc2626;
-  stroke: #dc2626;
+  fill: var(--maroon-deep);
+  stroke: var(--maroon-deep);
 }
 
 .studio-card-body {
