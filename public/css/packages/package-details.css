@@ -283,6 +283,10 @@ body.package-details-page {
   color: var(--maroon-deep);
 }
 
+.pd-btn-fav[hidden] {
+  display: none;
+}
+
 .pd-btn-fav:hover {
   background-color: rgba(92, 13, 16, 0.06);
   border-color: var(--maroon-deep);

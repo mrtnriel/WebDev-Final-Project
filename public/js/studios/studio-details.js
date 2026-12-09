@@ -78,6 +78,20 @@
   }
 
   const favBtn = document.getElementById("sd-fav-btn");
+  function isVendorAccount() {
+    return Boolean(api && api.isAuthenticated() && api.getUser()?.role === "vendor");
+  }
+
+  function syncFavBtnVisibility() {
+    if (!favBtn) return;
+    const hide = isVendorAccount();
+    favBtn.hidden = hide;
+    if (hide) {
+      favBtn.classList.remove("is-saved");
+      favBtn.setAttribute("aria-pressed", "false");
+    }
+  }
+
   function updateFavBtnState(isSaved) {
     if (!favBtn) return;
     favBtn.classList.toggle("is-saved", isSaved);
@@ -87,19 +101,29 @@
 
   async function initStudioFavorite() {
     const idStr = String(resolvedStudioId);
-    updateFavBtnState(getSavedStudios().includes(idStr));
-    if (api && api.isAuthenticated()) {
-      try {
-        const res = await api.get("/users/favorites");
-        const dbIds = (res.data || []).map((f) => String(f.studio_id));
-        setSavedStudios(dbIds);
-        updateFavBtnState(dbIds.includes(idStr));
-      } catch {
-        // Keep local state
+    syncFavBtnVisibility();
+    window.addEventListener("flicksy:auth-changed", syncFavBtnVisibility);
+
+    if (!isVendorAccount()) {
+      updateFavBtnState(getSavedStudios().includes(idStr));
+      if (api && api.isAuthenticated()) {
+        try {
+          const res = await api.get("/users/favorites");
+          const dbIds = (res.data || []).map((f) => String(f.studio_id));
+          setSavedStudios(dbIds);
+          updateFavBtnState(dbIds.includes(idStr));
+        } catch {
+          // Keep local state
+        }
       }
     }
+
     if (favBtn) {
       favBtn.addEventListener("click", async () => {
+        if (isVendorAccount()) {
+          syncFavBtnVisibility();
+          return;
+        }
         if (!api || !api.isAuthenticated()) {
           const nextUrl = encodeURIComponent(window.location.pathname + window.location.search);
           window.location.href = `../auth/login.html?next=${nextUrl}&reason=favorite`;

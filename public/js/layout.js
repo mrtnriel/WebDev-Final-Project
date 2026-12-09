@@ -439,7 +439,7 @@
       return;
     }
 
-    if (user?.role === "vendor" && (action === "bookings" || action === "messages" || action === "settings")) {
+    if (user?.role === "vendor" && action !== "signout") {
       window.location.href = `${base}pages/vendor/dashboard.html`;
       return;
     }

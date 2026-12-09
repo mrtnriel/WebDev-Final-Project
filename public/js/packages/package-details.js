@@ -384,6 +384,20 @@
     }
   }
 
+  function isVendorAccount() {
+    return Boolean(api && api.isAuthenticated() && api.getUser()?.role === "vendor");
+  }
+
+  function syncFavPkgBtnVisibility() {
+    if (!addToFavBtn) return;
+    const hide = isVendorAccount();
+    addToFavBtn.hidden = hide;
+    if (hide) {
+      addToFavBtn.classList.remove("is-saved");
+      addToFavBtn.setAttribute("aria-pressed", "false");
+    }
+  }
+
   function updateFavPkgBtn(isSaved) {
     if (!addToFavBtn) return;
     addToFavBtn.classList.toggle("is-saved", isSaved);
@@ -394,7 +408,7 @@
   }
 
   async function syncFavPackagesFromBackend() {
-    if (!api || !api.isAuthenticated()) return;
+    if (!api || !api.isAuthenticated() || isVendorAccount()) return;
     try {
       const res = await api.get("/users/favorites/packages");
       const dbIds = (res.data || []).map((f) => String(f.package_id));
@@ -407,11 +421,19 @@
     }
   }
 
-  updateFavPkgBtn(getFavPackages().includes(String(resolvedPkgId)));
-  syncFavPackagesFromBackend();
+  syncFavPkgBtnVisibility();
+  window.addEventListener("flicksy:auth-changed", syncFavPkgBtnVisibility);
+  if (!isVendorAccount()) {
+    updateFavPkgBtn(getFavPackages().includes(String(resolvedPkgId)));
+    syncFavPackagesFromBackend();
+  }
 
   if (addToFavBtn) {
     addToFavBtn.addEventListener("click", async () => {
+      if (isVendorAccount()) {
+        syncFavPkgBtnVisibility();
+        return;
+      }
       if (!api || !api.isAuthenticated()) {
         const nextUrl = encodeURIComponent(window.location.pathname + window.location.search);
         window.location.href = `../auth/login.html?next=${nextUrl}&reason=favorite`;

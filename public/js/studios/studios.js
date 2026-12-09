@@ -87,8 +87,23 @@
     }
   }
 
+  function isVendorAccount() {
+    return Boolean(api && api.isAuthenticated() && api.getUser()?.role === "vendor");
+  }
+
+  function syncSaveButtonsVisibility() {
+    const hide = isVendorAccount();
+    document.querySelectorAll(".save-studio-btn").forEach((btn) => {
+      btn.hidden = hide;
+      if (hide) {
+        btn.classList.remove("is-saved");
+        btn.setAttribute("aria-pressed", "false");
+      }
+    });
+  }
+
   async function syncFavoritesFromBackend() {
-    if (!api || !api.isAuthenticated()) return;
+    if (!api || !api.isAuthenticated() || isVendorAccount()) return;
     try {
       const res = await api.get("/users/favorites");
       const dbIds = (res.data || []).map((f) => String(f.studio_id));
@@ -99,15 +114,21 @@
   }
 
   function bindSaveButtons() {
-    const initialSaved = new Set(getSavedStudios().map(String));
+    const hideForVendor = isVendorAccount();
+    const initialSaved = hideForVendor ? new Set() : new Set(getSavedStudios().map(String));
     document.querySelectorAll(".save-studio-btn").forEach((btn) => {
       const id = String(btn.dataset.studio || "");
-      if (initialSaved.has(id)) {
+      btn.hidden = hideForVendor;
+      if (!hideForVendor && initialSaved.has(id)) {
         btn.classList.add("is-saved");
         btn.setAttribute("aria-pressed", "true");
       }
 
       btn.addEventListener("click", async () => {
+        if (isVendorAccount()) {
+          syncSaveButtonsVisibility();
+          return;
+        }
         if (!api || !api.isAuthenticated()) {
           const nextUrl = encodeURIComponent(window.location.pathname + window.location.search);
           window.location.href = `../auth/login.html?next=${nextUrl}&reason=favorite`;
@@ -210,6 +231,7 @@
             data-studio="${studio.studio_id}"
             aria-label="Save ${escapeHtml(studio.studio_name)}"
             aria-pressed="false"
+            ${isVendorAccount() ? "hidden" : ""}
           >
             <svg class="flicksy-heart-icon" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
               <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
@@ -392,6 +414,8 @@
       showToast("Filters reset.");
     });
   }
+
+  window.addEventListener("flicksy:auth-changed", syncSaveButtonsVisibility);
 
   loadStudiosFromBackend();
 })();
