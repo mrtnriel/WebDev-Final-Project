@@ -71,37 +71,53 @@
           </div>
         </div>
 
-        <!-- Row 2: Three pill dropdowns -->
+        <!-- Row 2: Searchable Location (QA-17), Specific Date Picker (QA-16), Custom Price Range (QA-15) -->
         <div class="st-filter-row st-filter-row--pills">
           <div class="st-control-wrap">
-            <select id="st-location" class="st-control st-control--pill st-control--select" aria-label="Filter by location">
-              <option value="">Location</option>
-              <option value="Metro Manila">Metro Manila</option>
-              <option value="Makati">Makati</option>
-              <option value="BGC / Taguig">BGC / Taguig</option>
-              <option value="Quezon City">Quezon City</option>
-            </select>
-            <img src="../../assets/1e53f.svg" alt="" width="24" height="24" class="st-control-icon" aria-hidden="true" />
+            <input
+              type="search"
+              id="st-location"
+              list="st-location-list"
+              class="st-control st-control--pill st-control--input"
+              placeholder="Search location or city..."
+              aria-label="Filter by location"
+              autocomplete="off"
+            />
+            <datalist id="st-location-list"></datalist>
           </div>
 
           <div class="st-control-wrap">
-            <select id="st-date" class="st-control st-control--pill st-control--select" aria-label="Filter by lead time / date">
-              <option value="">Any date</option>
-              <option value="2-weeks">Available within 2 weeks</option>
-              <option value="1-month">1 month ahead</option>
-              <option value="3-months">3+ months ahead</option>
-            </select>
-            <img src="../../assets/1e53f.svg" alt="" width="24" height="24" class="st-control-icon" aria-hidden="true" />
+            <input
+              type="date"
+              id="st-date"
+              class="st-control st-control--pill st-control--date"
+              aria-label="Filter by event date"
+              title="Select your target event date"
+            />
           </div>
 
-          <div class="st-control-wrap">
-            <select id="st-price" class="st-control st-control--pill st-control--select" aria-label="Filter by starting price range">
-              <option value="">Price range</option>
-              <option value="under-5000">Under ₱5,000</option>
-              <option value="5000-15000">₱5,000 – ₱15,000</option>
-              <option value="above-15000">Above ₱15,000</option>
-            </select>
-            <img src="../../assets/1e53f.svg" alt="" width="24" height="24" class="st-control-icon" aria-hidden="true" />
+          <div class="st-price-range-pill" role="group" aria-label="Filter by custom price range">
+            <input
+              type="number"
+              id="st-price-min"
+              class="st-price-input"
+              placeholder="Min ₱"
+              min="0"
+              step="500"
+              inputmode="numeric"
+              aria-label="Minimum price"
+            />
+            <span class="st-price-sep" aria-hidden="true">–</span>
+            <input
+              type="number"
+              id="st-price-max"
+              class="st-price-input"
+              placeholder="Max ₱"
+              min="0"
+              step="500"
+              inputmode="numeric"
+              aria-label="Maximum price"
+            />
           </div>
         </div>
       </section>

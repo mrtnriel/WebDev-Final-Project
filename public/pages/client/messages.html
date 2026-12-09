@@ -37,6 +37,7 @@
             <div class="cp-filter-pills" role="tablist" aria-label="Filter conversations">
               <button type="button" class="cp-filter-pill is-active" data-filter="all" role="tab" aria-selected="true">All</button>
               <button type="button" class="cp-filter-pill" data-filter="unread" id="cm-unread-tab" role="tab" aria-selected="false">Unread (0)</button>
+              <button type="button" class="cp-filter-pill" data-filter="archived" id="cm-archived-tab" role="tab" aria-selected="false">Archived (0)</button>
             </div>
           </div>
 
@@ -79,6 +80,7 @@
               <h2 class="cp-chat-header__name" id="cm-active-name">Select a conversation</h2>
               <p class="cp-chat-header__sub" id="cm-active-sub">Choose a studio thread from the left to read or reply</p>
             </div>
+            <button type="button" class="cp-btn cp-btn--outline cp-chat-archive-btn" id="cm-archive-btn" hidden>Archive</button>
           </header>
 
           <div class="cp-chat-history" id="cm-chat-history" aria-live="polite">

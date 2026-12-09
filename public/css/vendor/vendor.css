@@ -2959,7 +2959,11 @@
 }
 
 .vd-cal-dot--open { background: #ffffff; border: 1.5px solid #b5b0a6; }
-.vd-cal-dot--booked { background: #5c6e54; }
+.vd-cal-dot--pending { background: #6b7280; }
+.vd-cal-dot--approved { background: #2563eb; }
+.vd-cal-dot--confirmed,
+.vd-cal-dot--booked { background: #16a34a; }
+.vd-cal-dot--in-progress { background: #7c3aed; }
 .vd-cal-dot--blocked { background: #b91c1c; }
 .vd-cal-dot--today { background: #fec601; }
 
@@ -3041,8 +3045,21 @@
   background-color: #fff7f7;
 }
 
+.vd-cal-cell.is-pending {
+  background-color: #f8f9fa;
+}
+
+.vd-cal-cell.is-approved {
+  background-color: #f0f6ff;
+}
+
+.vd-cal-cell.is-confirmed,
 .vd-cal-cell.is-booked {
-  background-color: #f4f8f2;
+  background-color: #f2faf4;
+}
+
+.vd-cal-cell.is-in-progress {
+  background-color: #f7f3ff;
 }
 
 .vd-cal-cell.is-selected {
@@ -3083,14 +3100,51 @@
   text-overflow: ellipsis;
 }
 
+.vd-cal-chip--pending {
+  background-color: #eceef1;
+  color: #4b5563;
+}
+
+.vd-cal-chip--approved {
+  background-color: #dbeafe;
+  color: #1d4ed8;
+}
+
+.vd-cal-chip--confirmed,
 .vd-cal-chip--booked {
-  background-color: #e2ede0;
-  color: #2f4d28;
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.vd-cal-chip--in-progress {
+  background-color: #ede9fe;
+  color: #6d28d9;
 }
 
 .vd-cal-chip--blocked {
   background-color: #fee2e2;
   color: #991b1b;
+}
+
+.vd-drawer-footer-note {
+  font-size: 12px;
+  color: #8a5300;
+  background: #fff7e6;
+  border: 1px solid #f5dfa8;
+  border-radius: 8px;
+  padding: 6px 10px;
+  margin-right: auto;
+}
+
+.vd-msg-pay-link {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.18);
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
 }
 
 /* Side Day Inspector Panel */

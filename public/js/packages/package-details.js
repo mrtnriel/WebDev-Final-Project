@@ -183,7 +183,7 @@
       const avgRating = Number(studio?.average_rating || 0);
       const totalReviews = Number(studio?.total_reviews || reviews.length || 0);
 
-      if (ratingScoreEl) ratingScoreEl.textContent = totalReviews > 0 ? avgRating.toFixed(1) : "5.0";
+      if (ratingScoreEl) ratingScoreEl.textContent = totalReviews > 0 ? avgRating.toFixed(1) : "0.0";
       if (ratingCountEl) {
         ratingCountEl.textContent =
           totalReviews > 0
@@ -191,46 +191,96 @@
             : "No reviews yet";
       }
 
-      // Hydrate 5-star to 1-star percentage bars dynamically from real studio reviews
+      // Hydrate 5-star to 1-star percentage bars dynamically from real studio reviews (QA-03)
       const starCounts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-      reviews.forEach((r) => {
-        const star = Math.min(5, Math.max(1, Math.round(Number(r.rating || 5))));
-        starCounts[star] += 1;
-      });
+      if (studio?.rating_breakdown) {
+        [1, 2, 3, 4, 5].forEach((s) => {
+          starCounts[s] = Number(studio.rating_breakdown[String(s)] || 0);
+        });
+      } else {
+        reviews.forEach((r) => {
+          const star = Math.min(5, Math.max(1, Math.round(Number(r.rating || 5))));
+          starCounts[star] += 1;
+        });
+      }
+      let activeStarFilter = null;
+
+      function renderReviewsList() {
+        if (!reviewsList) return;
+        const shown = activeStarFilter
+          ? reviews.filter((r) => Math.round(Number(r.rating || 0)) === activeStarFilter)
+          : reviews;
+
+        if (reviews.length === 0) {
+          reviewsList.innerHTML = `<p style="color:#4a4e52;padding:12px 0;">No verified client reviews yet for this studio.</p>`;
+          return;
+        }
+        if (shown.length === 0) {
+          reviewsList.innerHTML = `<p style="color:#4a4e52;padding:12px 0;">No ${activeStarFilter}-star reviews yet. <button type="button" id="pd-clear-star-filter" style="background:none;border:none;color:#5c0d10;font-weight:700;cursor:pointer;text-decoration:underline;">Show all reviews</button></p>`;
+          document.getElementById("pd-clear-star-filter")?.addEventListener("click", () => {
+            activeStarFilter = null;
+            updateBarSelection();
+            renderReviewsList();
+          });
+          return;
+        }
+        reviewsList.innerHTML = shown
+          .map(
+            (r) => `
+            <article class="pd-review-item" style="padding:14px 0;border-bottom:1px solid #eadfd5;">
+              <p class="pd-review-user">${escapeHtml(r.client_name || "Verified Client")}</p>
+              <p class="pd-review-stars">
+                <span class="pd-star">${"★".repeat(Number(r.rating || 0))}${"☆".repeat(Math.max(0, 5 - Number(r.rating || 0)))}</span>
+                <span class="pd-review-num">${Number(r.rating || 0).toFixed(1)}</span>
+              </p>
+              <p class="pd-review-text">${escapeHtml(r.comment || "")}</p>
+              ${
+                r.vendor_reply
+                  ? `<p style="margin:8px 0 0;padding-left:12px;border-left:3px solid #5c0d10;font-size:14px;color:#4a4e52;"><strong>Studio Reply:</strong> ${escapeHtml(r.vendor_reply)}</p>`
+                  : ""
+              }
+            </article>`
+          )
+          .join("");
+      }
+
+      function updateBarSelection() {
+        [5, 4, 3, 2, 1].forEach((star) => {
+          const row = document.querySelector(`[data-star-bar="${star}"]`);
+          if (!row) return;
+          row.classList.toggle("is-selected", activeStarFilter === star);
+          row.setAttribute("aria-pressed", String(activeStarFilter === star));
+        });
+      }
+
+      const denom = totalReviews > 0 ? totalReviews : reviews.length;
       [5, 4, 3, 2, 1].forEach((star) => {
         const row = document.querySelector(`[data-star-bar="${star}"]`);
         if (!row) return;
-        const pct = reviews.length > 0 ? Math.round((starCounts[star] / reviews.length) * 100) : 0;
+        const pct = denom > 0 ? Math.round((starCounts[star] / denom) * 100) : 0;
         const fill = row.querySelector(".pd-bar-fill");
         const pctEl = row.querySelector(".pd-bar-pct");
         if (fill) fill.style.width = `${pct}%`;
         if (pctEl) pctEl.textContent = `${pct}%`;
+        row.style.cursor = "pointer";
+        row.setAttribute("role", "button");
+        row.setAttribute("tabindex", "0");
+        row.setAttribute("aria-pressed", "false");
+        const toggleStar = () => {
+          activeStarFilter = activeStarFilter === star ? null : star;
+          updateBarSelection();
+          renderReviewsList();
+        };
+        row.addEventListener("click", toggleStar);
+        row.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            toggleStar();
+          }
+        });
       });
 
-      if (reviewsList) {
-        if (reviews.length === 0) {
-          reviewsList.innerHTML = `<p style="color:#4a4e52;padding:12px 0;">No verified client reviews yet for this studio.</p>`;
-        } else {
-          reviewsList.innerHTML = reviews
-            .map(
-              (r) => `
-              <article class="pd-review-item" style="padding:14px 0;border-bottom:1px solid #eadfd5;">
-                <p class="pd-review-user">${escapeHtml(r.client_name || "Verified Client")}</p>
-                <p class="pd-review-stars">
-                  <span class="pd-star">${"★".repeat(Number(r.rating || 5))}${"☆".repeat(Math.max(0, 5 - Number(r.rating || 5)))}</span>
-                  <span class="pd-review-num">${Number(r.rating || 5).toFixed(1)}</span>
-                </p>
-                <p class="pd-review-text">${escapeHtml(r.comment || "")}</p>
-                ${
-                  r.vendor_reply
-                    ? `<p style="margin:8px 0 0;padding-left:12px;border-left:3px solid #5c0d10;font-size:14px;color:#4a4e52;"><strong>Studio Reply:</strong> ${escapeHtml(r.vendor_reply)}</p>`
-                    : ""
-                }
-              </article>`
-            )
-            .join("");
-        }
-      }
+      renderReviewsList();
 
       // Render "You may also like" with sibling packages (or other marketplace packages)
       if (relatedGridEl) {

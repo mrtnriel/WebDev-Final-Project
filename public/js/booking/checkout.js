@@ -593,7 +593,10 @@
               <div class="co-modal-line co-modal-line--bold"><span>${isFullPlan ? "Full Amount Paid (100%)" : "30% Downpayment Paid"}</span><span>${formatPeso(paidNow)}</span></div>
               <div class="co-modal-line"><span>Remaining Balance</span><span>${formatPeso(remBal)}</span></div>
             </div>
-            <a href="../client/booking-detail.html?id=${encodeURIComponent(booking.bookingId)}" class="modal-action-btn" style="text-align:center;">View Booking Details</a>
+            <div class="co-modal-actions">
+              <a href="../client/booking-detail.html?id=${encodeURIComponent(booking.bookingId)}" class="modal-action-btn" style="text-align:center;">View Booking Details</a>
+              <a href="../client/payments.html?receipt=${encodeURIComponent(booking.bookingId)}" class="modal-action-btn modal-action-btn--secondary" style="text-align:center;">View Receipt</a>
+            </div>
           `,
         });
       } catch (err) {

@@ -54,6 +54,7 @@
                   id="filter-search"
                   name="search"
                   class="pkg-control pkg-control--input"
+                  placeholder="Search packages or studios..."
                   autocomplete="off"
                 />
                 <svg class="pkg-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -82,21 +83,33 @@
               </div>
             </div>
 
-            <!-- LOCATION / SERVICE AREA -->
+            <!-- STUDIO (QA-14) -->
             <div class="pkg-field">
-              <label class="pkg-field-label" for="filter-location">LOCATION / SERVICE AREA</label>
+              <label class="pkg-field-label" for="filter-studio">STUDIO</label>
               <div class="pkg-control-wrap">
-                <select id="filter-location" name="location" class="pkg-control pkg-control--select">
-                  <option value="">Any Location</option>
-                  <option value="Makati City">Makati City</option>
-                  <option value="Pasay City">Pasay City</option>
-                  <option value="Quezon City">Quezon City</option>
-                  <option value="Taguig">Taguig / BGC</option>
-                  <option value="Manila">Manila</option>
+                <select id="filter-studio" name="studio" class="pkg-control pkg-control--select">
+                  <option value="">All Studios</option>
                 </select>
                 <svg class="pkg-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                   <path d="M4 6l4 4 4-4" stroke="#1e1c1a" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
+              </div>
+            </div>
+
+            <!-- LOCATION / SERVICE AREA (QA-17: Searchable) -->
+            <div class="pkg-field">
+              <label class="pkg-field-label" for="filter-location">LOCATION / SERVICE AREA</label>
+              <div class="pkg-control-wrap">
+                <input
+                  type="search"
+                  id="filter-location"
+                  name="location"
+                  list="pkg-location-list"
+                  class="pkg-control pkg-control--input"
+                  placeholder="Search city or area..."
+                  autocomplete="off"
+                />
+                <datalist id="pkg-location-list"></datalist>
               </div>
             </div>
 

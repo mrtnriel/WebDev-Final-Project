@@ -126,23 +126,29 @@
 
   function openReviewModal(booking, existingReview = null) {
     const isEdit = Boolean(existingReview && existingReview.review_id);
-    let selectedRating = isEdit ? Number(existingReview.rating || 5) : 5;
+    let selectedRating = isEdit ? Number(existingReview.rating || 5) : 0;
+    let hoverRating = 0;
+    const labels = ["Select a rating", "1 / 5 — Poor", "2 / 5 — Fair", "3 / 5 — Good", "4 / 5 — Great", "5 / 5 — Excellent"];
+
     openModal({
       eyebrow: isEdit ? "EDIT VERIFIED REVIEW" : "VERIFIED EVENT REVIEW",
       title: isEdit ? `Edit Review for ${booking.studio_name}` : `Rate ${booking.studio_name}`,
       html: `
         <p style="margin-top:0;">${isEdit ? "Update" : "Share"} your experience with <strong>${escapeHtml(booking.package_name)}</strong> on ${escapeHtml(formatShortDate(booking.event_date))}.</p>
-        <div class="cp-star-picker" id="cp-review-stars" role="radiogroup" aria-label="Star rating">
-          ${[1, 2, 3, 4, 5]
-            .map(
-              (n) =>
-                `<button type="button" class="cp-star-btn ${n <= selectedRating ? "is-active" : ""}" data-star="${n}" aria-label="${n} stars">★</button>`
-            )
-            .join("")}
+        <div class="cp-star-picker-wrap">
+          <div class="cp-star-picker" id="cp-review-stars" role="radiogroup" aria-label="Star rating">
+            ${[1, 2, 3, 4, 5]
+              .map(
+                (n) =>
+                  `<button type="button" class="cp-star-btn ${n <= selectedRating ? "is-active" : ""}" data-star="${n}" role="radio" aria-checked="${n === selectedRating}" aria-label="${n} star${n > 1 ? "s" : ""}">★</button>`
+              )
+              .join("")}
+          </div>
+          <span class="cp-star-label" id="cp-star-label">${labels[selectedRating] || labels[0]}</span>
         </div>
         <textarea id="cp-review-comment" class="cp-input" style="height:110px;resize:vertical;padding-top:12px;" placeholder="How were the booth quality, prints, and attendants?">${escapeHtml(existingReview?.comment || "")}</textarea>
         <p id="cp-review-err" style="color:#a61b1b;font-size:13px;font-weight:700;margin:8px 0 0;" hidden></p>
-        <div style="margin-top:16px;display:flex;justify-content:flex-end;gap:10px;">
+        <div class="flicksy-modal-actions">
           <button type="button" class="cp-btn cp-btn--ghost" id="cp-review-cancel">Cancel</button>
           <button type="button" class="cp-btn cp-btn--primary" id="cp-review-submit">${isEdit ? "Save Changes" : "Submit Review"}</button>
         </div>
@@ -150,10 +156,30 @@
     });
 
     const starBtns = Array.from(document.querySelectorAll("#cp-review-stars .cp-star-btn"));
+    const starLabelEl = document.getElementById("cp-star-label");
+
+    function paintStars() {
+      const active = hoverRating || selectedRating;
+      starBtns.forEach((b) => {
+        const n = Number(b.dataset.star);
+        b.classList.toggle("is-active", n <= active);
+        b.setAttribute("aria-checked", String(n === selectedRating));
+      });
+      if (starLabelEl) starLabelEl.textContent = labels[active] || labels[0];
+    }
+
     starBtns.forEach((btn) => {
+      btn.addEventListener("mouseenter", () => {
+        hoverRating = Number(btn.dataset.star);
+        paintStars();
+      });
+      btn.addEventListener("mouseleave", () => {
+        hoverRating = 0;
+        paintStars();
+      });
       btn.addEventListener("click", () => {
         selectedRating = Number(btn.dataset.star);
-        starBtns.forEach((b) => b.classList.toggle("is-active", Number(b.dataset.star) <= selectedRating));
+        paintStars();
       });
     });
 
@@ -162,6 +188,13 @@
       const submitBtn = document.getElementById("cp-review-submit");
       const errEl = document.getElementById("cp-review-err");
       const comment = (document.getElementById("cp-review-comment")?.value || "").trim();
+      if (selectedRating < 1 || selectedRating > 5) {
+        if (errEl) {
+          errEl.textContent = "Please select a star rating from 1 to 5 before submitting.";
+          errEl.hidden = false;
+        }
+        return;
+      }
       submitBtn.disabled = true;
       submitBtn.textContent = isEdit ? "Saving..." : "Submitting...";
       if (errEl) errEl.hidden = true;
@@ -332,19 +365,28 @@
     );
     const downpaymentDue = Math.round(Number(b.total_amount || 0) * 0.3 * 100) / 100;
 
+    const isFullyPaid = b.payment_status === "fully_paid" || (Number(b.amount_paid || 0) >= Number(b.total_amount || 0) && Number(b.total_amount || 0) > 0);
     let paymentStatusLine = "No payment collected";
     if (status === "pending") {
       paymentStatusLine = `Payment: Pending · 30% Downpayment upon approval: ${formatPeso(downpaymentDue)}`;
     } else if (status === "approved" || status === "payment_pending") {
       paymentStatusLine = `30% Downpayment Required: ${formatPeso(downpaymentDue)}`;
     } else if (["confirmed", "dispatched", "on_site"].includes(status)) {
-      paymentStatusLine = `30% Downpayment Paid (${formatPeso(downpaymentDue)})`;
+      paymentStatusLine = isFullyPaid
+        ? `Paid in Full (${formatPeso(b.total_amount)})`
+        : `30% Downpayment Paid (${formatPeso(downpaymentDue)})`;
     } else if (isCompleted) {
-      paymentStatusLine = `Event Completed · 30% Downpayment Paid (${formatPeso(downpaymentDue)})`;
+      paymentStatusLine = isFullyPaid
+        ? `Event Completed · Paid in Full (${formatPeso(b.total_amount)})`
+        : `Event Completed · 30% Downpayment Paid (${formatPeso(downpaymentDue)})`;
     } else if (status === "rejected") {
-      paymentStatusLine = "Booking declined by studio · No payment collected";
+      paymentStatusLine = b.cancellation_reason
+        ? `Declined: ${b.cancellation_reason}`
+        : "Booking declined by studio · No payment collected";
     } else if (status === "cancelled") {
-      paymentStatusLine = "Booking cancelled";
+      paymentStatusLine = b.cancellation_reason
+        ? `Cancelled: ${b.cancellation_reason}`
+        : "Booking cancelled";
     }
 
     const needsPayment = status === "approved" || status === "payment_pending";

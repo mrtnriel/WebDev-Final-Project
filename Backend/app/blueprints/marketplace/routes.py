@@ -47,6 +47,15 @@ def get_studios():
     location = request.args.get('location', '').strip()
     search = request.args.get('search', '').strip()
     sort_by = request.args.get('sort_by', 'rating').strip().lower()
+    min_price = request.args.get('min_price', type=float)
+    max_price = request.args.get('max_price', type=float)
+    event_date_str = (request.args.get('date') or request.args.get('event_date') or '').strip()
+    event_date = None
+    if event_date_str:
+        try:
+            event_date = datetime.strptime(event_date_str, '%Y-%m-%d').date()
+        except ValueError:
+            return error_response("Invalid date format. Use YYYY-MM-DD.", 400)
 
     query = """
         SELECT 
@@ -91,8 +100,38 @@ def get_studios():
         params.extend([f"%{location}%", f"%{location}%"])
 
     if search:
-        query += " AND (s.studio_name ILIKE %s OR s.description ILIKE %s)"
-        params.extend([f"%{search}%", f"%{search}%"])
+        query += " AND (s.studio_name ILIKE %s OR s.description ILIKE %s OR s.location ILIKE %s OR s.service_areas ILIKE %s)"
+        params.extend([f"%{search}%", f"%{search}%", f"%{search}%", f"%{search}%"])
+
+    # QA-16: Filter out studios blocked or at max capacity on selected event date
+    if event_date:
+        query += """
+            AND NOT EXISTS (
+                SELECT 1 FROM studio_availability sa
+                WHERE sa.studio_id = s.studio_id
+                  AND sa.date = %s
+                  AND sa.is_available = FALSE
+                  AND sa.booking_id IS NULL
+            )
+            AND (
+                SELECT COUNT(*) FROM bookings b_cap
+                WHERE b_cap.studio_id = s.studio_id
+                  AND b_cap.event_date = %s
+                  AND b_cap.status NOT IN ('cancelled', 'rejected')
+            ) < s.max_bookings_per_day
+        """
+        params.extend([event_date, event_date])
+
+    # QA-15: Custom min/max price filtering against active packages
+    if min_price is not None and max_price is not None:
+        query += " AND EXISTS (SELECT 1 FROM packages pf WHERE pf.studio_id = s.studio_id AND pf.is_active = TRUE AND pf.price >= %s AND pf.price <= %s)"
+        params.extend([min_price, max_price])
+    elif min_price is not None:
+        query += " AND EXISTS (SELECT 1 FROM packages pf WHERE pf.studio_id = s.studio_id AND pf.is_active = TRUE AND pf.price >= %s)"
+        params.append(min_price)
+    elif max_price is not None:
+        query += " AND EXISTS (SELECT 1 FROM packages pf WHERE pf.studio_id = s.studio_id AND pf.is_active = TRUE AND pf.price <= %s)"
+        params.append(max_price)
 
     query += " GROUP BY s.studio_id"
 
@@ -221,7 +260,16 @@ def get_studio_detail(studio_id):
                 WHERE r.studio_id = %s
                 ORDER BY r.created_at DESC;
             """, (studio_id,))
-            studio_data['reviews'] = _format_rows(cur.fetchall())
+            reviews_rows = _format_rows(cur.fetchall())
+            studio_data['reviews'] = reviews_rows
+
+            # QA-03: Provide explicit 1-5 star breakdown counts for rating bars
+            breakdown = {"5": 0, "4": 0, "3": 0, "2": 0, "1": 0}
+            for rev in reviews_rows:
+                key = str(int(rev.get('rating') or 0))
+                if key in breakdown:
+                    breakdown[key] += 1
+            studio_data['rating_breakdown'] = breakdown
 
         return success_response(studio_data, "Studio details fetched successfully.")
     except Exception as e:
@@ -309,9 +357,19 @@ def get_studio_calendar(studio_id):
 # ------------------------------------------------------------
 @marketplace_bp.route('/packages', methods=['GET'])
 def get_packages():
+    studio_id = request.args.get('studio_id', type=int)
+    min_price = request.args.get('min_price', type=float)
     max_price = request.args.get('max_price', type=float)
     min_duration = request.args.get('min_duration', type=int)
+    location = request.args.get('location', '').strip()
     search = request.args.get('search', '').strip()
+    event_date_str = (request.args.get('date') or request.args.get('event_date') or '').strip()
+    event_date = None
+    if event_date_str:
+        try:
+            event_date = datetime.strptime(event_date_str, '%Y-%m-%d').date()
+        except ValueError:
+            return error_response("Invalid date format. Use YYYY-MM-DD.", 400)
 
     query = """
         SELECT 
@@ -319,6 +377,7 @@ def get_packages():
             p.studio_id,
             s.studio_name,
             s.location AS studio_location,
+            s.service_areas AS studio_service_areas,
             s.logo_url AS studio_logo,
             p.name AS package_name,
             p.description,
@@ -328,11 +387,20 @@ def get_packages():
             p.image_url
         FROM packages p
         JOIN studios s ON p.studio_id = s.studio_id
-        WHERE p.is_active = TRUE AND s.status = 'active'
+        JOIN users u ON s.vendor_id = u.user_id
+        WHERE p.is_active = TRUE AND s.status = 'active' AND u.account_status = 'active'
     """
     params = []
 
-    if max_price:
+    if studio_id:
+        query += " AND p.studio_id = %s"
+        params.append(studio_id)
+
+    if min_price is not None:
+        query += " AND p.price >= %s"
+        params.append(min_price)
+
+    if max_price is not None:
         query += " AND p.price <= %s"
         params.append(max_price)
 
@@ -340,9 +408,31 @@ def get_packages():
         query += " AND p.duration_hours >= %s"
         params.append(min_duration)
 
+    if location:
+        query += " AND (s.location ILIKE %s OR s.service_areas ILIKE %s)"
+        params.extend([f"%{location}%", f"%{location}%"])
+
+    if event_date:
+        query += """
+            AND NOT EXISTS (
+                SELECT 1 FROM studio_availability sa
+                WHERE sa.studio_id = s.studio_id
+                  AND sa.date = %s
+                  AND sa.is_available = FALSE
+                  AND sa.booking_id IS NULL
+            )
+            AND (
+                SELECT COUNT(*) FROM bookings b_cap
+                WHERE b_cap.studio_id = s.studio_id
+                  AND b_cap.event_date = %s
+                  AND b_cap.status NOT IN ('cancelled', 'rejected')
+            ) < s.max_bookings_per_day
+        """
+        params.extend([event_date, event_date])
+
     if search:
-        query += " AND (p.name ILIKE %s OR p.description ILIKE %s OR s.studio_name ILIKE %s)"
-        params.extend([f"%{search}%", f"%{search}%", f"%{search}%"])
+        query += " AND (p.name ILIKE %s OR p.description ILIKE %s OR s.studio_name ILIKE %s OR s.location ILIKE %s OR s.service_areas ILIKE %s)"
+        params.extend([f"%{search}%", f"%{search}%", f"%{search}%", f"%{search}%", f"%{search}%"])
 
     query += " ORDER BY p.price ASC;"
 

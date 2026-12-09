@@ -6,6 +6,7 @@ from app.blueprints.payments import payments_bp
 from app.config import Config
 from app.db import get_db_cursor
 from app.utils.auth import token_required
+from app.utils.email_helper import send_booking_notification_email
 from app.utils.responses import success_response, error_response
 
 def _format_row(row):
@@ -44,14 +45,20 @@ def pay_downpayment():
     if payment_type not in ('downpayment', 'full'):
         return error_response("payment_type must be either 'downpayment' or 'full'.", 400)
 
+    email_payload = None
     try:
         with get_db_cursor(commit=True) as cur:
             # 1. Fetch booking & lock row to prevent concurrent duplicate payments
             cur.execute("""
-                SELECT b.booking_id, b.client_id, b.studio_id, b.total_amount, b.status, 
-                       s.vendor_id, s.studio_name
+                SELECT b.booking_id, b.client_id, b.studio_id, b.event_date, b.total_amount, b.status, 
+                       s.vendor_id, s.studio_name, p.name AS package_name,
+                       cu.email AS client_email, cu.full_name AS client_name,
+                       vu.email AS vendor_email, vu.full_name AS vendor_name
                 FROM bookings b
                 JOIN studios s ON b.studio_id = s.studio_id
+                JOIN packages p ON b.package_id = p.package_id
+                JOIN users cu ON b.client_id = cu.user_id
+                JOIN users vu ON s.vendor_id = vu.user_id
                 WHERE b.booking_id = %s
                 FOR UPDATE OF b;
             """, (booking_id,))
@@ -134,6 +141,46 @@ def pay_downpayment():
                 VALUES (%s, 'payment', %s, %s, %s);
             """, (client_id, client_msg, booking_id, f"/client/bookings/{booking_id}"))
 
+            email_payload = {
+                'client_email': booking['client_email'],
+                'client_name': booking['client_name'],
+                'vendor_email': booking['vendor_email'],
+                'vendor_name': booking['vendor_name'],
+                'studio_name': booking['studio_name'],
+                'package_name': booking['package_name'],
+                'event_date': str(booking['event_date']),
+                'total_amount': float(total_amount),
+                'client_msg': client_msg,
+                'vendor_msg': vendor_msg,
+            }
+
+        # QA-09: Dispatch async payment confirmation emails to client & vendor
+        if email_payload:
+            send_booking_notification_email(
+                to_email=email_payload['client_email'],
+                recipient_name=email_payload['client_name'],
+                event_type='payment_confirmed',
+                booking_id=booking_id,
+                studio_name=email_payload['studio_name'],
+                package_name=email_payload['package_name'],
+                event_date=email_payload['event_date'],
+                total_amount=email_payload['total_amount'],
+                custom_message=email_payload['client_msg'],
+                portal='client',
+            )
+            send_booking_notification_email(
+                to_email=email_payload['vendor_email'],
+                recipient_name=email_payload['vendor_name'],
+                event_type='payment_confirmed',
+                booking_id=booking_id,
+                studio_name=email_payload['studio_name'],
+                package_name=email_payload['package_name'],
+                event_date=email_payload['event_date'],
+                total_amount=email_payload['total_amount'],
+                custom_message=email_payload['vendor_msg'],
+                portal='vendor',
+            )
+
         success_msg = (
             "Full payment completed successfully. Booking is now confirmed and paid in full!"
             if is_full
@@ -182,13 +229,17 @@ def mark_balance_paid():
     if not booking_id:
         return error_response("booking_id is required.", 400)
 
+    email_payload = None
     try:
         with get_db_cursor(commit=True) as cur:
             cur.execute("""
-                SELECT b.booking_id, b.client_id, b.studio_id, b.total_amount, b.status,
-                       s.vendor_id, s.studio_name
+                SELECT b.booking_id, b.client_id, b.studio_id, b.event_date, b.total_amount, b.status,
+                       s.vendor_id, s.studio_name, p.name AS package_name,
+                       cu.email AS client_email, cu.full_name AS client_name
                 FROM bookings b
                 JOIN studios s ON b.studio_id = s.studio_id
+                JOIN packages p ON b.package_id = p.package_id
+                JOIN users cu ON b.client_id = cu.user_id
                 WHERE b.booking_id = %s;
             """, (booking_id,))
             booking = cur.fetchone()
@@ -261,15 +312,40 @@ def mark_balance_paid():
                 """, (booking_id, vendor_id, commission_rate, balance_commission, balance_net, receipt_url))
 
             # Notify client
+            balance_msg = f"Your remaining 70% balance (₱{float(balance_amount):,.2f}) for Booking #{booking_id} has been marked as paid by {booking['studio_name']}."
             cur.execute("""
                 INSERT INTO notifications (user_id, type, message, reference_id, action_url)
                 VALUES (%s, 'payment', %s, %s, %s);
             """, (
                 booking['client_id'],
-                f"Your remaining 70% balance (₱{float(balance_amount):,.2f}) for Booking #{booking_id} has been marked as paid by {booking['studio_name']}.",
+                balance_msg,
                 booking_id,
                 f"/client/bookings/{booking_id}"
             ))
+
+            email_payload = {
+                'email': booking['client_email'],
+                'name': booking['client_name'],
+                'studio_name': booking['studio_name'],
+                'package_name': booking['package_name'],
+                'event_date': str(booking['event_date']),
+                'total_amount': float(total_amount),
+                'msg': balance_msg,
+            }
+
+        if email_payload:
+            send_booking_notification_email(
+                to_email=email_payload['email'],
+                recipient_name=email_payload['name'],
+                event_type='balance_paid',
+                booking_id=booking_id,
+                studio_name=email_payload['studio_name'],
+                package_name=email_payload['package_name'],
+                event_date=email_payload['event_date'],
+                total_amount=email_payload['total_amount'],
+                custom_message=email_payload['msg'],
+                portal='client',
+            )
 
         return success_response({
             "booking_id": booking_id,
@@ -356,11 +432,20 @@ def get_receipt(booking_id):
                     b.client_id,
                     b.event_date,
                     b.event_time,
+                    b.event_type,
                     b.event_location,
+                    b.contact_name,
+                    b.contact_phone,
+                    b.contact_email,
+                    b.package_price_snapshot,
+                    b.travel_fee_snapshot,
                     b.total_amount,
+                    p.name AS package_name,
                     u.full_name AS client_name,
                     u.email AS client_email,
                     s.studio_name,
+                    s.location AS studio_location,
+                    s.logo_url AS studio_logo,
                     s.vendor_id,
                     c.commission_rate,
                     c.commission_amount,
@@ -369,6 +454,7 @@ def get_receipt(booking_id):
                 FROM bookings b
                 JOIN users u ON b.client_id = u.user_id
                 JOIN studios s ON b.studio_id = s.studio_id
+                JOIN packages p ON b.package_id = p.package_id
                 LEFT JOIN commissions c ON b.booking_id = c.booking_id
                 WHERE b.booking_id = %s;
             """, (booking_id,))
@@ -413,9 +499,20 @@ def get_receipt(booking_id):
                 if m and m not in methods:
                     methods.append(m)
 
+            # Fetch itemized booking addons for receipt breakdown (QA-06)
+            cur.execute("""
+                SELECT ba.addon_id, a.name, ba.quantity, ba.price_snapshot
+                FROM booking_addons ba
+                JOIN addons a ON ba.addon_id = a.addon_id
+                WHERE ba.booking_id = %s
+                ORDER BY a.name ASC;
+            """, (booking_id,))
+            addons_rows = _format_rows(cur.fetchall())
+
             receipt = _format_row(booking)
             receipt.pop('client_id', None)
             receipt.update({
+                'addons': addons_rows,
                 'amount_paid': float(amount_paid),
                 'remaining_balance': float(remaining_balance),
                 'is_fully_paid': remaining_balance <= Decimal('0.00'),

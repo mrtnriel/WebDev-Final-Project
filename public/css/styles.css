@@ -1800,53 +1800,83 @@ button {
   width: 100%;
   max-width: 560px;
   max-height: calc(100vh - 48px);
-  overflow-y: auto;
-  background-color: var(--cream);
-  color: var(--maroon-deep);
-  border: 3px solid var(--maroon-deep);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: var(--bg-surface);
+  color: var(--ink-dark);
+  border: 1px solid var(--border-subtle);
+  border-top: 4px solid var(--maroon-deep);
   border-radius: var(--radius-lg);
-  padding: 32px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  padding: 28px 30px;
+  box-shadow: 0 24px 60px rgba(20, 12, 12, 0.28);
 }
 
 .modal-close-btn {
   position: absolute;
-  top: 14px;
+  top: 16px;
   right: 16px;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  background-color: var(--maroon-deep);
-  color: var(--cream);
-  font-size: 24px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-subtle);
+  color: var(--ink-dark);
+  font-size: 20px;
   line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.modal-close-btn:hover {
+  background-color: var(--maroon-deep);
+  border-color: var(--maroon-deep);
+  color: var(--bg-white);
 }
 
 .modal-eyebrow {
-  font-family: var(--font-condensed);
-  font-size: 16px;
+  font-family: var(--font-heading);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--rust);
-  margin-bottom: 6px;
+  margin: 0 0 6px;
+  padding-right: 36px;
 }
 
 .modal-title {
-  font-family: var(--font-expanded);
-  font-size: 24px;
-  margin-bottom: 16px;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 1.25;
+  color: var(--maroon-deep);
+  margin: 0 0 14px;
+  padding-right: 36px;
 }
 
 .modal-body {
   font-family: var(--font-body);
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.55;
   color: var(--ink-dark);
   display: flex;
   flex-direction: column;
   gap: 14px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.flicksy-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  flex-wrap: wrap;
 }
 
 .modal-action-btn {
@@ -1854,26 +1884,61 @@ button {
   background-color: var(--maroon-deep);
   color: var(--bg-white);
   font-weight: 700;
-  font-size: 16px;
-  padding: 10px 22px;
+  font-size: 15px;
+  padding: 10px 20px;
   border-radius: var(--radius-md);
   margin-top: 6px;
+  border: 1.5px solid var(--maroon-deep);
   transition: background-color 160ms ease, transform 160ms var(--ease-out-expo);
 }
 
 .modal-action-btn:hover {
   background-color: var(--maroon-mid);
+  border-color: var(--maroon-mid);
   transform: translateY(-1px);
 }
 
 .modal-action-btn--secondary {
-  background-color: transparent;
+  background-color: var(--bg-surface);
   color: var(--maroon-deep);
-  border: 2px solid var(--maroon-deep);
+  border: 1.5px solid rgba(92, 13, 16, 0.35);
 }
 
 .modal-action-btn--secondary:hover {
-  background-color: rgba(92, 13, 16, 0.08);
+  background-color: rgba(92, 13, 16, 0.07);
+  border-color: var(--maroon-deep);
+}
+
+/* QA-21: Shared Standardized Back Button */
+.flicksy-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+  border: 1px solid rgba(92, 13, 16, 0.35);
+  color: var(--maroon-deep);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 160ms var(--ease-out-expo);
+}
+
+.flicksy-back-btn svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.flicksy-back-btn:hover {
+  background-color: var(--maroon-deep);
+  border-color: var(--maroon-deep);
+  color: var(--bg-white);
+  transform: translateY(-1px);
 }
 
 .flicksy-toast {

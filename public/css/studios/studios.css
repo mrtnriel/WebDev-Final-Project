@@ -150,6 +150,54 @@ body.studios-page {
   flex-shrink: 0;
 }
 
+/* QA-15 & QA-16: Date picker & Custom Price Range pill */
+.st-control--date {
+  padding-right: 18px;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+.st-control--date.has-value {
+  color: var(--ink-dark);
+}
+
+.st-price-range-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 16px;
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 999px;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.st-price-range-pill:focus-within {
+  border-color: var(--maroon-deep);
+  box-shadow: 0 0 0 3px rgba(92, 13, 16, 0.14);
+}
+
+.st-price-input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 14.5px;
+  color: var(--ink-dark);
+  outline: none;
+}
+
+.st-price-input::placeholder {
+  color: var(--ink-muted);
+}
+
+.st-price-sep {
+  color: var(--ink-muted);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
 /* ==========================================================================
    STUDIOS 3×2 GRID (Reuses .studio-card from styles.css)
    ========================================================================== */

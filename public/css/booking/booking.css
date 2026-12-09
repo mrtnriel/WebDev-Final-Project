@@ -1254,15 +1254,10 @@ body.booking-page {
   transform: scale(0.98);
 }
 
-/* Modal Summary Helpers */
-.booking-page .flicksy-modal {
-  max-height: calc(100vh - 48px);
-  overflow-y: auto;
-}
-
+/* Modal Summary Helpers (QA-19: inherits unified .flicksy-modal sizing/scroll) */
 .bk-modal-box {
-  background-color: rgba(255, 255, 255, 0.78);
-  border: 1px solid rgba(92, 13, 16, 0.22);
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
   border-radius: 10px;
   padding: 14px 16px;
   display: grid;

@@ -39,7 +39,6 @@
   let currentPkg = null;
 
   const pkgImgEl = document.getElementById("bk-pkg-img");
-  const pkgBadgeEl = document.getElementById("bk-pkg-badge");
   const pkgNameEl = document.getElementById("bk-pkg-name");
   const pkgStudioEl = document.getElementById("bk-pkg-studio");
   const pkgPriceEl = document.getElementById("bk-pkg-price");
@@ -327,7 +326,6 @@
       pkgImgEl.src = resolvedImg;
       pkgImgEl.alt = `${currentPkg.name} photobooth`;
     }
-    if (pkgBadgeEl) pkgBadgeEl.textContent = currentPkg.badge || "Photobooth Package";
     if (pkgNameEl) pkgNameEl.textContent = currentPkg.name;
     if (pkgStudioEl) pkgStudioEl.textContent = currentPkg.studio_name;
     if (pkgPriceEl) pkgPriceEl.textContent = formatPeso(currentPkg.price);
@@ -819,10 +817,22 @@
     modalCloseBtn.focus();
   }
 
+  let isSubmittingBooking = false;
+  let submittedBookingId = null;
+  const bookingIdempotencyKey =
+    (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function")
+      ? `bk-${crypto.randomUUID()}`
+      : `bk-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+
   function closeModal() {
     if (!modalBackdrop) return;
     modalBackdrop.hidden = true;
     modalBackdrop.setAttribute("aria-hidden", "true");
+    // QA-01: Once a reservation is submitted, closing the confirmation modal redirects to My Bookings
+    if (submittedBookingId) {
+      window.location.href = `../client/booking-detail.html?id=${encodeURIComponent(submittedBookingId)}`;
+      return;
+    }
     if (lastFocusedEl && typeof lastFocusedEl.focus === "function") {
       lastFocusedEl.focus();
     }
@@ -976,6 +986,13 @@
   });
 
   async function submitBookingRequest() {
+    // QA-01: Block duplicate submissions while in-flight or after already submitted
+    if (isSubmittingBooking) return;
+    if (submittedBookingId) {
+      window.location.href = `../client/booking-detail.html?id=${encodeURIComponent(submittedBookingId)}`;
+      return;
+    }
+
     let firstInvalid = null;
 
     requiredFields.forEach((id) => {
@@ -1058,6 +1075,7 @@
     const templateId = templateIdsPayload.length > 0 ? templateIdsPayload[0] : null;
 
     const originalBtnText = checkoutBtn.textContent;
+    isSubmittingBooking = true;
     checkoutBtn.disabled = true;
     checkoutBtn.textContent = "Submitting Reservation...";
 
@@ -1075,6 +1093,7 @@
         contact_phone: phone,
         contact_email: email,
         addons: addonsPayload,
+        idempotency_key: bookingIdempotencyKey,
       };
       if (templateIdsPayload.length > 0) {
         bookingPayload.template_ids = templateIdsPayload;
@@ -1083,6 +1102,7 @@
       const bookingRes = await api.post("/bookings", bookingPayload);
 
       const created = bookingRes.data;
+      submittedBookingId = created.booking_id;
       const serverTotal = Number(created.total_amount ?? grandTotal);
       const serverDownpayment = Number(created.downpayment_due_upon_acceptance ?? Math.round(serverTotal * 0.3 * 100) / 100);
       const formattedEventDate = new Date(`${eventDate}T00:00:00`).toLocaleDateString("en-US", {
@@ -1124,8 +1144,10 @@
         // Ignore storage errors
       }
 
-      checkoutBtn.disabled = false;
-      checkoutBtn.textContent = originalBtnText;
+      // QA-01: Keep submit button locked after successful submission
+      checkoutBtn.disabled = true;
+      checkoutBtn.textContent = "Reservation Submitted";
+      isSubmittingBooking = false;
 
       openModal({
         eyebrow: `BOOKING REFERENCE #${created.booking_id}`,
@@ -1187,6 +1209,7 @@
       });
       document.getElementById("bk-conf-close-btn")?.addEventListener("click", closeModal);
     } catch (err) {
+      isSubmittingBooking = false;
       showToast(err.message || "Could not submit booking request.");
       checkoutBtn.disabled = false;
       checkoutBtn.textContent = originalBtnText;

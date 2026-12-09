@@ -26,7 +26,10 @@ def list_conversations():
     user_id = user['user_id']
     role = user['role']
 
-    query = """
+    archived_param = (request.args.get('archived') or 'all').strip().lower()
+    archive_col = 'c.client_archived' if role == 'client' else ('c.vendor_archived' if role == 'vendor' else 'FALSE')
+
+    query = f"""
         SELECT 
             c.conversation_id,
             c.client_id,
@@ -37,6 +40,7 @@ def list_conversations():
             s.logo_url AS studio_logo,
             s.vendor_id,
             c.created_at,
+            {archive_col} AS is_archived,
             (
                 SELECT body FROM messages m 
                 WHERE m.conversation_id = c.conversation_id 
@@ -58,13 +62,25 @@ def list_conversations():
         JOIN studios s ON c.studio_id = s.studio_id
     """
     params = [user_id]
+    where_clauses = []
 
     if role == 'client':
-        query += " WHERE c.client_id = %s"
+        where_clauses.append("c.client_id = %s")
         params.append(user_id)
+        if archived_param == 'true':
+            where_clauses.append("c.client_archived = TRUE")
+        elif archived_param == 'false':
+            where_clauses.append("c.client_archived = FALSE")
     elif role == 'vendor':
-        query += " WHERE s.vendor_id = %s"
+        where_clauses.append("s.vendor_id = %s")
         params.append(user_id)
+        if archived_param == 'true':
+            where_clauses.append("c.vendor_archived = TRUE")
+        elif archived_param == 'false':
+            where_clauses.append("c.vendor_archived = FALSE")
+
+    if where_clauses:
+        query += " WHERE " + " AND ".join(where_clauses)
 
     query += " ORDER BY last_message_time DESC NULLS LAST, c.created_at DESC;"
 
@@ -220,6 +236,13 @@ def send_message(conversation_id):
             """, (conversation_id, user_id, body, attachment_url if attachment_url else None))
             new_msg = _format_row(cur.fetchone())
 
+            # QA-07: Unarchive conversation for both participants when new activity arrives
+            cur.execute("""
+                UPDATE conversations
+                SET client_archived = FALSE, vendor_archived = FALSE
+                WHERE conversation_id = %s;
+            """, (conversation_id,))
+
             # Notify the other participant
             recipient_id = conv['vendor_id'] if user_id == conv['client_id'] else conv['client_id']
             sender_title = user.get('full_name', 'Someone')
@@ -282,5 +305,55 @@ def delete_message(conversation_id, message_id):
             """, (message_id, conversation_id, user_id))
 
         return success_response({"message_id": message_id}, "Message deleted successfully.")
+    except Exception as e:
+        return error_response(f"Database error: {str(e)}", 500)
+
+
+# ------------------------------------------------------------
+# 6. Archive / Unarchive Conversation (QA-07)
+# ------------------------------------------------------------
+@chat_bp.route('/<int:conversation_id>/archive', methods=['PATCH'])
+@token_required
+def toggle_archive_conversation(conversation_id):
+    user = request.current_user
+    user_id = user['user_id']
+    role = user['role']
+    data = request.get_json(silent=True) or {}
+
+    if role not in ('client', 'vendor'):
+        return error_response("Only clients and studio vendors can archive conversations.", 403)
+
+    archived = data.get('archived')
+    try:
+        with get_db_cursor(commit=True) as cur:
+            cur.execute("""
+                SELECT c.conversation_id, c.client_id, c.client_archived, c.vendor_archived, s.vendor_id
+                FROM conversations c
+                JOIN studios s ON c.studio_id = s.studio_id
+                WHERE c.conversation_id = %s;
+            """, (conversation_id,))
+            conv = cur.fetchone()
+            if not conv:
+                return error_response("Conversation not found.", 404)
+
+            if role == 'client':
+                if conv['client_id'] != user_id:
+                    return error_response("Unauthorized.", 403)
+                new_val = (not bool(conv['client_archived'])) if archived is None else bool(archived)
+                cur.execute(
+                    "UPDATE conversations SET client_archived = %s WHERE conversation_id = %s;",
+                    (new_val, conversation_id)
+                )
+            else:
+                if conv['vendor_id'] != user_id:
+                    return error_response("Unauthorized.", 403)
+                new_val = (not bool(conv['vendor_archived'])) if archived is None else bool(archived)
+                cur.execute(
+                    "UPDATE conversations SET vendor_archived = %s WHERE conversation_id = %s;",
+                    (new_val, conversation_id)
+                )
+
+        msg = "Conversation archived." if new_val else "Conversation restored to inbox."
+        return success_response({"conversation_id": conversation_id, "is_archived": new_val}, msg)
     except Exception as e:
         return error_response(f"Database error: {str(e)}", 500)

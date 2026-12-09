@@ -199,7 +199,7 @@
       : "../../assets/placeholder-image.webp";
     const ratingVal = Number(studio.average_rating || 0);
     const reviewCount = Number(studio.total_reviews || 0);
-    const ratingText = reviewCount > 0 ? ratingVal.toFixed(1) : "5.0";
+    const ratingText = reviewCount > 0 ? ratingVal.toFixed(1) : "0.0";
     const leadKey = mapBookAheadToLeadKey(studio.book_ahead);
     const locationBlob = [studio.location, studio.service_areas].filter(Boolean).join(",");
 
@@ -332,6 +332,7 @@
 
       gridEl.innerHTML = studios.map(renderStudioCard).join("");
       studioCards = Array.from(gridEl.querySelectorAll(".studio-card"));
+      populateLocationDatalist(studios);
       bindSaveButtons();
       applyFilters();
     } catch (err) {
@@ -340,32 +341,81 @@
     }
   }
 
+  const locationDatalist = document.getElementById("st-location-list");
+  const priceMinInput = document.getElementById("st-price-min");
+  const priceMaxInput = document.getElementById("st-price-max");
+  let lastLoadedDateFilter = "";
+
+  // Restrict past dates on the event date picker (QA-16)
+  if (dateSelect) {
+    const now = new Date();
+    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    dateSelect.min = todayIso;
+  }
+
+  function populateLocationDatalist(studios) {
+    if (!locationDatalist) return;
+    const set = new Set();
+    (studios || []).forEach((s) => {
+      String(s.location || "").split(",").forEach((p) => { const v = p.trim(); if (v) set.add(v); });
+      String(s.service_areas || "").split(",").forEach((p) => { const v = p.trim(); if (v) set.add(v); });
+    });
+    locationDatalist.innerHTML = Array.from(set)
+      .sort((a, b) => a.localeCompare(b))
+      .map((loc) => `<option value="${escapeHtml(loc)}"></option>`)
+      .join("");
+  }
+
+  async function reloadStudiosForDate(dateVal) {
+    if (!api || !gridEl) return;
+    const query = dateVal ? `/marketplace/studios?date=${encodeURIComponent(dateVal)}` : "/marketplace/studios";
+    gridEl.setAttribute("aria-busy", "true");
+    try {
+      const res = await api.get(query);
+      const studios = Array.isArray(res.data) ? res.data : [];
+      gridEl.setAttribute("aria-busy", "false");
+      if (studios.length === 0) {
+        gridEl.innerHTML = "";
+        studioCards = [];
+        if (emptyStateEl) emptyStateEl.hidden = false;
+        return;
+      }
+      gridEl.innerHTML = studios.map(renderStudioCard).join("");
+      studioCards = Array.from(gridEl.querySelectorAll(".studio-card"));
+      bindSaveButtons();
+      applyFilters();
+    } catch (err) {
+      gridEl.setAttribute("aria-busy", "false");
+      showToast(err.message || "Could not filter studios for that date.");
+    }
+  }
+
   /* ------------------------------------------------------------------------
      4. Live Filtering
      ------------------------------------------------------------------------ */
-  function matchesPrice(price, key) {
-    if (!key) return true;
-    if (key === "under-5000") return price < 5000;
-    if (key === "5000-15000") return price >= 5000 && price <= 15000;
-    if (key === "above-15000") return price > 15000;
-    return true;
-  }
-
-  function matchesLead(lead, key) {
-    if (!key) return true;
-    if (key === "2-weeks") return lead === "2-weeks";
-    if (key === "1-month") return lead === "2-weeks" || lead === "1-month";
+  function matchesCustomPrice(price, minVal, maxVal) {
+    if (minVal === null && maxVal === null) return true;
+    if (price <= 0) return false;
+    if (minVal !== null && price < minVal) return false;
+    if (maxVal !== null && price > maxVal) return false;
     return true;
   }
 
   function applyFilters() {
     const occasion = occasionSelect?.value || "";
     const query = (searchInput?.value || "").trim().toLowerCase();
-    const location = (locationSelect?.value || "").toLowerCase();
-    const lead = dateSelect?.value || "";
-    const priceKey = priceSelect?.value || "";
+    const location = (locationSelect?.value || "").trim().toLowerCase();
+    const rawMin = (priceMinInput?.value || "").trim();
+    const rawMax = (priceMaxInput?.value || "").trim();
+    const minPrice = rawMin !== "" && Number.isFinite(Number(rawMin)) ? Number(rawMin) : null;
+    const maxPrice = rawMax !== "" && Number.isFinite(Number(rawMax)) ? Number(rawMax) : null;
 
-    [occasionSelect, locationSelect, dateSelect, priceSelect].forEach((sel) => {
+    if (minPrice !== null && maxPrice !== null && minPrice > maxPrice) {
+      showToast("Minimum price cannot exceed maximum price.");
+      return;
+    }
+
+    [occasionSelect, locationSelect, dateSelect].forEach((sel) => {
       if (sel) sel.classList.toggle("has-value", Boolean(sel.value));
     });
 
@@ -375,7 +425,6 @@
       const keywords = (card.dataset.keywords || "").toLowerCase();
       const categories = (card.dataset.categories || "").split(",");
       const locationsBlob = (card.dataset.location || "").toLowerCase();
-      const cardLead = card.dataset.lead || "";
       const cardPrice = Number(card.dataset.price || 0);
 
       const okOccasion =
@@ -384,12 +433,11 @@
       const okSearch = !query || name.includes(query) || keywords.includes(query);
       const okLocation =
         !location ||
-        locationsBlob.includes(location) ||
+        locationsBlob.includes(location.replace(" city", "")) ||
         (location.includes("bgc") && (locationsBlob.includes("bgc") || locationsBlob.includes("taguig")));
-      const okLead = matchesLead(cardLead, lead);
-      const okPrice = matchesPrice(cardPrice, priceKey);
+      const okPrice = matchesCustomPrice(cardPrice, minPrice, maxPrice);
 
-      const show = okOccasion && okSearch && okLocation && okLead && okPrice;
+      const show = okOccasion && okSearch && okLocation && okPrice;
       card.style.display = show ? "" : "none";
       if (show) visible += 1;
     });
@@ -397,20 +445,36 @@
     if (emptyStateEl) emptyStateEl.hidden = visible > 0;
   }
 
-  [occasionSelect, searchInput, locationSelect, dateSelect, priceSelect].forEach((el) => {
+  [occasionSelect, searchInput, locationSelect, priceMinInput, priceMaxInput].forEach((el) => {
     if (!el) return;
     el.addEventListener("input", applyFilters);
     el.addEventListener("change", applyFilters);
   });
+
+  if (dateSelect) {
+    dateSelect.addEventListener("change", () => {
+      const val = (dateSelect.value || "").trim();
+      if (val === lastLoadedDateFilter) return;
+      lastLoadedDateFilter = val;
+      reloadStudiosForDate(val);
+    });
+  }
 
   if (resetBtn) {
     resetBtn.addEventListener("click", () => {
       if (occasionSelect) occasionSelect.value = "";
       if (searchInput) searchInput.value = "";
       if (locationSelect) locationSelect.value = "";
+      if (priceMinInput) priceMinInput.value = "";
+      if (priceMaxInput) priceMaxInput.value = "";
+      const hadDate = Boolean(lastLoadedDateFilter || dateSelect?.value);
       if (dateSelect) dateSelect.value = "";
-      if (priceSelect) priceSelect.value = "";
-      applyFilters();
+      lastLoadedDateFilter = "";
+      if (hadDate) {
+        reloadStudiosForDate("");
+      } else {
+        applyFilters();
+      }
       showToast("Filters reset.");
     });
   }

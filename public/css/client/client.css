@@ -511,8 +511,8 @@ body.client-page {
 .cp-stepper {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px;
 }
 
 .cp-step {
@@ -614,7 +614,7 @@ body.client-page {
   display: grid;
   grid-template-columns: minmax(0, 1.75fr) minmax(320px, 410px);
   gap: 24px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .cp-detail-left {
@@ -695,6 +695,11 @@ body.client-page {
   display: flex;
   flex-direction: column;
   gap: 18px;
+  height: 100%;
+}
+
+.cp-studio-summary #bd-message-btn {
+  margin-top: auto;
 }
 
 .cp-studio-head__top {
@@ -2527,25 +2532,76 @@ body.client-messages-page {
   transform: translateX(20px);
 }
 
-/* Star Rating Picker inside Review Modal */
+/* Star Rating Picker inside Review Modal (QA-04) */
+.cp-star-picker-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 4px 0 10px;
+  flex-wrap: wrap;
+}
+
 .cp-star-picker {
   display: inline-flex;
-  gap: 8px;
-  margin: 6px 0 12px;
+  gap: 6px;
 }
 
 .cp-star-btn {
   border: 0;
   background: transparent;
-  font-size: 28px;
+  font-size: 32px;
   line-height: 1;
-  color: var(--border-subtle);
+  color: #d6d2c6;
   cursor: pointer;
-  padding: 0;
+  padding: 4px;
+  transition: transform 140ms ease, color 140ms ease;
+}
+
+.cp-star-btn:hover {
+  transform: scale(1.14);
 }
 
 .cp-star-btn.is-active {
-  color: var(--gold);
+  color: #f59e0b;
+}
+
+.cp-star-label {
+  font-family: var(--font-heading);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+/* QA-07: Inbox archive button & clickable payment link */
+.cp-chat-archive-btn {
+  margin-left: auto;
+  height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.cp-msg-pay-link {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  background-color: var(--maroon-deep);
+  color: var(--bg-white);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.cp-msg-pay-link:hover {
+  background-color: var(--maroon-mid);
+}
+
+.cp-msg-link {
+  color: inherit;
+  text-decoration: underline;
+  word-break: break-all;
 }
 
 /* ==========================================================================

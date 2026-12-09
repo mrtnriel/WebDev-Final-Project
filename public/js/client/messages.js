@@ -247,17 +247,41 @@
     return escapeHtml((name || "S").charAt(0).toUpperCase());
   }
 
+  const archivedTabEl = document.getElementById("cm-archived-tab");
+  const archiveBtnEl = document.getElementById("cm-archive-btn");
+
+  function formatMessageBody(text) {
+    const escaped = escapeHtml(text || "");
+    return escaped
+      .replace(/(https?:\/\/[^\s<]+)/g, (url) => {
+        return `<a href="${url}" class="cp-msg-link" target="_blank" rel="noopener noreferrer">${url}</a>`;
+      })
+      .replace(/(\/pages\/booking\/checkout\.html\?booking_id=\d+)/g, (path) => {
+        const rel = `../booking/checkout.html?${path.split("?")[1]}`;
+        return `<a href="${rel}" class="cp-msg-pay-link">Proceed to Payment →</a>`;
+      })
+      .replace(/\n/g, "<br />");
+  }
+
   function updateUnreadCounters() {
-    const unreadThreads = conversations.filter((c) => Number(c.unread_count || 0) > 0).length;
+    const unreadThreads = conversations.filter((c) => !c.is_archived && Number(c.unread_count || 0) > 0).length;
+    const archivedThreads = conversations.filter((c) => Boolean(c.is_archived)).length;
     if (unreadBadgeEl) unreadBadgeEl.textContent = `${unreadThreads} unread`;
     if (unreadTabEl) unreadTabEl.textContent = `Unread (${unreadThreads})`;
+    if (archivedTabEl) archivedTabEl.textContent = `Archived (${archivedThreads})`;
   }
 
   function renderThreads() {
     updateUnreadCounters();
     const q = searchQuery.toLowerCase();
     const filtered = conversations.filter((c) => {
-      if (activeFilter === "unread" && Number(c.unread_count || 0) <= 0) return false;
+      const isArch = Boolean(c.is_archived);
+      if (activeFilter === "archived") {
+        if (!isArch) return false;
+      } else {
+        if (isArch) return false;
+        if (activeFilter === "unread" && Number(c.unread_count || 0) <= 0) return false;
+      }
       if (q && !(c.studio_name || "").toLowerCase().includes(q) && !(c.last_message || "").toLowerCase().includes(q)) {
         return false;
       }
@@ -265,7 +289,8 @@
     });
 
     if (filtered.length === 0) {
-      threadListEl.innerHTML = `<p style="font-size:14px;color:#6b6b6b;padding:12px;">No conversations found.</p>`;
+      const emptyMsg = activeFilter === "archived" ? "No archived conversations." : "No conversations found.";
+      threadListEl.innerHTML = `<p style="font-size:14px;color:#6b6b6b;padding:12px;">${emptyMsg}</p>`;
       return;
     }
 
@@ -315,7 +340,8 @@
       packagesById[matchingBooking.package_id] || conv.studio_logo || "assets/e31f4.webp",
       "../../"
     );
-    const isPaid = matchingBooking.payment_status === "completed";
+    const isPaid = ["fully_paid", "downpayment_paid", "completed"].includes(matchingBooking.payment_status);
+    const payLabel = matchingBooking.payment_status === "fully_paid" ? "Paid in full" : isPaid ? "Deposit paid" : "Unpaid";
     const statusText = String(matchingBooking.status || "pending").replace("_", " ");
     const formattedStatus = statusText.charAt(0).toUpperCase() + statusText.slice(1);
 
@@ -338,7 +364,7 @@
       </div>
       <div class="cp-booking-side__kv">
         <div class="cp-kv-row"><span>Event date</span><strong>${escapeHtml(formatShortDate(matchingBooking.event_date))}</strong></div>
-        <div class="cp-kv-row"><span>Payment</span><strong class="${isPaid ? "is-paid" : ""}">${isPaid ? "Deposit paid" : "Unpaid"}</strong></div>
+        <div class="cp-kv-row"><span>Payment</span><strong class="${isPaid ? "is-paid" : ""}">${payLabel}</strong></div>
         <div class="cp-kv-row"><span>Studio</span><strong>${escapeHtml(matchingBooking.studio_name)}</strong></div>
       </div>
       <div class="cp-status-pill-soft">${escapeHtml(formattedStatus)}</div>
@@ -391,7 +417,7 @@
             ${deleteBtnHtml}
             <div class="cp-msg-stack">
               <div class="cp-msg-bubble">
-                ${m.body ? `<div>${escapeHtml(m.body)}</div>` : ""}
+                ${m.body ? `<div>${formatMessageBody(m.body)}</div>` : ""}
                 ${imgHtml}
               </div>
               ${timeStr ? `<span class="cp-msg-time" title="${escapeHtml(fullTimeStr)}">${escapeHtml(timeStr)}</span>` : ""}
@@ -480,6 +506,25 @@
     if (activeAvatarEl) activeAvatarEl.innerHTML = renderAvatarHtml(conv.studio_logo, conv.studio_name);
     if (activeNameEl) activeNameEl.textContent = conv.studio_name;
     if (activeSubEl) activeSubEl.textContent = "Your booking conversation";
+    if (archiveBtnEl) {
+      archiveBtnEl.hidden = false;
+      archiveBtnEl.textContent = conv.is_archived ? "Unarchive" : "Archive";
+      archiveBtnEl.onclick = async () => {
+        const nextArch = !Boolean(conv.is_archived);
+        archiveBtnEl.disabled = true;
+        try {
+          await api.patch(`/conversations/${conv.conversation_id}/archive`, { archived: nextArch });
+          conv.is_archived = nextArch;
+          archiveBtnEl.textContent = conv.is_archived ? "Unarchive" : "Archive";
+          renderThreads();
+          showToast(nextArch ? "Conversation archived." : "Conversation restored to inbox.");
+        } catch (err) {
+          showToast(err.message || "Could not update archive status.");
+        } finally {
+          archiveBtnEl.disabled = false;
+        }
+      };
+    }
     if (composerInput) {
       composerInput.disabled = false;
       composerInput.placeholder = `Write a message to ${conv.studio_name}…`;
