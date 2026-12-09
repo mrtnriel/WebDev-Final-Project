@@ -565,10 +565,6 @@
     const durationLabel = b.duration_hours
       ? `${Number(b.duration_hours)} ${Number(b.duration_hours) === 1 ? "hr" : "hrs"}`
       : "";
-    const inclusionsItems = String(b.package_inclusions || "")
-      .split(/\r?\n|•|·|,/)
-      .map((item) => item.trim())
-      .filter(Boolean);
     const notesText = String(b.event_details || "").trim();
 
     const templatesSectionHtml =
@@ -627,15 +623,7 @@
           </div>
           <p class="vd-booking-name">${escapeHtml(b.package_name || "Photobooth Package")}</p>
           ${durationLabel ? `<p class="vd-booking-meta">${escapeHtml(durationLabel)} session</p>` : ""}
-          ${
-            inclusionsItems.length > 0
-              ? `<ul class="vd-booking-inclusions">${inclusionsItems
-                  .map((inc) => `<li>${escapeHtml(inc)}</li>`)
-                  .join("")}</ul>`
-              : isLoadingDetail
-                ? `<p class="vd-booking-loading">Loading package details…</p>`
-                : ""
-          }
+          ${isLoadingDetail ? `<p class="vd-booking-loading">Loading package details…</p>` : ""}
         </div>
       </div>
 
