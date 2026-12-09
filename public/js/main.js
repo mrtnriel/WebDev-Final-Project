@@ -123,6 +123,14 @@
 
   const saveButtons = document.querySelectorAll(".save-studio-btn");
 
+  function isUserAuthenticated() {
+    return Boolean(
+      window.FlicksyAPI &&
+        window.FlicksyAPI.isAuthenticated() &&
+        window.FlicksyAPI.getUser()
+    );
+  }
+
   function syncHomeSaveButtons(savedSet) {
     saveButtons.forEach((btn) => {
       const studioId = String(btn.dataset.studio || "");
@@ -132,28 +140,53 @@
     });
   }
 
-  syncHomeSaveButtons(new Set(getSavedStudios().map(String)));
+  function syncSaveButtonsVisibility() {
+    const authed = isUserAuthenticated();
+    saveButtons.forEach((btn) => {
+      btn.hidden = !authed;
+      if (!authed) {
+        btn.classList.remove("is-saved");
+        btn.setAttribute("aria-pressed", "false");
+      }
+    });
+    return authed;
+  }
 
   async function hydrateFavoritesFromBackend() {
-    if (!window.FlicksyAPI || !window.FlicksyAPI.isAuthenticated()) return;
+    if (!isUserAuthenticated()) return;
     try {
       const res = await window.FlicksyAPI.get("/users/favorites");
       const dbIds = (res.data || []).map((f) => String(f.studio_id));
       setSavedStudios(dbIds);
-      syncHomeSaveButtons(new Set(dbIds));
+      if (isUserAuthenticated()) {
+        syncHomeSaveButtons(new Set(dbIds));
+      }
     } catch {
       // Keep localStorage fallback
     }
   }
 
-  hydrateFavoritesFromBackend();
+  function refreshSaveButtonsForAuth() {
+    if (syncSaveButtonsVisibility()) {
+      syncHomeSaveButtons(new Set(getSavedStudios().map(String)));
+      hydrateFavoritesFromBackend();
+    }
+  }
+
+  refreshSaveButtonsForAuth();
+
+  window.addEventListener("flicksy:auth-changed", refreshSaveButtonsForAuth);
+  window.addEventListener("storage", (e) => {
+    if (e.key === "flicksy_token" || e.key === "flicksy_user") {
+      refreshSaveButtonsForAuth();
+    }
+  });
 
   saveButtons.forEach((btn) => {
     const studioId = String(btn.dataset.studio || "");
     btn.addEventListener("click", async () => {
-      if (!window.FlicksyAPI || !window.FlicksyAPI.isAuthenticated()) {
-        const nextUrl = encodeURIComponent(window.location.pathname + window.location.search);
-        window.location.href = `pages/auth/login.html?next=${nextUrl}&reason=favorite`;
+      if (!isUserAuthenticated()) {
+        syncSaveButtonsVisibility();
         return;
       }
 
@@ -168,7 +201,7 @@
       setSavedStudios(Array.from(current));
       syncHomeSaveButtons(current);
 
-      if (window.FlicksyAPI && window.FlicksyAPI.isAuthenticated() && Number(studioId) > 0) {
+      if (isUserAuthenticated() && Number(studioId) > 0) {
         try {
           if (willSave) {
             await window.FlicksyAPI.post(`/users/favorites/${Number(studioId)}`);
