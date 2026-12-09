@@ -81,8 +81,10 @@
   const gridEl = document.getElementById("packages-grid");
   const filterForm = document.getElementById("pkg-filter-form");
   const searchInput = document.getElementById("filter-search");
+  const studioSelect = document.getElementById("filter-studio");
   const occasionSelect = document.getElementById("filter-occasion");
   const locationSelect = document.getElementById("filter-location");
+  const locationDatalist = document.getElementById("pkg-location-list");
   const priceSelect = document.getElementById("filter-price");
   const customPriceWrap = document.getElementById("pkg-custom-price-wrap");
   const priceMinInput = document.getElementById("filter-price-min");
@@ -102,9 +104,9 @@
     const categories = Array.isArray(studioMeta?.categories)
       ? studioMeta.categories.map((c) => c.name)
       : ["Birthday", "Wedding"];
-    const ratingScore = Number(studioMeta?.average_rating || 5).toFixed(1);
     const reviewCount = Number(studioMeta?.total_reviews || 0);
-    const reviewLabel = reviewCount > 0 ? `(${reviewCount} Review${reviewCount === 1 ? "" : "s"})` : "(New)";
+    const ratingScore = reviewCount > 0 ? Number(studioMeta?.average_rating || 0).toFixed(1) : "0.0";
+    const reviewLabel = reviewCount > 0 ? `(${reviewCount} Review${reviewCount === 1 ? "" : "s"})` : "(No reviews yet)";
     const serviceAreas = studioMeta?.service_areas || pkg.studio_location || "Metro Manila";
     const serviceAreasShort = formatServiceAreas(serviceAreas);
     const detailsHref = `package-details.html?id=${pkg.package_id}`;
@@ -232,10 +234,31 @@
         api.get("/marketplace/categories").catch(() => null),
       ]);
       populateOccasionOptions(catRes?.data);
+      const studiosList = Array.isArray(studioRes.data) ? studioRes.data : [];
       const studiosMap = {};
-      (studioRes.data || []).forEach((s) => {
+      const locationSet = new Set();
+      studiosList.forEach((s) => {
         studiosMap[s.studio_id] = s;
+        String(s.location || "").split(",").forEach((p) => { const v = p.trim(); if (v) locationSet.add(v); });
+        String(s.service_areas || "").split(",").forEach((p) => { const v = p.trim(); if (v) locationSet.add(v); });
       });
+
+      // QA-14: Populate Studio filter dropdown dynamically from active studios
+      if (studioSelect) {
+        const sortedStudios = [...studiosList].sort((a, b) =>
+          String(a.studio_name || "").localeCompare(String(b.studio_name || ""))
+        );
+        studioSelect.innerHTML = `<option value="">All Studios</option>` +
+          sortedStudios.map((s) => `<option value="${escapeHtml(s.studio_name)}">${escapeHtml(s.studio_name)}</option>`).join("");
+      }
+
+      // QA-17: Populate searchable Location datalist from active studio service areas
+      if (locationDatalist) {
+        locationDatalist.innerHTML = Array.from(locationSet)
+          .sort((a, b) => a.localeCompare(b))
+          .map((loc) => `<option value="${escapeHtml(loc)}"></option>`)
+          .join("");
+      }
       const packages = Array.isArray(pkgRes.data) ? pkgRes.data : [];
       gridEl.setAttribute("aria-busy", "false");
 
@@ -324,8 +347,9 @@
     if (loadingBarEl) loadingBarEl.hidden = false;
 
     const query = (searchInput?.value || "").trim().toLowerCase();
+    const selectedStudio = (studioSelect?.value || "").trim().toLowerCase();
     const occasion = occasionSelect?.value || "";
-    const location = (locationSelect?.value || "").toLowerCase();
+    const location = (locationSelect?.value || "").trim().toLowerCase();
     const priceRange = priceSelect?.value || "";
 
     let visibleCount = 0;
@@ -340,11 +364,12 @@
 
       const matchesSearch =
         !query || name.includes(query) || studio.includes(query) || keywords.includes(query);
+      const matchesStudio = !selectedStudio || studio === selectedStudio;
       const matchesOccasion = !occasion || occasion === "Others" || occasions.includes(occasion);
       const matchesLocation = !location || locationsBlob.includes(location.replace(" city", ""));
       const matchesPrice = matchesPriceRange(price, priceRange, customRange);
 
-      const isVisible = matchesSearch && matchesOccasion && matchesLocation && matchesPrice;
+      const isVisible = matchesSearch && matchesStudio && matchesOccasion && matchesLocation && matchesPrice;
       card.style.display = isVisible ? "" : "none";
       if (isVisible) visibleCount += 1;
     });
@@ -368,6 +393,7 @@
 
   function resetFilters() {
     if (searchInput) searchInput.value = "";
+    if (studioSelect) studioSelect.value = "";
     if (occasionSelect) occasionSelect.value = "";
     if (locationSelect) locationSelect.value = "";
     if (priceSelect) priceSelect.value = "";
@@ -392,6 +418,7 @@
           FILTER_STORAGE_KEY,
           JSON.stringify({
             search: searchInput?.value || "",
+            studio: studioSelect?.value || "",
             occasion: occasionSelect?.value || "",
             location: locationSelect?.value || "",
             price: priceSelect?.value || "",
@@ -406,7 +433,7 @@
     });
   }
 
-  [searchInput, priceMinInput, priceMaxInput].forEach((el) => {
+  [searchInput, locationSelect, priceMinInput, priceMaxInput].forEach((el) => {
     if (!el) return;
     el.addEventListener("input", () => {
       clearTimeout(filterDebounceTimer);
@@ -414,7 +441,7 @@
     });
   });
 
-  [occasionSelect, locationSelect].forEach((el) => {
+  [studioSelect, occasionSelect, locationSelect].forEach((el) => {
     if (!el) return;
     el.addEventListener("change", () => applyFilters());
   });

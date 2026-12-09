@@ -225,13 +225,13 @@
 
     const ratingVal = Number(studio.average_rating || 0);
     const reviewCount = Number(studio.total_reviews || 0);
-    const ratingText = reviewCount > 0 ? `${ratingVal.toFixed(1)} (${reviewCount})` : "5.0 (New)";
+    const ratingText = reviewCount > 0 ? `${ratingVal.toFixed(1)} (${reviewCount})` : "0.0 (0)";
 
     setText("sd-studio-name", studio.studio_name);
     setText("sd-rating-text", ratingText);
     const starsEl = document.getElementById("sd-stars");
     if (starsEl) {
-      const filledCount = reviewCount > 0 ? Math.round(ratingVal) : 5;
+      const filledCount = reviewCount > 0 ? Math.round(ratingVal) : 0;
       starsEl.innerHTML = [1, 2, 3, 4, 5]
         .map(
           (i) =>
@@ -289,6 +289,42 @@
         })
         .join("");
       requestAnimationFrame(updatePkgNavState);
+    }
+
+    // QA-18: Render Photo Strips Showcase from studio.photostrip_templates
+    const stripsGrid = document.getElementById("sd-strips-grid");
+    const stripsSection = document.getElementById("sd-strips-section");
+    if (stripsGrid) {
+      const templates = Array.isArray(studio.photostrip_templates) ? studio.photostrip_templates : [];
+      if (templates.length === 0) {
+        stripsGrid.innerHTML = `<p class="sd-strips-empty">This studio has not uploaded sample photo strip templates yet. Message the studio for custom strip layouts.</p>`;
+      } else {
+        stripsGrid.innerHTML = templates
+          .map((tpl) => {
+            const imgUrl = api.resolveAssetUrl(tpl.preview_url || "assets/placeholder-image.webp", "../../");
+            return `
+              <button type="button" class="sd-strip-card" data-strip-preview="${escapeHtml(imgUrl)}" data-strip-name="${escapeHtml(tpl.name)}">
+                <div class="sd-strip-media">
+                  <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(tpl.name)}" loading="lazy" />
+                </div>
+                <span class="sd-strip-name">${escapeHtml(tpl.name)}</span>
+              </button>`;
+          })
+          .join("");
+
+        stripsGrid.querySelectorAll("[data-strip-preview]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const src = btn.dataset.stripPreview;
+            const name = btn.dataset.stripName || "Photo Strip Template";
+            openModal({
+              eyebrow: "PHOTO STRIP TEMPLATE",
+              title: name,
+              html: `<div class="sd-strip-lightbox"><img src="${escapeHtml(src)}" alt="${escapeHtml(name)}" /></div>`,
+            });
+          });
+        });
+      }
+      if (stripsSection) stripsSection.hidden = false;
     }
   }
 

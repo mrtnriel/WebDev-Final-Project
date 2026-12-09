@@ -441,19 +441,50 @@
     return null;
   }
 
-  async function executeBookingAction(action, id, stage, triggerBtn) {
+  async function executeBookingAction(action, id, stage, triggerBtn, extra = {}) {
+    if (action === "tracker" && stage === "completed") {
+      const targetBk = allBookings.find((item) => Number(item.booking_id) === Number(id));
+      const payCheck = targetBk ? getPaymentSummary(targetBk.payment_status) : null;
+      if (payCheck && payCheck.tone !== "paid") {
+        showToast("Please record the 70% remaining balance as paid before marking completed.");
+        return;
+      }
+    }
     if (triggerBtn) triggerBtn.disabled = true;
     try {
       if (action === "accept") {
         await api.patch(`/bookings/${id}/accept`);
         showToast(`Booking #${id} accepted! Date locked & client notified.`);
       } else if (action === "decline") {
-        await api.patch(`/bookings/${id}/decline`, { reason: "Unavailable on selected date" });
+        const reason = (extra.reason || "Schedule conflict / fully booked").trim();
+        await api.patch(`/bookings/${id}/decline`, { reason });
         showToast(`Booking #${id} declined.`);
+      } else if (action === "cancel") {
+        const reason = (extra.reason || "Cancelled by studio").trim();
+        await api.patch(`/bookings/${id}/cancel`, { reason });
+        showToast(`Booking #${id} cancelled and date released.`);
       } else if (action === "tracker") {
         await api.patch(`/bookings/${id}/tracker`, { next_stage: stage });
         showToast(`Booking #${id} updated to '${stage.replace(/_/g, " ")}'.`);
       }
+
+      if (extra.blockDate && extra.eventDate) {
+        const iso = String(extra.eventDate).slice(0, 10);
+        const alreadyBlocked = availabilityBlocks.some(
+          (blk) => !blk.booking_id && String(blk.date).slice(0, 10) === iso
+        );
+        if (!alreadyBlocked) {
+          try {
+            await api.post("/vendor/availability/toggle-block", {
+              date: iso,
+              reason: (extra.reason || "Fully booked").slice(0, 95),
+            });
+          } catch {
+            // Non-fatal if date is already blocked or past
+          }
+        }
+      }
+
       await Promise.all([loadBookingsAndKpis(), loadAvailability()]);
       if (activeDrawerBookingId === id) {
         const updated = allBookings.find((item) => Number(item.booking_id) === id);
@@ -467,6 +498,84 @@
       showToast(err.message || "Action failed.");
       if (triggerBtn) triggerBtn.disabled = false;
     }
+  }
+
+  function openDeclineOrCancelBookingModal(booking, mode) {
+    const isDecline = mode === "decline";
+    const dt = formatBookingDateParts(booking.event_date, booking.event_time);
+    const isoDate = String(booking.event_date || "").slice(0, 10);
+    const presetReasons = [
+      "Too many bookings / fully booked",
+      "Another client paid deposit first",
+      "Equipment or staff unavailable on this date",
+      "Venue outside service area",
+    ];
+
+    openModal({
+      eyebrow: isDecline ? "CONFIRM DECLINE" : "CONFIRM CANCELLATION",
+      title: isDecline ? `Decline Booking #${booking.booking_id}?` : `Cancel Booking #${booking.booking_id}?`,
+      html: `
+        <div class="vd-modal-form">
+          <p style="margin:0;font-size:14px;color:#4a4742;line-height:1.55;">
+            Are you sure you want to ${isDecline ? "decline" : "cancel"} <strong>${escapeHtml(booking.package_name || "this booking")}</strong> on <strong>${escapeHtml(dt.dateLabel || isoDate)}</strong>? The client will be notified and see the reason below.
+          </p>
+          <label class="vd-field">
+            <span>${isDecline ? "Decline" : "Cancellation"} Reason</span>
+            <select id="vd-cancel-preset" class="vd-input" style="margin-bottom:8px;">
+              <option value="">Choose a quick reason or write custom below...</option>
+              ${presetReasons.map((r) => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join("")}
+            </select>
+            <textarea id="vd-cancel-reason-text" class="vd-input" rows="3" placeholder="Enter reason shown to the client..."></textarea>
+          </label>
+          ${
+            isoDate
+              ? `<label style="display:flex;align-items:center;gap:8px;font-size:13.5px;color:#1d1d1f;cursor:pointer;margin-top:4px;">
+                   <input type="checkbox" id="vd-cancel-block-date" />
+                   <span>Also block <strong>${escapeHtml(isoDate)}</strong> on my Availability Calendar</span>
+                 </label>`
+              : ""
+          }
+          <p id="vd-cancel-err" style="margin:0;color:#b3261e;font-size:13px;font-weight:600;" hidden></p>
+          <div class="vd-modal-actions">
+            <button type="button" class="vd-btn vd-btn--ghost" id="vd-cancel-modal-back">Keep Booking</button>
+            <button type="button" class="vd-btn vd-btn--danger" id="vd-cancel-modal-confirm">
+              ${isDecline ? "Confirm Decline" : "Confirm Cancel"}
+            </button>
+          </div>
+        </div>
+      `,
+    });
+
+    const presetEl = document.getElementById("vd-cancel-preset");
+    const textEl = document.getElementById("vd-cancel-reason-text");
+    presetEl?.addEventListener("change", () => {
+      if (presetEl.value && textEl) textEl.value = presetEl.value;
+    });
+
+    document.getElementById("vd-cancel-modal-back")?.addEventListener("click", closeModal);
+    document.getElementById("vd-cancel-modal-confirm")?.addEventListener("click", async () => {
+      const reason = (textEl?.value || "").trim();
+      const errEl = document.getElementById("vd-cancel-err");
+      if (!reason) {
+        if (errEl) {
+          errEl.textContent = "Please provide a reason so the client understands why.";
+          errEl.hidden = false;
+        }
+        textEl?.focus();
+        return;
+      }
+      if (errEl) errEl.hidden = true;
+      const confirmBtn = document.getElementById("vd-cancel-modal-confirm");
+      const blockDate = Boolean(document.getElementById("vd-cancel-block-date")?.checked);
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = isDecline ? "Declining..." : "Cancelling...";
+      await executeBookingAction(mode, Number(booking.booking_id), "", confirmBtn, {
+        reason,
+        blockDate,
+        eventDate: isoDate,
+      });
+      closeModal();
+    });
   }
 
   function renderBookingDrawerContent(b, options = {}) {
@@ -706,8 +815,11 @@
       done: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
     };
 
+    const reasonHtml = b.cancellation_reason
+      ? `<div style="margin-top:6px;font-size:13px;color:#5a554c;"><strong>Reason:</strong> ${escapeHtml(b.cancellation_reason)}</div>`
+      : "";
     const stepperHtml = isTerminalBad
-      ? `<div class="vd-drawer-alert">This booking was <strong>${escapeHtml(statusMeta.label.toLowerCase())}</strong>.</div>`
+      ? `<div class="vd-drawer-alert">This booking was <strong>${escapeHtml(statusMeta.label.toLowerCase())}</strong>.${reasonHtml}</div>`
       : `
         <div class="vd-stepper-card">
           <ol class="vd-stepper" aria-label="Booking fulfillment progress">
@@ -914,11 +1026,24 @@
       footerHtml = `
         <button type="button" class="vd-btn vd-btn--danger" data-drawer-action="decline" data-id="${b.booking_id}">Decline Request</button>
         <button type="button" class="vd-btn vd-btn--primary" data-drawer-action="accept" data-id="${b.booking_id}">Accept Booking</button>`;
-    } else if (tracker) {
+    } else if (b.status === "approved") {
+      // QA-08: Allow vendors to cancel bookings in 'Awaiting Deposit' status
       footerHtml = `
-        <button type="button" class="vd-btn vd-btn--primary" data-drawer-action="tracker" data-stage="${tracker.nextStage}" data-id="${b.booking_id}">
-          ${tracker.label}
-        </button>`;
+        <button type="button" class="vd-btn vd-btn--danger" data-drawer-action="cancel" data-id="${b.booking_id}">Cancel Booking</button>
+        <button type="button" class="vd-btn vd-btn--ghost" id="vd-drawer-done-btn">Close</button>`;
+    } else if (tracker) {
+      // QA-02: Block 'Mark Completed' until 70% remaining balance is recorded as paid (100% paid)
+      const isCompletionBlocked = tracker.nextStage === "completed" && pay.tone !== "paid";
+      footerHtml = isCompletionBlocked
+        ? `
+          <span class="vd-drawer-footer-note">Collect the 70% remaining balance first to enable completion.</span>
+          <button type="button" class="vd-btn vd-btn--primary" disabled title="Collect 70% remaining balance before marking completed">
+            ${tracker.label}
+          </button>`
+        : `
+          <button type="button" class="vd-btn vd-btn--primary" data-drawer-action="tracker" data-stage="${tracker.nextStage}" data-id="${b.booking_id}">
+            ${tracker.label}
+          </button>`;
     } else {
       footerHtml = `<button type="button" class="vd-btn vd-btn--ghost" id="vd-drawer-done-btn">Close</button>`;
     }
@@ -929,8 +1054,13 @@
 
     drawerFooterEl.querySelectorAll("[data-drawer-action]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        const action = btn.dataset.drawerAction;
+        if (action === "decline" || action === "cancel") {
+          openDeclineOrCancelBookingModal(b, action);
+          return;
+        }
         executeBookingAction(
-          btn.dataset.drawerAction,
+          action,
           Number(btn.dataset.id),
           btn.dataset.stage,
           btn
@@ -1041,7 +1171,7 @@
         <span>Venue</span>
         <span>Client</span>
         <span class="vd-bk-col-right">Amount</span>
-        <span class="vd-bk-col-right">Status &amp; Action</span>
+        <span class="vd-bk-col-right">Status</span>
         <span></span>
       </div>`;
 
@@ -1058,14 +1188,8 @@
         const occasionLabel = b.event_type || "General Event";
         const venueLabel = b.event_location || "Venue TBD";
 
-        let inlineActionHtml = "";
-        if (b.status === "pending") {
-          inlineActionHtml = `
-            <div class="vd-bk-inline-actions">
-              <button type="button" class="vd-btn vd-btn--primary vd-btn--sm" data-action="accept" data-id="${b.booking_id}">Accept</button>
-              <button type="button" class="vd-btn vd-btn--danger vd-btn--sm" data-action="decline" data-id="${b.booking_id}">Decline</button>
-            </div>`;
-        }
+        // QA-11: Inline Accept/Decline buttons removed from table rows; decisions happen inside the details drawer.
+        const inlineActionHtml = "";
 
         const verifiedSvg = client.isVerified
           ? `<svg class="vd-verified-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-label="Verified client" title="Verified client">
@@ -1611,7 +1735,7 @@
             <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm" data-edit-addon="${a.addon_id}">Edit</button>
             ${
               isActive
-                ? `<button type="button" class="vd-btn vd-btn--danger vd-btn--sm" data-del-addon="${a.addon_id}" title="Deactivate add-on">×</button>`
+                ? `<button type="button" class="vd-btn vd-btn--danger vd-btn--sm" data-del-addon="${a.addon_id}" title="Deactivate add-on">Deactivate</button>`
                 : `<button type="button" class="vd-btn vd-btn--primary vd-btn--sm" data-reactivate-addon="${a.addon_id}">Reactivate</button>`
             }
             <button type="button" class="vd-btn vd-btn--danger vd-btn--sm vd-btn--icon" data-perm-del-addon="${a.addon_id}" title="Delete permanently" aria-label="Delete add-on permanently">${TRASH_ICON_SVG}</button>
@@ -1852,6 +1976,22 @@
     }
   }
 
+  function getCalendarStatusTone(status) {
+    const s = String(status || "").toLowerCase();
+    if (s === "pending") return "pending";
+    if (s === "approved") return "approved";
+    if (s === "confirmed") return "confirmed";
+    if (s === "dispatched" || s === "on_site") return "in-progress";
+    return null; // completed, cancelled, rejected are hidden from calendar
+  }
+
+  function getCalendarBookingsForDate(iso) {
+    return allBookings.filter((bk) => {
+      if (String(bk.event_date || "").slice(0, 10) !== iso) return false;
+      return getCalendarStatusTone(bk.status) !== null;
+    });
+  }
+
   function renderDayInspector(iso) {
     if (!calInspectorEl) return;
     selectedCalDate = iso;
@@ -1860,33 +2000,25 @@
 
     const entries = availabilityBlocks.filter((b) => String(b.date).slice(0, 10) === iso);
     const manualBlock = entries.find((e) => !e.booking_id);
-    const bookedEntries = entries.filter((e) => e.booking_id);
+    const dayBookings = getCalendarBookingsForDate(iso);
 
     let statusPill = `<span class="vd-cal-status-pill vd-cal-status-pill--open">Available</span>`;
-    if (bookedEntries.length > 0) {
-      statusPill = `<span class="vd-cal-status-pill vd-cal-status-pill--booked">Booked</span>`;
-    } else if (manualBlock) {
+    if (manualBlock) {
       statusPill = `<span class="vd-cal-status-pill vd-cal-status-pill--blocked">Unavailable</span>`;
+    } else if (dayBookings.length > 0) {
+      statusPill = `<span class="vd-cal-status-pill vd-cal-status-pill--booked">${dayBookings.length} Active Booking${dayBookings.length > 1 ? "s" : ""}</span>`;
     } else if (isPast) {
       statusPill = `<span class="vd-cal-status-pill vd-cal-status-pill--past">Past Date</span>`;
     }
 
     let bookingsHtml = "";
-    if (bookedEntries.length > 0) {
+    if (dayBookings.length > 0) {
       bookingsHtml = `
         <div class="vd-cal-ins-section">
-          <h3 class="vd-cal-ins-heading">Scheduled Booking${bookedEntries.length > 1 ? "s" : ""}</h3>
+          <h3 class="vd-cal-ins-heading">Scheduled Booking${dayBookings.length > 1 ? "s" : ""}</h3>
           <div class="vd-cal-ins-bookings">
-            ${bookedEntries
-              .map((entry) => {
-                const bk = allBookings.find((x) => Number(x.booking_id) === Number(entry.booking_id));
-                if (!bk) {
-                  return `
-                    <div class="vd-cal-ins-bk-card">
-                      <strong>Booking #${entry.booking_id}</strong>
-                      <p>${escapeHtml(entry.reason || "Confirmed studio reservation")}</p>
-                    </div>`;
-                }
+            ${dayBookings
+              .map((bk) => {
                 const dt = formatBookingDateParts(bk.event_date, bk.event_time);
                 const client = parseClientDisplay(bk.contact_name || bk.client_name);
                 const statusMeta = getStatusMeta(bk.status);
@@ -1926,10 +2058,10 @@
     } else {
       actionHtml = `
         <div class="vd-cal-ins-section">
-          <h3 class="vd-cal-ins-heading">${bookedEntries.length > 0 ? "Additional Block" : "Mark Unavailable"}</h3>
+          <h3 class="vd-cal-ins-heading">${dayBookings.length > 0 ? "Additional Block" : "Mark Unavailable"}</h3>
           <p class="vd-cal-ins-desc">${
-            bookedEntries.length > 0
-              ? "This date is already locked by an accepted booking. You can also add a manual note if needed."
+            dayBookings.length > 0
+              ? "This date has active bookings. You can also mark it unavailable to stop new requests."
               : "Clients can book this date on your public storefront."
           }</p>
           <form class="vd-cal-ins-form" id="vd-block-date-form">
@@ -2014,28 +2146,29 @@
       const iso = toIsoDate(calYear, calMonth, day);
       const entries = byDate[iso] || [];
       const manualBlock = entries.find((e) => !e.booking_id);
-      const bookedEntries = entries.filter((e) => e.booking_id);
+      const dayBookings = getCalendarBookingsForDate(iso);
       const isPast = iso < todayIso;
 
-      if (bookedEntries.length > 0) monthBookedCount += 1;
+      if (dayBookings.length > 0) monthBookedCount += 1;
       if (manualBlock) monthBlockedCount += 1;
 
       const classes = ["vd-cal-cell"];
       if (isPast) classes.push("is-past");
       if (iso === todayIso) classes.push("is-today");
       if (iso === selectedCalDate) classes.push("is-selected");
-      if (manualBlock) classes.push("is-blocked");
-      else if (bookedEntries.length > 0) classes.push("is-booked");
+      if (manualBlock) {
+        classes.push("is-blocked");
+      } else if (dayBookings.length > 0) {
+        const primaryTone = getCalendarStatusTone(dayBookings[0].status);
+        if (primaryTone) classes.push(`is-${primaryTone}`);
+      }
 
       const chips = [];
-      bookedEntries.slice(0, 2).forEach((e) => {
-        const bk = allBookings.find((x) => Number(x.booking_id) === Number(e.booking_id));
-        let label = `Booking #${e.booking_id}`;
-        if (bk) {
-          const dt = formatBookingDateParts(bk.event_date, bk.event_time);
-          label = dt.time ? `${bk.package_name} · ${dt.time}` : bk.package_name;
-        }
-        chips.push(`<span class="vd-cal-chip vd-cal-chip--booked" title="${escapeHtml(label)}">${escapeHtml(label)}</span>`);
+      dayBookings.slice(0, 2).forEach((bk) => {
+        const tone = getCalendarStatusTone(bk.status) || "confirmed";
+        const dt = formatBookingDateParts(bk.event_date, bk.event_time);
+        const label = dt.time ? `${bk.package_name} · ${dt.time}` : bk.package_name;
+        chips.push(`<span class="vd-cal-chip vd-cal-chip--${tone}" title="${escapeHtml(label)}">${escapeHtml(label)}</span>`);
       });
       if (manualBlock) {
         const blockLabel = formatBlockReasonLabel(manualBlock.reason);
@@ -2658,6 +2791,19 @@
   const chatAttachmentName = document.getElementById("vd-chat-attachment-name");
   const chatAttachmentClear = document.getElementById("vd-chat-attachment-clear");
   const chatBookingSideEl = document.getElementById("vd-chat-booking-side");
+  const chatArchivedTabEl = document.getElementById("vd-chat-archived-tab");
+  const chatArchiveBtnEl = document.getElementById("vd-chat-archive-btn");
+
+  function formatVendorChatBody(text) {
+    const escaped = escapeHtml(text || "");
+    return escaped
+      .replace(/(https?:\/\/[^\s<]+)/g, (url) => `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">${url}</a>`)
+      .replace(/(\/pages\/booking\/checkout\.html\?booking_id=\d+)/g, (path) => {
+        const rel = `../booking/checkout.html?${path.split("?")[1]}`;
+        return `<br /><a href="${rel}" class="vd-msg-pay-link">Checkout Payment Link →</a>`;
+      })
+      .replace(/\n/g, "<br />");
+  }
 
   let allConversations = [];
   let activeChatFilter = "all";
@@ -2714,7 +2860,7 @@
         const imgHtml = imgUrl
           ? `<button type="button" class="vd-msg-attachment-btn" data-lightbox-src="${escapeHtml(imgUrl)}" data-lightbox-alt="Shared photo" aria-label="View shared photo"><img src="${escapeHtml(imgUrl)}" alt="Shared photo" class="vd-msg-attachment" loading="lazy" /></button>`
           : "";
-        const bodyHtml = m.body ? `<div>${escapeHtml(m.body)}</div>` : "";
+        const bodyHtml = m.body ? `<div>${formatVendorChatBody(m.body)}</div>` : "";
         const mediaOnlyClass = imgHtml && !m.body ? " vd-msg-bubble--media-only" : "";
         const deleteBtnHtml = isMine
           ? `<button type="button" class="vd-msg-delete-btn" data-delete-msg="${m.message_id}" title="Delete message" aria-label="Delete message">${TRASH_ICON_SVG}</button>`
@@ -3000,9 +3146,11 @@
   }
 
   function updateChatUnreadCounters() {
-    const unreadThreads = allConversations.filter((c) => Number(c.unread_count || 0) > 0).length;
+    const unreadThreads = allConversations.filter((c) => !c.is_archived && Number(c.unread_count || 0) > 0).length;
+    const archivedThreads = allConversations.filter((c) => Boolean(c.is_archived)).length;
     if (chatUnreadBadgeEl) chatUnreadBadgeEl.textContent = `${unreadThreads} unread`;
     if (chatUnreadTabEl) chatUnreadTabEl.textContent = `Unread (${unreadThreads})`;
+    if (chatArchivedTabEl) chatArchivedTabEl.textContent = `Archived (${archivedThreads})`;
   }
 
   function renderChatBookingContext(conv, messages) {
@@ -3081,7 +3229,13 @@
     if (!chatThreadsEl) return;
     const q = chatSearchQuery.toLowerCase();
     const filtered = allConversations.filter((c) => {
-      if (activeChatFilter === "unread" && Number(c.unread_count || 0) <= 0) return false;
+      const isArch = Boolean(c.is_archived);
+      if (activeChatFilter === "archived") {
+        if (!isArch) return false;
+      } else {
+        if (isArch) return false;
+        if (activeChatFilter === "unread" && Number(c.unread_count || 0) <= 0) return false;
+      }
       if (
         q &&
         !(c.client_name || "").toLowerCase().includes(q) &&
@@ -3093,7 +3247,8 @@
     });
 
     if (filtered.length === 0) {
-      chatThreadsEl.innerHTML = `<p style="font-size:14px;color:#6b6b6b;padding:12px;margin:0;">No conversations found.</p>`;
+      const emptyTxt = activeChatFilter === "archived" ? "No archived conversations." : "No conversations found.";
+      chatThreadsEl.innerHTML = `<p style="font-size:14px;color:#6b6b6b;padding:12px;margin:0;">${emptyTxt}</p>`;
       return;
     }
 
@@ -3140,6 +3295,25 @@
     }
     if (chatHeaderEl) chatHeaderEl.textContent = activeChatClientName;
     if (chatSubEl) chatSubEl.textContent = "Client booking conversation";
+    if (chatArchiveBtnEl && conv) {
+      chatArchiveBtnEl.hidden = false;
+      chatArchiveBtnEl.textContent = conv.is_archived ? "Unarchive" : "Archive";
+      chatArchiveBtnEl.onclick = async () => {
+        const nextArch = !Boolean(conv.is_archived);
+        chatArchiveBtnEl.disabled = true;
+        try {
+          await api.patch(`/conversations/${conv.conversation_id}/archive`, { archived: nextArch });
+          conv.is_archived = nextArch;
+          chatArchiveBtnEl.textContent = conv.is_archived ? "Unarchive" : "Archive";
+          renderChatThreads();
+          showToast(nextArch ? "Conversation archived." : "Conversation restored to inbox.");
+        } catch (err) {
+          showToast(err.message || "Could not update archive status.");
+        } finally {
+          chatArchiveBtnEl.disabled = false;
+        }
+      };
+    }
     if (chatInputEl) {
       chatInputEl.disabled = false;
       chatInputEl.placeholder = `Write a message to ${activeChatClientName}…`;

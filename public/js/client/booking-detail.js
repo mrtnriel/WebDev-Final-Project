@@ -97,32 +97,32 @@
     const steps = Array.from(document.querySelectorAll("#bd-stepper .cp-step"));
     const eventDayLabel = formatMonthDay(booking.event_date);
 
-    // Map backend lifecycle to 4 visual milestones:
-    // 0: Booking sent, 1: Payment verified, 2: Design & prep, 3: Event day
-    let states = ["done", "upcoming", "upcoming", "upcoming"];
-    let subs = ["Done", "Awaiting acceptance", "Upcoming", eventDayLabel];
+    // QA-12: Map backend lifecycle to 6 visual milestones matching Vendor Dashboard:
+    // 0: Booking sent, 1: Payment verified, 2: Design & prep, 3: En Route, 4: Event day, 5: Completed
+    let states = ["done", "upcoming", "upcoming", "upcoming", "upcoming", "upcoming"];
+    let subs = ["Done", "Pending", "Upcoming", "Upcoming", eventDayLabel, "Upcoming"];
 
     if (status === "pending") {
-      states = ["done", "current", "upcoming", "upcoming"];
-      subs = ["Done", "Pending", "Upcoming", eventDayLabel];
+      states = ["done", "current", "upcoming", "upcoming", "upcoming", "upcoming"];
+      subs = ["Done", "Pending", "Upcoming", "Upcoming", eventDayLabel, "Upcoming"];
     } else if (status === "approved") {
-      states = ["done", "current", "upcoming", "upcoming"];
-      subs = ["Done", "Pay 30% downpayment", "Upcoming", eventDayLabel];
+      states = ["done", "current", "upcoming", "upcoming", "upcoming", "upcoming"];
+      subs = ["Done", "Pay deposit", "Upcoming", "Upcoming", eventDayLabel, "Upcoming"];
     } else if (status === "confirmed") {
-      states = ["done", "done", "current", "upcoming"];
-      subs = ["Done", "Done", "In progress", eventDayLabel];
+      states = ["done", "done", "current", "upcoming", "upcoming", "upcoming"];
+      subs = ["Done", "Done", "In progress", "Upcoming", eventDayLabel, "Upcoming"];
     } else if (status === "dispatched") {
-      states = ["done", "done", "done", "current"];
-      subs = ["Done", "Done", "Dispatched", "En route"];
+      states = ["done", "done", "done", "current", "upcoming", "upcoming"];
+      subs = ["Done", "Done", "Done", "En route", eventDayLabel, "Upcoming"];
     } else if (status === "on_site") {
-      states = ["done", "done", "done", "current"];
-      subs = ["Done", "Done", "Done", "On-site now"];
+      states = ["done", "done", "done", "done", "current", "upcoming"];
+      subs = ["Done", "Done", "Done", "Arrived", "On-site now", "Upcoming"];
     } else if (status === "completed") {
-      states = ["done", "done", "done", "done"];
-      subs = ["Done", "Done", "Done", "Completed"];
+      states = ["done", "done", "done", "done", "done", "done"];
+      subs = ["Done", "Done", "Done", "Done", eventDayLabel, "Completed"];
     } else if (status === "cancelled" || status === "rejected") {
-      states = ["done", "upcoming", "upcoming", "upcoming"];
-      subs = ["Done", status === "rejected" ? "Declined" : "Cancelled", "—", eventDayLabel];
+      states = ["done", "upcoming", "upcoming", "upcoming", "upcoming", "upcoming"];
+      subs = ["Done", status === "rejected" ? "Declined" : "Cancelled", "—", "—", eventDayLabel, "—"];
     }
 
     steps.forEach((stepEl, idx) => {
@@ -130,11 +130,12 @@
       if (states[idx] === "done") stepEl.classList.add("is-done");
       if (states[idx] === "current") stepEl.classList.add("is-current");
       const subEl = document.getElementById(`bd-step-${idx}-sub`);
-      if (subEl) subEl.textContent = subs[idx];
+      if (subEl) subEl.textContent = subs[idx] ?? "";
     });
   }
 
-  function statusCopy(status) {
+  function statusCopy(status, opts = {}) {
+    const isFullyPaid = Boolean(opts.isFullyPaid);
     switch (String(status || "").toLowerCase()) {
       case "pending":
         return {
@@ -144,12 +145,14 @@
       case "approved":
         return {
           title: "Studio accepted — payment ready",
-          desc: "The studio locked your date on their calendar! Settle the 30% downpayment now to confirm your booking.",
+          desc: "The studio locked your date on their calendar! Settle the 30% downpayment (or pay in full) to confirm your booking.",
         };
       case "confirmed":
         return {
           title: "Design in review",
-          desc: "Your 30% downpayment is verified! The studio is preparing your strip design and booth setup and will message you if anything needs changing.",
+          desc: isFullyPaid
+            ? "Your full payment is verified! The studio is preparing your strip design and booth setup and will message you if anything needs changing."
+            : "Your 30% downpayment is verified! The studio is preparing your strip design and booth setup and will message you if anything needs changing.",
         };
       case "dispatched":
         return {
@@ -181,14 +184,143 @@
     }
   }
 
-  function renderStars(avg) {
-    const rounded = Math.round(Number(avg || 5));
+  function renderStars(avg, totalReviews = 0) {
+    const rounded = Number(totalReviews) > 0 ? Math.round(Number(avg || 0)) : 0;
     let html = "";
     for (let i = 1; i <= 5; i++) {
       const icon = i <= rounded ? "../../assets/09a90.svg" : "../../assets/c92a0.svg";
       html += `<img src="${icon}" alt="" width="18" height="18" />`;
     }
     return html;
+  }
+
+  function openReviewModal(booking) {
+    let selectedRating = 0;
+    let hoverRating = 0;
+    const labels = ["Select a rating", "1 / 5 — Poor", "2 / 5 — Fair", "3 / 5 — Good", "4 / 5 — Great", "5 / 5 — Excellent"];
+
+    openModal({
+      eyebrow: "VERIFIED EVENT REVIEW",
+      title: `Rate ${booking.studio_name}`,
+      html: `
+        <p style="margin-top:0;">Share your experience with <strong>${escapeHtml(booking.package_name)}</strong> on ${escapeHtml(formatDate(booking.event_date))}.</p>
+        <div class="cp-star-picker-wrap">
+          <div class="cp-star-picker" id="bd-review-stars" role="radiogroup" aria-label="Star rating">
+            ${[1, 2, 3, 4, 5]
+              .map(
+                (n) =>
+                  `<button type="button" class="cp-star-btn" data-star="${n}" role="radio" aria-checked="false" aria-label="${n} star${n > 1 ? "s" : ""}">★</button>`
+              )
+              .join("")}
+          </div>
+          <span class="cp-star-label" id="bd-star-label">${labels[0]}</span>
+        </div>
+        <textarea id="bd-review-comment" class="cp-input" style="height:110px;resize:vertical;padding-top:12px;" placeholder="How were the booth quality, prints, and attendants?"></textarea>
+        <p id="bd-review-err" style="color:#a61b1b;font-size:13px;font-weight:700;margin:8px 0 0;" hidden></p>
+        <div class="flicksy-modal-actions">
+          <button type="button" class="cp-btn cp-btn--ghost" id="bd-review-cancel">Cancel</button>
+          <button type="button" class="cp-btn cp-btn--primary" id="bd-review-submit">Submit Review</button>
+        </div>
+      `,
+    });
+
+    const starBtns = Array.from(document.querySelectorAll("#bd-review-stars .cp-star-btn"));
+    const labelEl = document.getElementById("bd-star-label");
+
+    function paintStars() {
+      const active = hoverRating || selectedRating;
+      starBtns.forEach((b) => {
+        const n = Number(b.dataset.star);
+        b.classList.toggle("is-active", n <= active);
+        b.setAttribute("aria-checked", String(n === selectedRating));
+      });
+      if (labelEl) labelEl.textContent = labels[active] || labels[0];
+    }
+
+    starBtns.forEach((btn) => {
+      btn.addEventListener("mouseenter", () => {
+        hoverRating = Number(btn.dataset.star);
+        paintStars();
+      });
+      btn.addEventListener("mouseleave", () => {
+        hoverRating = 0;
+        paintStars();
+      });
+      btn.addEventListener("click", () => {
+        selectedRating = Number(btn.dataset.star);
+        paintStars();
+      });
+    });
+
+    document.getElementById("bd-review-cancel")?.addEventListener("click", closeModal);
+    document.getElementById("bd-review-submit")?.addEventListener("click", async () => {
+      const errEl = document.getElementById("bd-review-err");
+      const submitBtn = document.getElementById("bd-review-submit");
+      const comment = (document.getElementById("bd-review-comment")?.value || "").trim();
+
+      if (selectedRating < 1 || selectedRating > 5) {
+        if (errEl) {
+          errEl.textContent = "Please select a star rating from 1 to 5 before submitting.";
+          errEl.hidden = false;
+        }
+        return;
+      }
+
+      if (errEl) errEl.hidden = true;
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Submitting...";
+      try {
+        await api.post("/reviews", {
+          booking_id: Number(booking.booking_id),
+          rating: selectedRating,
+          comment,
+        });
+        closeModal();
+        showToast("Thank you! Your verified review has been published.");
+        await loadDetail();
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = err.message || "Could not submit review.";
+          errEl.hidden = false;
+        }
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Submit Review";
+      }
+    });
+  }
+
+  function openCancelConfirmModal(booking) {
+    openModal({
+      eyebrow: "CONFIRM CANCELLATION",
+      title: "Cancel this reservation request?",
+      html: `
+        <p style="margin-top:0;">Are you sure you want to cancel your booking for <strong>${escapeHtml(booking.package_name)}</strong> with <strong>${escapeHtml(booking.studio_name)}</strong> on <strong>${escapeHtml(formatDate(booking.event_date))}</strong>?</p>
+        <label for="bd-cancel-reason-input" style="display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-muted);margin:14px 0 6px;">Reason (optional)</label>
+        <textarea id="bd-cancel-reason-input" class="cp-input" style="height:88px;resize:vertical;padding-top:10px;" placeholder="e.g., Change of event date, venue updated..."></textarea>
+        <div class="flicksy-modal-actions">
+          <button type="button" class="cp-btn cp-btn--ghost" id="bd-cancel-keep">Keep Booking</button>
+          <button type="button" class="cp-btn cp-btn--primary" id="bd-cancel-confirm">Yes, Cancel Request</button>
+        </div>
+      `,
+    });
+
+    document.getElementById("bd-cancel-keep")?.addEventListener("click", closeModal);
+    document.getElementById("bd-cancel-confirm")?.addEventListener("click", async () => {
+      const confirmBtn = document.getElementById("bd-cancel-confirm");
+      const reason = (document.getElementById("bd-cancel-reason-input")?.value || "").trim() || "Cancelled by client";
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = "Cancelling...";
+      try {
+        await api.patch(`/bookings/${booking.booking_id}/cancel`, { reason });
+        closeModal();
+        showToast("Booking request cancelled.");
+        await loadDetail();
+      } catch (err) {
+        showToast(err.message || "Could not cancel booking.");
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = "Yes, Cancel Request";
+      }
+    });
   }
 
   async function loadDetail() {
@@ -230,39 +362,61 @@
 
       updateStepper(b);
 
-      const copy = statusCopy(b.status);
+      const total = Number(b.total_amount || 0);
+      const paid = (b.payments || [])
+        .filter((p) => p.status === "completed")
+        .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+      const balance = Math.max(0, total - paid);
+      const isFullyPaid = b.payment_status === "fully_paid" || (paid > 0 && balance <= 0);
+
+      const copy = statusCopy(b.status, { isFullyPaid });
       document.getElementById("bd-status-title").textContent = copy.title;
       document.getElementById("bd-status-desc").textContent = copy.desc;
 
       const actionsEl = document.getElementById("bd-status-actions");
       actionsEl.innerHTML = "";
+      const actionButtons = [];
       if (b.status === "approved") {
-        actionsEl.innerHTML = `
-          <a href="../booking/checkout.html?booking_id=${b.booking_id}" class="cp-btn cp-btn--primary">Pay Downpayment / Checkout</a>
-          <button type="button" class="cp-btn cp-btn--outline" id="bd-cancel-btn">Cancel Request</button>
-        `;
+        actionButtons.push(`<a href="../booking/checkout.html?booking_id=${b.booking_id}" class="cp-btn cp-btn--primary">Pay Downpayment / Checkout</a>`);
+        actionButtons.push(`<button type="button" class="cp-btn cp-btn--outline" id="bd-cancel-btn">Cancel Request</button>`);
       } else if (b.status === "pending") {
-        actionsEl.innerHTML = `<button type="button" class="cp-btn cp-btn--outline" id="bd-cancel-btn">Cancel Request</button>`;
+        actionButtons.push(`<button type="button" class="cp-btn cp-btn--outline" id="bd-cancel-btn">Cancel Request</button>`);
       } else if (b.status === "completed") {
-        actionsEl.innerHTML = `<a href="bookings.html" class="cp-btn cp-btn--primary">Leave Verified Review</a>`;
+        if (b.has_review) {
+          actionButtons.push(`<a href="bookings.html?tab=to_review" class="cp-btn cp-btn--outline">Verified Review Submitted</a>`);
+        } else {
+          actionButtons.push(`<button type="button" class="cp-btn cp-btn--primary" id="bd-review-btn">Leave Verified Review</button>`);
+        }
+      } else if (b.status === "cancelled" || b.status === "rejected") {
+        actionButtons.push(`<button type="button" class="cp-btn cp-btn--outline" id="bd-reason-btn">View Cancellation Reason</button>`);
       }
 
-      if (b.status === "pending" || b.status === "approved") {
-        document.getElementById("bd-cancel-btn")?.addEventListener("click", async () => {
-          const btn = document.getElementById("bd-cancel-btn");
-          btn.disabled = true;
-          btn.textContent = "Cancelling...";
-          try {
-            await api.patch(`/bookings/${b.booking_id}/cancel`, { reason: "Cancelled by client" });
-            showToast("Booking request cancelled.");
-            await loadDetail();
-          } catch (err) {
-            showToast(err.message || "Could not cancel booking.");
-            btn.disabled = false;
-            btn.textContent = "Cancel Request";
-          }
-        });
+      if (paid > 0) {
+        actionButtons.push(`<a href="payments.html?receipt=${b.booking_id}" class="cp-btn cp-btn--outline">View Receipt</a>`);
       }
+      actionsEl.innerHTML = actionButtons.join("");
+
+      if (b.status === "pending" || b.status === "approved") {
+        document.getElementById("bd-cancel-btn")?.addEventListener("click", () => openCancelConfirmModal(b));
+      }
+      document.getElementById("bd-review-btn")?.addEventListener("click", () => openReviewModal(b));
+      document.getElementById("bd-reason-btn")?.addEventListener("click", () => {
+        const reasonText = b.cancellation_reason || (b.status === "rejected" ? "The studio was unable to accommodate this date." : "No specific cancellation reason was recorded.");
+        openModal({
+          eyebrow: b.status === "rejected" ? "REQUEST DECLINED" : "BOOKING CANCELLED",
+          title: "Cancellation Reason",
+          html: `
+            <p style="margin-top:0;color:var(--ink-muted);">Booking <strong>#FLK-${escapeHtml(b.booking_id)}</strong> · ${escapeHtml(b.studio_name)}</p>
+            <div style="padding:14px 16px;border-radius:10px;background:var(--bg-canvas);border:1px solid var(--border-subtle);font-size:14.5px;line-height:1.6;color:var(--ink-dark);">
+              ${escapeHtml(reasonText)}
+            </div>
+            <div class="flicksy-modal-actions">
+              <button type="button" class="cp-btn cp-btn--primary" id="bd-reason-close">Close</button>
+            </div>
+          `,
+        });
+        document.getElementById("bd-reason-close")?.addEventListener("click", closeModal);
+      });
 
       document.getElementById("bd-event-type").textContent = b.event_type || "Private Event";
       document.getElementById("bd-event-datetime").textContent = `${formatDate(b.event_date)} · ${formatTime(b.event_time)}`;
@@ -311,8 +465,10 @@
       document.getElementById("bd-request-notes").textContent = b.event_details || "No additional requests provided.";
 
       document.getElementById("bd-studio-name").textContent = b.studio_name || "Studio";
-      document.getElementById("bd-studio-stars").innerHTML = renderStars(studioInfo?.average_rating ?? 5);
-      document.getElementById("bd-studio-rating").textContent = `${Number(studioInfo?.average_rating ?? 5).toFixed(1)} (${studioInfo?.total_reviews ?? 0})`;
+      const totalRevs = Number(studioInfo?.total_reviews ?? 0);
+      const avgRat = totalRevs > 0 ? Number(studioInfo?.average_rating ?? 0) : 0;
+      document.getElementById("bd-studio-stars").innerHTML = renderStars(avgRat, totalRevs);
+      document.getElementById("bd-studio-rating").textContent = `${avgRat.toFixed(1)} (${totalRevs})`;
       document.getElementById("bd-studio-location").textContent = b.studio_location || studioInfo?.location || "Metro Manila";
 
       const pkgPrice = Number(b.package_price_snapshot || 0);
@@ -335,7 +491,6 @@
           `<div class="cp-breakdown-row"><span>${escapeHtml(label)}</span><strong>${formatPeso(lineTotal)}</strong></div>`
         );
       });
-      const total = Number(b.total_amount || 0);
       const extraHoursFee = Math.round((total - itemizedSubtotal) * 100) / 100;
       if (extraHoursFee > 0.01) {
         breakdownRows.push(
@@ -343,11 +498,6 @@
         );
       }
       document.getElementById("bd-breakdown-list").innerHTML = breakdownRows.join("");
-
-      const paid = (b.payments || [])
-        .filter((p) => p.status === "completed")
-        .reduce((sum, p) => sum + Number(p.amount || 0), 0);
-      const balance = Math.max(0, total - paid);
 
       document.getElementById("bd-total").textContent = formatPeso(total);
       document.getElementById("bd-paid").textContent = formatPeso(paid);
@@ -363,7 +513,7 @@
       if (msgBtn) msgBtn.href = `messages.html?studio_id=${b.studio_id}&booking_id=${b.booking_id}`;
     } catch (err) {
       document.getElementById("cp-detail-root").innerHTML = `
-        <div class="cp-back-row"><a href="bookings.html" class="cp-btn cp-btn--primary">Back to My Bookings</a></div>
+        <div class="cp-back-row"><a href="bookings.html" class="flicksy-back-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg><span>Back to My Bookings</span></a></div>
         <div class="cp-empty-card">
           <h3>Could not load booking details</h3>
           <p>${escapeHtml(err.message || "Booking not found.")}</p>

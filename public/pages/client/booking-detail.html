@@ -24,7 +24,13 @@
   <main class="cp-main">
     <div class="cp-container" id="cp-detail-root">
       <div class="cp-back-row">
-        <a href="bookings.html" class="cp-btn cp-btn--primary">Back</a>
+        <a href="bookings.html" class="flicksy-back-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          <span>Back to My Bookings</span>
+        </a>
       </div>
 
       <section class="cp-heading">
@@ -32,7 +38,7 @@
         <p class="cp-subtitle" id="bd-subtitle"><span class="flicksy-skeleton flicksy-skeleton--text" style="width:180px;" aria-hidden="true"></span></p>
       </section>
 
-      <!-- 4-Step Milestone Progress Bar -->
+      <!-- 6-Step Milestone Progress Bar (QA-12) -->
       <section class="cp-progress-card" aria-label="Booking progress">
         <div class="cp-stepper" id="bd-stepper">
           <div class="cp-step is-done" data-step="0">
@@ -81,6 +87,22 @@
           <div class="cp-step" data-step="3">
             <div class="cp-step__circle">
               <svg class="cp-step__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="1" y="3" width="15" height="13" rx="1.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M16 8h4l3 3v5h-7V8Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                <circle cx="5.5" cy="18.5" r="2.5" stroke="currentColor" stroke-width="2" />
+                <circle cx="18.5" cy="18.5" r="2.5" stroke="currentColor" stroke-width="2" />
+              </svg>
+              <svg class="cp-step__check" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+            <p class="cp-step__label">En Route</p>
+            <p class="cp-step__sub" id="bd-step-3-sub">Upcoming</p>
+          </div>
+
+          <div class="cp-step" data-step="4">
+            <div class="cp-step__circle">
+              <svg class="cp-step__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                 <path d="M8 2v4M16 2v4M3 10h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
@@ -89,7 +111,21 @@
               </svg>
             </div>
             <p class="cp-step__label">Event day</p>
-            <p class="cp-step__sub" id="bd-step-3-sub">TBD</p>
+            <p class="cp-step__sub" id="bd-step-4-sub">TBD</p>
+          </div>
+
+          <div class="cp-step" data-step="5">
+            <div class="cp-step__circle">
+              <svg class="cp-step__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                <polyline points="22 4 12 14.01 9 11.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <svg class="cp-step__check" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+            <p class="cp-step__label">Completed</p>
+            <p class="cp-step__sub" id="bd-step-5-sub">Upcoming</p>
           </div>
         </div>
       </section>
@@ -97,15 +133,7 @@
       <!-- Two-Column Detail Grid -->
       <section class="cp-detail-grid" aria-label="Booking information">
         <div class="cp-detail-left">
-          <!-- Status Card -->
-          <article class="cp-card">
-            <p class="cp-status-card__eyebrow">STATUS</p>
-            <h2 class="cp-status-card__title" id="bd-status-title"><span class="flicksy-skeleton flicksy-skeleton--title" style="width:180px;" aria-hidden="true"></span></h2>
-            <p class="cp-status-card__desc" id="bd-status-desc"><span class="flicksy-skeleton flicksy-skeleton--text" style="width:78%;display:block;" aria-hidden="true"></span></p>
-            <div class="cp-status-card__cta" id="bd-status-actions"></div>
-          </article>
-
-          <!-- Event Details Card -->
+          <!-- Event Details Card (QA-22: placed above Status card) -->
           <article class="cp-card">
             <h2 class="cp-section-heading">Event details</h2>
             <div class="cp-meta-grid">
@@ -132,6 +160,14 @@
               <p class="cp-meta-item__val" id="bd-request-notes">No additional requests provided.</p>
             </div>
           </article>
+
+          <!-- Status Card -->
+          <article class="cp-card">
+            <p class="cp-status-card__eyebrow">STATUS</p>
+            <h2 class="cp-status-card__title" id="bd-status-title"><span class="flicksy-skeleton flicksy-skeleton--title" style="width:180px;" aria-hidden="true"></span></h2>
+            <p class="cp-status-card__desc" id="bd-status-desc"><span class="flicksy-skeleton flicksy-skeleton--text" style="width:78%;display:block;" aria-hidden="true"></span></p>
+            <div class="cp-status-card__cta" id="bd-status-actions"></div>
+          </article>
         </div>
 
         <!-- Right Sidebar Card: Studio & Cost Breakdown -->
@@ -144,7 +180,7 @@
             <h2 class="cp-studio-head__name" id="bd-studio-name">—</h2>
             <div class="cp-studio-rating-row">
               <span class="cp-stars" id="bd-studio-stars" aria-hidden="true"></span>
-              <span id="bd-studio-rating">5.0 (0)</span>
+              <span id="bd-studio-rating">0.0 (0)</span>
               <span>•</span>
               <span id="bd-studio-location">Metro Manila</span>
             </div>

@@ -197,12 +197,21 @@
               ${statusLabel}
             </div>
             <div class="cp-receipt-row"><span>Reference Number</span><strong>${escapeHtml(r.reference_number || "—")}</strong></div>
+            ${r.package_name ? `<div class="cp-receipt-row"><span>Package</span><strong>${escapeHtml(r.package_name)}</strong></div>` : ""}
             <div class="cp-receipt-row"><span>Client</span><strong>${escapeHtml(r.client_name || "—")}</strong></div>
             <div class="cp-receipt-row"><span>Studio</span><strong>${escapeHtml(r.studio_name || "—")}</strong></div>
             <div class="cp-receipt-row"><span>Event Date</span><strong>${escapeHtml(formatEventDate(r.event_date))}</strong></div>
             <div class="cp-receipt-row"><span>Venue</span><strong>${escapeHtml(r.event_location || "—")}</strong></div>
             <div class="cp-receipt-row"><span>Payment Method</span><strong>${escapeHtml(formatPaymentMethod(r.payment_method))}</strong></div>
             <div class="cp-receipt-row"><span>Date Paid</span><strong>${escapeHtml(formatPaidDate(r.paid_at))}</strong></div>
+            ${
+              Array.isArray(r.addons) && r.addons.length > 0
+                ? `<hr class="cp-receipt-divider" /><div class="cp-receipt-section-label">Itemized Breakdown</div>
+                   ${r.package_price_snapshot != null ? `<div class="cp-receipt-row cp-receipt-row--sub"><span>${escapeHtml(r.package_name || "Base Package")}</span><strong>${formatPeso(r.package_price_snapshot, true)}</strong></div>` : ""}
+                   ${Number(r.travel_fee_snapshot || 0) > 0 ? `<div class="cp-receipt-row cp-receipt-row--sub"><span>Travel Fee</span><strong>${formatPeso(r.travel_fee_snapshot, true)}</strong></div>` : ""}
+                   ${r.addons.map((a) => `<div class="cp-receipt-row cp-receipt-row--sub"><span>${escapeHtml(a.name)}${Number(a.quantity || 1) > 1 ? ` ×${a.quantity}` : ""}</span><strong>${formatPeso(Number(a.price_snapshot || 0) * Number(a.quantity || 1), true)}</strong></div>`).join("")}`
+                : ""
+            }
             ${breakdownHtml}
             <hr class="cp-receipt-divider" />
             <div class="cp-receipt-row"><span>Contract Total</span><strong>${formatPeso(totalAmt, true)}</strong></div>
@@ -322,6 +331,12 @@
       historyBodyEl.querySelectorAll("[data-receipt-booking]").forEach((btn) => {
         btn.addEventListener("click", () => openReceiptModal(Number(btn.dataset.receiptBooking)));
       });
+
+      // QA-06: Support deep-linking directly to a receipt via ?receipt=<booking_id>
+      const requestedReceipt = Number(new URLSearchParams(window.location.search).get("receipt") || 0);
+      if (requestedReceipt > 0) {
+        openReceiptModal(requestedReceipt);
+      }
     } catch (err) {
       showToast(err.message || "Unable to load payment history.");
       historyBodyEl.innerHTML = `<tr><td colspan="4" style="color:#a61b1b;">${escapeHtml(err.message || "Failed to load payments.")}</td></tr>`;

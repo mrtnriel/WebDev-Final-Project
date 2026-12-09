@@ -182,6 +182,8 @@ def toggle_date_block():
                 cur.execute("DELETE FROM studio_availability WHERE availability_id = %s;", (existing['availability_id'],))
                 action = "unblocked"
             else:
+                if target_date < datetime.now().date():
+                    return error_response("Cannot block a date in the past.", 400)
                 # Insert manual block
                 cur.execute("""
                     INSERT INTO studio_availability (studio_id, date, is_available, reason)

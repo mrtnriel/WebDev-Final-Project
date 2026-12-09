@@ -158,6 +158,10 @@ CREATE TABLE IF NOT EXISTS bookings (
     travel_fee_snapshot    NUMERIC(10, 2) DEFAULT 0.00,
     total_amount           NUMERIC(10, 2) NOT NULL,
     status                 VARCHAR(20) DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'confirmed', 'dispatched', 'on_site', 'completed', 'cancelled', 'rejected')),
+    idempotency_key        VARCHAR(100) UNIQUE,
+    cancellation_reason    TEXT,
+    cancelled_by           VARCHAR(20),
+    cancelled_at           TIMESTAMP,
     created_at             TIMESTAMP DEFAULT NOW()
 );
 
@@ -210,6 +214,8 @@ CREATE TABLE IF NOT EXISTS conversations (
     conversation_id BIGSERIAL PRIMARY KEY,
     client_id       BIGINT NOT NULL REFERENCES users(user_id),
     studio_id       BIGINT NOT NULL REFERENCES studios(studio_id),
+    client_archived BOOLEAN NOT NULL DEFAULT FALSE,
+    vendor_archived BOOLEAN NOT NULL DEFAULT FALSE,
     created_at      TIMESTAMP DEFAULT NOW(),
     UNIQUE (client_id, studio_id)
 );

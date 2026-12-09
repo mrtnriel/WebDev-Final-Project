@@ -336,7 +336,7 @@
                   <span>Venue</span>
                   <span>Client</span>
                   <span class="vd-bk-col-right">Amount</span>
-                  <span class="vd-bk-col-right">Status &amp; Action</span>
+                  <span class="vd-bk-col-right">Status</span>
                   <span></span>
                 </div>
                 <div class="vd-bk-row vd-bk-row--skeleton">
@@ -401,7 +401,10 @@
 
             <div class="vd-cal-legend" aria-label="Calendar legend">
               <span class="vd-cal-legend-item"><i class="vd-cal-dot vd-cal-dot--open"></i>Available</span>
-              <span class="vd-cal-legend-item"><i class="vd-cal-dot vd-cal-dot--booked"></i>Booked</span>
+              <span class="vd-cal-legend-item"><i class="vd-cal-dot vd-cal-dot--pending"></i>Pending</span>
+              <span class="vd-cal-legend-item"><i class="vd-cal-dot vd-cal-dot--approved"></i>Awaiting Deposit</span>
+              <span class="vd-cal-legend-item"><i class="vd-cal-dot vd-cal-dot--confirmed"></i>Confirmed</span>
+              <span class="vd-cal-legend-item"><i class="vd-cal-dot vd-cal-dot--in-progress"></i>En Route / On-Site</span>
               <span class="vd-cal-legend-item"><i class="vd-cal-dot vd-cal-dot--blocked"></i>Unavailable</span>
               <span class="vd-cal-legend-item"><i class="vd-cal-dot vd-cal-dot--today"></i>Today</span>
             </div>
@@ -642,6 +645,7 @@
                   <div class="vd-chat-filter-pills" role="tablist" aria-label="Filter conversations">
                     <button type="button" class="vd-chat-filter-pill is-active" data-chat-filter="all" role="tab" aria-selected="true">All</button>
                     <button type="button" class="vd-chat-filter-pill" data-chat-filter="unread" id="vd-chat-unread-tab" role="tab" aria-selected="false">Unread (0)</button>
+                    <button type="button" class="vd-chat-filter-pill" data-chat-filter="archived" id="vd-chat-archived-tab" role="tab" aria-selected="false">Archived (0)</button>
                   </div>
                 </div>
 
@@ -677,6 +681,7 @@
                     <h2 class="vd-chat-header__name" id="vd-chat-header">Select a conversation</h2>
                     <p class="vd-chat-header__sub" id="vd-chat-sub">Choose a client thread from the left to read or reply</p>
                   </div>
+                  <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm" id="vd-chat-archive-btn" style="margin-left:auto;" hidden>Archive</button>
                 </header>
 
                 <div class="vd-chat-messages" id="vd-chat-messages" aria-live="polite">

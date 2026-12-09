@@ -6,6 +6,7 @@ from app.blueprints.bookings import bookings_bp
 from app.config import Config
 from app.db import get_db_cursor
 from app.utils.auth import token_required, require_role
+from app.utils.email_helper import send_booking_notification_email
 from app.utils.responses import success_response, error_response
 
 def _normalize_ph_mobile(raw_phone):
@@ -81,6 +82,7 @@ def create_booking():
             return error_response("Please provide a valid Philippine mobile number (e.g. 09XXXXXXXXX or +639XXXXXXXXX).", 400)
     contact_email = (data.get('contact_email') or user.get('email') or '').strip() or None
     selected_addons = data.get('addons', [])  # list of { "addon_id": 1, "quantity": 1 }
+    idempotency_key = (request.headers.get('Idempotency-Key') or data.get('idempotency_key') or '').strip()[:100] or None
 
     if not studio_id or not package_id or not event_date_str or not event_time_str or not event_location:
         return error_response("studio_id, package_id, event_date, event_time, and event_location are required.", 400)
@@ -163,13 +165,55 @@ def create_booking():
             return error_response("addon_id must be positive and quantity must be at least 1.", 400)
         normalized_addons[aid] = normalized_addons.get(aid, 0) + qty
 
+    vendor_email_info = None
+    client_email_info = {
+        'email': contact_email or user.get('email'),
+        'name': contact_name or user.get('full_name'),
+    }
     try:
         with get_db_cursor(commit=True) as cur:
+            # 0. Idempotency check (QA-01): return existing booking if same idempotency_key already submitted
+            if idempotency_key:
+                cur.execute(
+                    "SELECT * FROM bookings WHERE idempotency_key = %s AND client_id = %s;",
+                    (idempotency_key, client_id)
+                )
+                existing_idem = cur.fetchone()
+                if existing_idem:
+                    dup_data = _format_row(existing_idem)
+                    dup_data['downpayment_due_upon_acceptance'] = round(
+                        float(existing_idem['total_amount']) * float(Config.DOWNPAYMENT_PERCENTAGE), 2
+                    )
+                    dup_data['duplicate_replayed'] = True
+                    return success_response(dup_data, "Reservation request already submitted.", 200)
+
             # 1. Verify studio is active & lock row to serialize concurrent capacity checks
-            cur.execute("SELECT studio_id, vendor_id, travel_fee, max_bookings_per_day, status FROM studios WHERE studio_id = %s FOR UPDATE;", (studio_id,))
+            cur.execute("""
+                SELECT s.studio_id, s.vendor_id, s.studio_name, s.travel_fee, s.max_bookings_per_day, s.status,
+                       vu.email AS vendor_email, vu.full_name AS vendor_name
+                FROM studios s
+                JOIN users vu ON s.vendor_id = vu.user_id
+                WHERE s.studio_id = %s
+                FOR UPDATE OF s;
+            """, (studio_id,))
             studio = cur.fetchone()
             if not studio or studio['status'] != 'active':
                 return error_response("Selected studio is not available or does not exist.", 404)
+
+            # 1b. Duplicate active booking guard (QA-01): prevent same client double-booking same event slot
+            cur.execute("""
+                SELECT booking_id FROM bookings
+                WHERE client_id = %s AND studio_id = %s AND package_id = %s
+                  AND event_date = %s AND event_time = %s
+                  AND status NOT IN ('cancelled', 'rejected')
+                LIMIT 1;
+            """, (client_id, studio_id, package_id, event_date, event_time_str))
+            existing_dup = cur.fetchone()
+            if existing_dup:
+                return error_response(
+                    f"You already have an active reservation (#FLK-{existing_dup['booking_id']}) for this studio, package, date, and time.",
+                    409
+                )
 
             # 2. Check calendar availability (manual blackout)
             cur.execute("""
@@ -189,7 +233,7 @@ def create_booking():
                 return error_response("The studio has reached its maximum booking capacity for this date.", 409)
 
             # 4. Verify package and snapshot base price
-            cur.execute("SELECT package_id, price, duration_hours, is_active FROM packages WHERE package_id = %s AND studio_id = %s;", (package_id, studio_id))
+            cur.execute("SELECT package_id, name, price, duration_hours, is_active FROM packages WHERE package_id = %s AND studio_id = %s;", (package_id, studio_id))
             pkg = cur.fetchone()
             if not pkg or not pkg['is_active']:
                 return error_response("Selected package is invalid or inactive.", 400)
@@ -227,14 +271,14 @@ def create_booking():
                     event_date, event_time, event_type, event_location, event_details,
                     contact_name, contact_phone, contact_email,
                     package_price_snapshot, travel_fee_snapshot, total_amount, 
-                    status, created_at
+                    idempotency_key, status, created_at
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'pending', NOW())
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'pending', NOW())
                 RETURNING *;
             """, (client_id, studio_id, package_id, primary_template_id, event_date, event_time_str,
                   event_type, event_location, event_details,
                   contact_name, contact_phone, contact_email,
-                  package_price_snapshot, travel_fee_snapshot, total_amount))
+                  package_price_snapshot, travel_fee_snapshot, total_amount, idempotency_key))
             new_booking = cur.fetchone()
             booking_id = new_booking['booking_id']
 
@@ -274,6 +318,38 @@ def create_booking():
                 VALUES (%s, 'booking', %s, %s, %s);
             """, (studio['vendor_id'], f"New booking reservation request from {user.get('full_name')} for {event_date_str}!", 
                   booking_id, f"/vendor/bookings/{booking_id}"))
+
+            vendor_email_info = {
+                'email': studio['vendor_email'],
+                'name': studio['vendor_name'],
+                'studio_name': studio['studio_name'],
+                'package_name': pkg['name'],
+            }
+
+        # QA-09: Dispatch async email notifications to vendor & client
+        if vendor_email_info:
+            send_booking_notification_email(
+                to_email=vendor_email_info['email'],
+                recipient_name=vendor_email_info['name'],
+                event_type='requested',
+                booking_id=booking_id,
+                studio_name=vendor_email_info['studio_name'],
+                package_name=vendor_email_info['package_name'],
+                event_date=event_date_str,
+                total_amount=float(total_amount),
+                portal='vendor',
+            )
+            send_booking_notification_email(
+                to_email=client_email_info['email'],
+                recipient_name=client_email_info['name'],
+                event_type='requested',
+                booking_id=booking_id,
+                studio_name=vendor_email_info['studio_name'],
+                package_name=vendor_email_info['package_name'],
+                event_date=event_date_str,
+                total_amount=float(total_amount),
+                portal='client',
+            )
 
         result_data = _format_row(new_booking)
         result_data['addons'] = saved_addons
@@ -318,7 +394,12 @@ def list_bookings():
             b.travel_fee_snapshot,
             b.total_amount,
             b.status,
+            b.cancellation_reason,
+            b.cancelled_by,
+            b.cancelled_at,
             b.created_at,
+            r.review_id,
+            (r.review_id IS NOT NULL) AS has_review,
             CASE
                 WHEN EXISTS (
                     SELECT 1 FROM payments pay
@@ -332,6 +413,11 @@ def list_bookings():
                       AND pay.status = 'completed'
                       AND pay.payment_type = 'downpayment'
                 ) THEN 'downpayment_paid'
+                WHEN EXISTS (
+                    SELECT 1 FROM payments pay
+                    WHERE pay.booking_id = b.booking_id
+                      AND pay.status = 'refunded'
+                ) THEN 'refunded'
                 ELSE 'unpaid'
             END AS payment_status,
             COALESCE(
@@ -341,11 +427,23 @@ def list_bookings():
                     WHERE pay.booking_id = b.booking_id AND pay.status = 'completed'
                 ),
                 0
-            ) AS amount_paid
+            ) AS amount_paid,
+            GREATEST(
+                b.total_amount - COALESCE(
+                    (
+                        SELECT SUM(pay.amount)
+                        FROM payments pay
+                        WHERE pay.booking_id = b.booking_id AND pay.status = 'completed'
+                    ),
+                    0
+                ),
+                0
+            ) AS remaining_balance
         FROM bookings b
         JOIN users u ON b.client_id = u.user_id
         JOIN studios s ON b.studio_id = s.studio_id
         JOIN packages p ON b.package_id = p.package_id
+        LEFT JOIN reviews r ON r.booking_id = b.booking_id
     """
     params = []
 
@@ -452,7 +550,36 @@ def get_booking_detail(booking_id):
                 FROM payments
                 WHERE booking_id = %s;
             """, (booking_id,))
-            booking_data['payments'] = _format_rows(cur.fetchall())
+            payments_rows = _format_rows(cur.fetchall())
+            booking_data['payments'] = payments_rows
+
+            # QA-05: Compute payment_status, amount_paid, and remaining_balance consistently
+            completed_payments = [p for p in payments_rows if p.get('status') == 'completed']
+            amount_paid = round(sum(float(p.get('amount') or 0) for p in completed_payments), 2)
+            total_amt = float(booking_data.get('total_amount') or 0)
+            remaining_balance = round(max(total_amt - amount_paid, 0.0), 2)
+            has_full_or_balance = any(p.get('payment_type') in ('full', 'balance') for p in completed_payments)
+            has_downpayment = any(p.get('payment_type') == 'downpayment' for p in completed_payments)
+            has_refunded = any(p.get('status') == 'refunded' for p in payments_rows)
+
+            if (has_full_or_balance or (total_amt > 0 and amount_paid >= total_amt)):
+                payment_status = 'fully_paid'
+            elif has_downpayment or amount_paid > 0:
+                payment_status = 'downpayment_paid'
+            elif has_refunded:
+                payment_status = 'refunded'
+            else:
+                payment_status = 'unpaid'
+
+            booking_data['payment_status'] = payment_status
+            booking_data['amount_paid'] = amount_paid
+            booking_data['remaining_balance'] = remaining_balance
+
+            # QA-04: Expose whether client has already left a verified review
+            cur.execute("SELECT review_id, rating, comment FROM reviews WHERE booking_id = %s;", (booking_id,))
+            rev_row = cur.fetchone()
+            booking_data['has_review'] = bool(rev_row)
+            booking_data['review_id'] = rev_row['review_id'] if rev_row else None
 
         return success_response(booking_data, "Booking details retrieved successfully.")
     except Exception as e:
@@ -466,14 +593,19 @@ def get_booking_detail(booking_id):
 def accept_booking(booking_id):
     user_id = request.current_user['user_id']
 
+    email_payload = None
     try:
         with get_db_cursor(commit=True) as cur:
             # Verify vendor owns the studio and booking is pending (lock studio row for capacity safety)
             cur.execute("""
-                SELECT b.booking_id, b.client_id, b.studio_id, b.event_date, b.status,
-                       s.vendor_id, s.studio_name, s.max_bookings_per_day
+                SELECT b.booking_id, b.client_id, b.studio_id, b.event_date, b.total_amount, b.status,
+                       s.vendor_id, s.studio_name, s.max_bookings_per_day,
+                       p.name AS package_name,
+                       cu.email AS client_email, cu.full_name AS client_name
                 FROM bookings b
                 JOIN studios s ON b.studio_id = s.studio_id
+                JOIN packages p ON b.package_id = p.package_id
+                JOIN users cu ON b.client_id = cu.user_id
                 WHERE b.booking_id = %s
                 FOR UPDATE OF b, s;
             """, (booking_id,))
@@ -519,6 +651,52 @@ def accept_booking(booking_id):
             """, (booking['client_id'], f"Great news! {booking['studio_name']} accepted your reservation. You can now pay the downpayment.", 
                   booking_id, f"/client/bookings/{booking_id}"))
 
+            # QA-07: Send automated acceptance message with clickable payment link to Client Inbox
+            cur.execute("""
+                INSERT INTO conversations (client_id, studio_id, client_archived, vendor_archived)
+                VALUES (%s, %s, FALSE, FALSE)
+                ON CONFLICT (client_id, studio_id)
+                DO UPDATE SET client_archived = FALSE, vendor_archived = FALSE
+                RETURNING conversation_id;
+            """, (booking['client_id'], booking['studio_id']))
+            conv_id = cur.fetchone()['conversation_id']
+
+            downpayment_amt = round(float(booking['total_amount'] or 0) * float(Config.DOWNPAYMENT_PERCENTAGE), 2)
+            checkout_path = f"/pages/booking/checkout.html?booking_id={booking_id}"
+            auto_msg = (
+                f"Booking Approved (#FLK-{booking_id})! We have accepted your reservation for "
+                f"{booking['package_name']} on {booking['event_date']}. "
+                f"Please complete your 30% downpayment (₱{downpayment_amt:,.2f}) or full payment to confirm your event date: "
+                f"{checkout_path}"
+            )
+            cur.execute("""
+                INSERT INTO messages (conversation_id, sender_id, body, is_read, sent_at)
+                VALUES (%s, %s, %s, FALSE, NOW());
+            """, (conv_id, user_id, auto_msg))
+
+            email_payload = {
+                'email': booking['client_email'],
+                'name': booking['client_name'],
+                'studio_name': booking['studio_name'],
+                'package_name': booking['package_name'],
+                'event_date': str(booking['event_date']),
+                'total_amount': float(booking['total_amount'] or 0),
+            }
+
+        # QA-09: Send approval email to client
+        if email_payload:
+            send_booking_notification_email(
+                to_email=email_payload['email'],
+                recipient_name=email_payload['name'],
+                event_type='approved',
+                booking_id=booking_id,
+                studio_name=email_payload['studio_name'],
+                package_name=email_payload['package_name'],
+                event_date=email_payload['event_date'],
+                total_amount=email_payload['total_amount'],
+                portal='client',
+            )
+
         return success_response({"booking_id": booking_id, "status": "approved"}, "Booking accepted. Date locked and client notified to proceed with downpayment.")
     except Exception as e:
         return error_response(f"Database error: {str(e)}", 500)
@@ -533,12 +711,17 @@ def decline_booking(booking_id):
     data = request.get_json(silent=True) or {}
     reason = data.get('reason', 'Schedule conflict / fully booked').strip()
 
+    email_payload = None
     try:
         with get_db_cursor(commit=True) as cur:
             cur.execute("""
-                SELECT b.booking_id, b.client_id, b.status, s.vendor_id, s.studio_name
+                SELECT b.booking_id, b.client_id, b.event_date, b.total_amount, b.status,
+                       s.vendor_id, s.studio_name, p.name AS package_name,
+                       cu.email AS client_email, cu.full_name AS client_name
                 FROM bookings b
                 JOIN studios s ON b.studio_id = s.studio_id
+                JOIN packages p ON b.package_id = p.package_id
+                JOIN users cu ON b.client_id = cu.user_id
                 WHERE b.booking_id = %s;
             """, (booking_id,))
             booking = cur.fetchone()
@@ -550,7 +733,18 @@ def decline_booking(booking_id):
             if booking['status'] != 'pending':
                 return error_response(f"Cannot decline booking in '{booking['status']}' status.", 400)
 
-            cur.execute("UPDATE bookings SET status = 'rejected' WHERE booking_id = %s RETURNING status;", (booking_id,))
+            cur.execute(
+                """
+                UPDATE bookings
+                SET status = 'rejected',
+                    cancellation_reason = %s,
+                    cancelled_by = 'vendor',
+                    cancelled_at = NOW()
+                WHERE booking_id = %s
+                RETURNING status;
+                """,
+                (reason, booking_id)
+            )
 
             cur.execute("""
                 INSERT INTO notifications (user_id, type, message, reference_id, action_url)
@@ -558,7 +752,30 @@ def decline_booking(booking_id):
             """, (booking['client_id'], f"Your reservation request with {booking['studio_name']} was declined. Reason: {reason}", 
                   booking_id, f"/client/bookings/{booking_id}"))
 
-        return success_response({"booking_id": booking_id, "status": "rejected"}, "Booking declined. Client has been notified.")
+            email_payload = {
+                'email': booking['client_email'],
+                'name': booking['client_name'],
+                'studio_name': booking['studio_name'],
+                'package_name': booking['package_name'],
+                'event_date': str(booking['event_date']),
+                'total_amount': float(booking['total_amount'] or 0),
+            }
+
+        if email_payload:
+            send_booking_notification_email(
+                to_email=email_payload['email'],
+                recipient_name=email_payload['name'],
+                event_type='declined',
+                booking_id=booking_id,
+                studio_name=email_payload['studio_name'],
+                package_name=email_payload['package_name'],
+                event_date=email_payload['event_date'],
+                total_amount=email_payload['total_amount'],
+                reason=reason,
+                portal='client',
+            )
+
+        return success_response({"booking_id": booking_id, "status": "rejected", "cancellation_reason": reason}, "Booking declined. Client has been notified.")
     except Exception as e:
         return error_response(f"Database error: {str(e)}", 500)
 
@@ -576,13 +793,19 @@ def advance_tracker(booking_id):
     if next_stage not in valid_stages:
         return error_response(f"Invalid next_stage. Allowed operational stages: {list(valid_stages)}", 400)
 
+    email_payload = None
     try:
         with get_db_cursor(commit=True) as cur:
             cur.execute("""
-                SELECT b.booking_id, b.client_id, b.status, s.vendor_id, s.studio_name
+                SELECT b.booking_id, b.client_id, b.event_date, b.total_amount, b.status,
+                       s.vendor_id, s.studio_name, p.name AS package_name,
+                       cu.email AS client_email, cu.full_name AS client_name
                 FROM bookings b
                 JOIN studios s ON b.studio_id = s.studio_id
-                WHERE b.booking_id = %s;
+                JOIN packages p ON b.package_id = p.package_id
+                JOIN users cu ON b.client_id = cu.user_id
+                WHERE b.booking_id = %s
+                FOR UPDATE OF b;
             """, (booking_id,))
             booking = cur.fetchone()
 
@@ -601,6 +824,22 @@ def advance_tracker(booking_id):
                 allowed = True
                 msg = f"{booking['studio_name']} has arrived ON-SITE and is setting up the photobooth!"
             elif current_status == 'on_site' and next_stage == 'completed':
+                # QA-02: Enforce 100% payment (70% remaining balance paid) before allowing completion
+                cur.execute("""
+                    SELECT
+                        COALESCE(SUM(amount), 0) AS total_paid,
+                        BOOL_OR(payment_type IN ('balance', 'full')) AS has_final_payment
+                    FROM payments
+                    WHERE booking_id = %s AND status = 'completed';
+                """, (booking_id,))
+                pay_check = cur.fetchone()
+                total_paid = Decimal(str(pay_check['total_paid'] or 0))
+                total_due = Decimal(str(booking['total_amount'] or 0))
+                if not pay_check['has_final_payment'] and total_paid < total_due:
+                    return error_response(
+                        "Cannot mark booking as completed until the 70% remaining balance is recorded as paid (100% paid).",
+                        400
+                    )
                 allowed = True
                 msg = f"Your photobooth session with {booking['studio_name']} is COMPLETED! You can now leave a verified review."
 
@@ -614,6 +853,30 @@ def advance_tracker(booking_id):
                 INSERT INTO notifications (user_id, type, message, reference_id, action_url)
                 VALUES (%s, 'booking', %s, %s, %s);
             """, (booking['client_id'], msg, booking_id, f"/client/bookings/{booking_id}"))
+
+            email_payload = {
+                'email': booking['client_email'],
+                'name': booking['client_name'],
+                'studio_name': booking['studio_name'],
+                'package_name': booking['package_name'],
+                'event_date': str(booking['event_date']),
+                'total_amount': float(booking['total_amount'] or 0),
+                'msg': msg,
+            }
+
+        if email_payload:
+            send_booking_notification_email(
+                to_email=email_payload['email'],
+                recipient_name=email_payload['name'],
+                event_type=next_stage,
+                booking_id=booking_id,
+                studio_name=email_payload['studio_name'],
+                package_name=email_payload['package_name'],
+                event_date=email_payload['event_date'],
+                total_amount=email_payload['total_amount'],
+                custom_message=email_payload['msg'],
+                portal='client',
+            )
 
         return success_response({"booking_id": booking_id, "status": next_stage}, f"Operational tracker updated to '{next_stage}'.")
     except Exception as e:
@@ -631,12 +894,19 @@ def cancel_booking(booking_id):
     data = request.get_json(silent=True) or {}
     reason = data.get('reason', 'User requested cancellation').strip()
 
+    email_payload = None
     try:
         with get_db_cursor(commit=True) as cur:
             cur.execute("""
-                SELECT b.booking_id, b.client_id, b.studio_id, b.status, s.vendor_id, s.studio_name
+                SELECT b.booking_id, b.client_id, b.studio_id, b.event_date, b.total_amount, b.status,
+                       s.vendor_id, s.studio_name, p.name AS package_name,
+                       cu.email AS client_email, cu.full_name AS client_name,
+                       vu.email AS vendor_email, vu.full_name AS vendor_name
                 FROM bookings b
                 JOIN studios s ON b.studio_id = s.studio_id
+                JOIN packages p ON b.package_id = p.package_id
+                JOIN users cu ON b.client_id = cu.user_id
+                JOIN users vu ON s.vendor_id = vu.user_id
                 WHERE b.booking_id = %s;
             """, (booking_id,))
             booking = cur.fetchone()
@@ -653,8 +923,19 @@ def cancel_booking(booking_id):
             if booking['status'] in ('completed', 'cancelled', 'rejected'):
                 return error_response(f"Cannot cancel a booking that is already '{booking['status']}'.", 400)
 
-            # 1. Update booking status
-            cur.execute("UPDATE bookings SET status = 'cancelled' WHERE booking_id = %s RETURNING status;", (booking_id,))
+            # 1. Update booking status and persist cancellation reason (QA-08)
+            cur.execute(
+                """
+                UPDATE bookings
+                SET status = 'cancelled',
+                    cancellation_reason = %s,
+                    cancelled_by = %s,
+                    cancelled_at = NOW()
+                WHERE booking_id = %s
+                RETURNING status;
+                """,
+                (reason, role, booking_id)
+            )
 
             # 2. Release date lock from studio_availability
             cur.execute("DELETE FROM studio_availability WHERE booking_id = %s;", (booking_id,))
@@ -672,6 +953,30 @@ def cancel_booking(booking_id):
             """, (recipient_id, f"Booking #{booking_id} was cancelled by {canceller}. Reason: {reason}. Calendar date has been released.", 
                   booking_id, f"/bookings/{booking_id}"))
 
-        return success_response({"booking_id": booking_id, "status": "cancelled"}, "Booking cancelled. Calendar date successfully released.")
+            email_payload = {
+                'email': booking['vendor_email'] if role == 'client' else booking['client_email'],
+                'name': booking['vendor_name'] if role == 'client' else booking['client_name'],
+                'portal': 'vendor' if role == 'client' else 'client',
+                'studio_name': booking['studio_name'],
+                'package_name': booking['package_name'],
+                'event_date': str(booking['event_date']),
+                'total_amount': float(booking['total_amount'] or 0),
+            }
+
+        if email_payload:
+            send_booking_notification_email(
+                to_email=email_payload['email'],
+                recipient_name=email_payload['name'],
+                event_type='cancelled',
+                booking_id=booking_id,
+                studio_name=email_payload['studio_name'],
+                package_name=email_payload['package_name'],
+                event_date=email_payload['event_date'],
+                total_amount=email_payload['total_amount'],
+                reason=reason,
+                portal=email_payload['portal'],
+            )
+
+        return success_response({"booking_id": booking_id, "status": "cancelled", "cancellation_reason": reason}, "Booking cancelled. Calendar date successfully released.")
     except Exception as e:
         return error_response(f"Database error: {str(e)}", 500)
