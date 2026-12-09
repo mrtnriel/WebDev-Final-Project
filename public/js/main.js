@@ -346,7 +346,7 @@
           const ratingSpan = card.querySelector(".rating-pill span");
           if (ratingSpan) {
             const count = Number(s.total_reviews || 0);
-            ratingSpan.textContent = count > 0 ? `${Number(s.average_rating || 5).toFixed(1)} (${count})` : "5.0 (New)";
+            ratingSpan.textContent = count > 0 ? Number(s.average_rating || 5).toFixed(1) : "5.0";
           }
 
           const rawCover = s.cover_photo_url || s.logo_url || "assets/placeholder-image.webp";

@@ -1605,18 +1605,22 @@ body.client-messages-page {
 .cp-saved-card {
   position: relative;
   aspect-ratio: 1 / 1;
-  min-height: 360px;
-  border-radius: var(--radius-md);
-  border-top: 5px solid var(--maroon-deep);
-  border-left: 5px solid var(--maroon-deep);
-  border-right: 5px solid var(--maroon-deep);
-  border-bottom: 14px solid var(--maroon-deep);
+  min-width: 0;
+  border-radius: 16px;
+  border: 1px solid rgba(92, 13, 16, 0.14);
   overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   padding: 16px;
   background-color: var(--maroon-deep);
+  box-shadow: 0 4px 16px rgba(92, 13, 16, 0.08);
+  transition: transform 260ms var(--ease-out-expo), box-shadow 260ms var(--ease-out-expo);
+}
+
+.cp-saved-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 34px rgba(92, 13, 16, 0.18);
 }
 
 .cp-saved-card__bg {
@@ -1626,13 +1630,22 @@ body.client-messages-page {
   height: 100%;
   object-fit: cover;
   z-index: 0;
+  transition: transform 420ms var(--ease-out-expo);
+}
+
+.cp-saved-card:hover .cp-saved-card__bg {
+  transform: scale(1.04);
 }
 
 .cp-saved-card__scrim {
   position: absolute;
-  inset: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 52%;
   background-image: var(--grad-studio-scrim);
   z-index: 1;
+  pointer-events: none;
 }
 
 .cp-saved-card__top,
@@ -1652,73 +1665,66 @@ body.client-messages-page {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 12px;
+  height: 30px;
+  padding: 4px 12px;
   border-radius: 999px;
-  background-color: var(--maroon-deep);
+  background-color: rgba(32, 6, 8, 0.48);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(252, 255, 212, 0.35);
   color: var(--cream);
   font-family: var(--font-condensed);
-  font-size: 14px;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+}
+
+.cp-rating-badge img {
+  width: 14px;
+  height: 14px;
 }
 
 .cp-heart-btn {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 0;
-  background-color: var(--maroon-deep);
+  border: 1px solid rgba(252, 255, 212, 0.35);
+  background-color: rgba(32, 6, 8, 0.48);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   color: var(--cream);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 160ms var(--ease-out-expo), background-color 160ms ease;
+  transition: transform 180ms var(--ease-out-expo), background-color 180ms ease, border-color 180ms ease;
 }
 
 .cp-heart-btn:hover {
-  transform: scale(1.06);
-  background-color: var(--maroon-mid);
+  transform: scale(1.08);
+  background-color: rgba(32, 6, 8, 0.72);
+  border-color: rgba(252, 255, 212, 0.65);
 }
 
 .cp-saved-card__bottom {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
 }
 
 .cp-saved-card__name {
   margin: 0;
   font-family: var(--font-expanded);
-  font-size: 20px;
+  font-size: clamp(14px, 1.05vw, 18px);
   line-height: 1.2;
+  font-weight: 400;
   color: var(--cream);
-}
-
-.cp-saved-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.cp-saved-tag {
-  padding: 3px 12px;
-  border-radius: 999px;
-  background: rgba(252, 255, 212, 0.2);
-  border: 1px solid var(--cream);
-  color: var(--cream);
-  font-family: var(--font-condensed);
-  font-size: 13px;
-}
-
-.cp-saved-card__desc {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.4;
-  color: var(--cream);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .cp-saved-card__loc {
@@ -1726,26 +1732,41 @@ body.client-messages-page {
   align-items: center;
   gap: 6px;
   font-size: 13px;
+  line-height: 1.2;
   color: var(--cream);
+  opacity: 0.92;
+}
+
+.cp-saved-card__loc svg {
+  width: 14px;
+  height: 14px;
+  margin-left: -1px;
+  flex-shrink: 0;
+  transform: translateY(-0.5px);
 }
 
 .cp-saved-card__cta {
   margin-top: 4px;
   width: 100%;
-  padding: 10px 14px;
-  border-radius: var(--radius-md);
+  padding: 9px 12px;
+  border-radius: 10px;
   background-color: var(--cream);
   color: var(--maroon-deep);
   font-family: var(--font-body);
   font-weight: 700;
-  font-size: 16px;
+  font-size: clamp(13px, 0.92vw, 15px);
   text-align: center;
   text-decoration: none;
-  transition: background-color 160ms ease;
+  transition: transform 180ms var(--ease-out-expo), background-color 180ms ease;
 }
 
 .cp-saved-card__cta:hover {
-  background-color: var(--bg-white);
+  background-color: var(--gold);
+  transform: translateY(-1px);
+}
+
+.cp-saved-card__cta:active {
+  transform: scale(0.98);
 }
 
 /* Saved Packages Tab (aligned with Photo-First Package Cards) */
