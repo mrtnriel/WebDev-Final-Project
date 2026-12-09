@@ -989,7 +989,7 @@ button {
 }
 
 .occasion-pill {
-  border: 2px solid var(--maroon-mid);
+  border: 1px solid rgba(133, 29, 33, 0.45);
   background-color: transparent;
   color: var(--maroon-mid);
   font-family: var(--font-condensed);
@@ -998,11 +998,12 @@ button {
   padding: 9px clamp(20px, 2.5vw, 44px);
   border-radius: 20px;
   white-space: nowrap;
-  transition: background-color 180ms ease, color 180ms ease, transform 180ms var(--ease-out-expo), box-shadow 180ms ease;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 180ms var(--ease-out-expo), box-shadow 180ms ease;
 }
 
 .occasion-pill:hover {
   background-color: rgba(133, 29, 33, 0.08);
+  border-color: var(--maroon-mid);
   transform: translateY(-1px);
 }
 
@@ -1473,7 +1474,7 @@ button {
 
 .vendor-pill {
   background-color: transparent;
-  border: 2px solid var(--maroon-deep);
+  border: 1px solid rgba(92, 13, 16, 0.4);
   border-radius: 50px;
   padding: 6px 16px;
   font-family: var(--font-condensed);
