@@ -265,13 +265,13 @@ body.studio-details-page {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 5px 16px;
-  border-radius: 16.5px;
-  background-color: rgba(92, 13, 16, 0.08);
-  border: 1px solid var(--maroon-deep);
+  padding: 6px 18px;
+  border-radius: 999px;
+  background-color: var(--maroon-mid);
+  border: none;
   font-family: var(--font-condensed);
   font-size: 15px;
-  color: var(--maroon-deep);
+  color: var(--bg-white);
   line-height: 1.2;
 }
 
