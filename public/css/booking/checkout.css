@@ -37,7 +37,7 @@ body.checkout-page {
   padding: 0 16px;
   border-radius: var(--radius-md);
   background-color: var(--bg-surface);
-  border: 1.5px solid var(--maroon-deep);
+  border: 1px solid rgba(92, 13, 16, 0.35);
   color: var(--maroon-deep);
   font-family: var(--font-body);
   font-weight: 700;

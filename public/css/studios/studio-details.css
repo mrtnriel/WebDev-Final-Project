@@ -39,7 +39,7 @@ body.studio-details-page {
   padding: 0 16px;
   border-radius: var(--radius-md);
   background-color: var(--bg-surface);
-  border: 1.5px solid var(--maroon-deep);
+  border: 1px solid rgba(92, 13, 16, 0.35);
   color: var(--maroon-deep);
   font-family: var(--font-body);
   font-weight: 700;
@@ -80,7 +80,7 @@ body.studio-details-page {
   flex-shrink: 0;
   border-radius: var(--radius-md);
   background-color: var(--bg-surface);
-  border: 1.5px solid var(--maroon-deep);
+  border: 1px solid rgba(92, 13, 16, 0.4);
   color: var(--maroon-deep);
   display: inline-flex;
   align-items: center;
@@ -99,6 +99,7 @@ body.studio-details-page {
 
 .sd-fav-btn:hover {
   background-color: rgba(92, 13, 16, 0.08);
+  border-color: var(--maroon-deep);
   transform: translateY(-1px);
 }
 
@@ -264,13 +265,13 @@ body.studio-details-page {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 5px 16px;
-  border-radius: 16.5px;
-  background-color: rgba(92, 13, 16, 0.08);
-  border: 1px solid var(--maroon-deep);
+  padding: 6px 18px;
+  border-radius: 999px;
+  background-color: var(--maroon-mid);
+  border: none;
   font-family: var(--font-condensed);
   font-size: 15px;
-  color: var(--maroon-deep);
+  color: var(--bg-white);
   line-height: 1.2;
 }
 

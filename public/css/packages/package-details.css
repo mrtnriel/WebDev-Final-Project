@@ -43,7 +43,7 @@ body.package-details-page {
   padding: 0 16px;
   border-radius: var(--radius-md);
   background-color: var(--bg-surface);
-  border: 1.5px solid var(--maroon-deep);
+  border: 1px solid rgba(92, 13, 16, 0.35);
   color: var(--maroon-deep);
   font-family: var(--font-body);
   font-weight: 700;
@@ -278,13 +278,14 @@ body.package-details-page {
 }
 
 .pd-btn-fav {
-  border: 2px solid var(--maroon-deep);
+  border: 1px solid rgba(92, 13, 16, 0.4);
   background-color: var(--bg-surface);
   color: var(--maroon-deep);
 }
 
 .pd-btn-fav:hover {
   background-color: rgba(92, 13, 16, 0.06);
+  border-color: var(--maroon-deep);
   transform: translateY(-1px);
 }
 
@@ -312,7 +313,7 @@ body.package-details-page {
 
 .pd-btn-book {
   background-color: var(--maroon-deep);
-  border: 2px solid var(--maroon-deep);
+  border: 1px solid var(--maroon-deep);
   color: var(--bg-white);
 }
 
