@@ -326,6 +326,16 @@
       return;
     }
 
+    if (user.role === "vendor") {
+      window.location.replace("../vendor/dashboard.html");
+      return;
+    }
+
+    if (user.role === "admin") {
+      window.location.replace("../admin/dashboard.html");
+      return;
+    }
+
     try {
       const [favStudiosRes, favPackagesRes, studiosRes, packagesRes] = await Promise.all([
         api.get("/users/favorites").catch(() => ({ data: [] })),

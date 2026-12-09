@@ -3,7 +3,7 @@ from flask import request
 from werkzeug.security import generate_password_hash, check_password_hash
 from app.blueprints.users import users_bp
 from app.db import get_db_cursor
-from app.utils.auth import token_required
+from app.utils.auth import token_required, require_role
 from app.utils.responses import success_response, error_response
 
 def _sanitize_user(user_row):
@@ -213,7 +213,7 @@ def deactivate_account():
 # 5. Saved Studios (Favorites)
 # ------------------------------------------------------------
 @users_bp.route('/favorites', methods=['GET'])
-@token_required
+@require_role('client')
 def list_favorites():
     user_id = request.current_user['user_id']
     try:
@@ -242,7 +242,7 @@ def list_favorites():
 
 
 @users_bp.route('/favorites/<int:studio_id>', methods=['POST'])
-@token_required
+@require_role('client')
 def add_favorite(studio_id):
     user_id = request.current_user['user_id']
     try:
@@ -262,7 +262,7 @@ def add_favorite(studio_id):
 
 
 @users_bp.route('/favorites/<int:studio_id>', methods=['DELETE'])
-@token_required
+@require_role('client')
 def remove_favorite(studio_id):
     user_id = request.current_user['user_id']
     try:
@@ -280,7 +280,7 @@ def remove_favorite(studio_id):
 # 6. Saved Packages (Package Favorites)
 # ------------------------------------------------------------
 @users_bp.route('/favorites/packages', methods=['GET'])
-@token_required
+@require_role('client')
 def list_favorite_packages():
     user_id = request.current_user['user_id']
     try:
@@ -314,7 +314,7 @@ def list_favorite_packages():
 
 
 @users_bp.route('/favorites/packages/<int:package_id>', methods=['POST'])
-@token_required
+@require_role('client')
 def add_favorite_package(package_id):
     user_id = request.current_user['user_id']
     try:
@@ -339,7 +339,7 @@ def add_favorite_package(package_id):
 
 
 @users_bp.route('/favorites/packages/<int:package_id>', methods=['DELETE'])
-@token_required
+@require_role('client')
 def remove_favorite_package(package_id):
     user_id = request.current_user['user_id']
     try:

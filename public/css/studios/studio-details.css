@@ -89,6 +89,10 @@ body.studio-details-page {
   transition: background-color 160ms ease, border-color 160ms ease, transform 160ms var(--ease-out-expo);
 }
 
+.sd-fav-btn[hidden] {
+  display: none;
+}
+
 .sd-fav-btn .flicksy-heart-icon {
   width: 20px;
   height: 20px;

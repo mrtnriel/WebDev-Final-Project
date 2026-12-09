@@ -123,12 +123,10 @@
 
   const saveButtons = document.querySelectorAll(".save-studio-btn");
 
-  function isUserAuthenticated() {
-    return Boolean(
-      window.FlicksyAPI &&
-        window.FlicksyAPI.isAuthenticated() &&
-        window.FlicksyAPI.getUser()
-    );
+  function canUseFavorites() {
+    if (!window.FlicksyAPI || !window.FlicksyAPI.isAuthenticated()) return false;
+    const user = window.FlicksyAPI.getUser();
+    return Boolean(user && user.role === "client");
   }
 
   function syncHomeSaveButtons(savedSet) {
@@ -141,24 +139,24 @@
   }
 
   function syncSaveButtonsVisibility() {
-    const authed = isUserAuthenticated();
+    const allowed = canUseFavorites();
     saveButtons.forEach((btn) => {
-      btn.hidden = !authed;
-      if (!authed) {
+      btn.hidden = !allowed;
+      if (!allowed) {
         btn.classList.remove("is-saved");
         btn.setAttribute("aria-pressed", "false");
       }
     });
-    return authed;
+    return allowed;
   }
 
   async function hydrateFavoritesFromBackend() {
-    if (!isUserAuthenticated()) return;
+    if (!canUseFavorites()) return;
     try {
       const res = await window.FlicksyAPI.get("/users/favorites");
       const dbIds = (res.data || []).map((f) => String(f.studio_id));
       setSavedStudios(dbIds);
-      if (isUserAuthenticated()) {
+      if (canUseFavorites()) {
         syncHomeSaveButtons(new Set(dbIds));
       }
     } catch {
@@ -185,7 +183,7 @@
   saveButtons.forEach((btn) => {
     const studioId = String(btn.dataset.studio || "");
     btn.addEventListener("click", async () => {
-      if (!isUserAuthenticated()) {
+      if (!canUseFavorites()) {
         syncSaveButtonsVisibility();
         return;
       }
@@ -201,7 +199,7 @@
       setSavedStudios(Array.from(current));
       syncHomeSaveButtons(current);
 
-      if (isUserAuthenticated() && Number(studioId) > 0) {
+      if (canUseFavorites() && Number(studioId) > 0) {
         try {
           if (willSave) {
             await window.FlicksyAPI.post(`/users/favorites/${Number(studioId)}`);
