@@ -232,6 +232,17 @@
     if (sumEmailEl) sumEmailEl.textContent = cEmail || "—";
   }
 
+  let selectedTemplateIds = [];
+
+  function syncTemplateSelectElement() {
+    const selectEl = document.getElementById("bk-template");
+    if (!selectEl) return;
+    const selectedSet = new Set(selectedTemplateIds.map(String));
+    Array.from(selectEl.options).forEach((opt) => {
+      opt.selected = opt.value === "" ? selectedSet.size === 0 : selectedSet.has(opt.value);
+    });
+  }
+
   function saveBookingDraft() {
     try {
       const selectedAddonIds = toggleBtns
@@ -246,7 +257,8 @@
         fullName: document.getElementById("bk-name")?.value || "",
         phone: document.getElementById("bk-phone")?.value || "",
         email: document.getElementById("bk-email")?.value || "",
-        templateId: document.getElementById("bk-template")?.value || "",
+        templateId: selectedTemplateIds[0] || "",
+        templateIds: selectedTemplateIds.slice(),
         requests: document.getElementById("bk-requests")?.value || "",
         addonIds: selectedAddonIds,
       };
@@ -287,7 +299,12 @@
         requestsEl.value = draft.requests;
         if (charCountEl) charCountEl.textContent = `${requestsEl.value.length}/300`;
       }
-      if (draft.templateId && tplEl) tplEl.value = draft.templateId;
+      if (Array.isArray(draft.templateIds)) {
+        selectedTemplateIds = draft.templateIds.map(String).filter(Boolean);
+      } else if (draft.templateId) {
+        selectedTemplateIds = [String(draft.templateId)];
+      }
+      if (tplEl) syncTemplateSelectElement();
       updateTimeValidationUI();
       return Array.isArray(draft.addonIds) ? draft.addonIds.map(String) : [];
     } catch {
@@ -314,7 +331,7 @@
     if (pkgNameEl) pkgNameEl.textContent = currentPkg.name;
     if (pkgStudioEl) pkgStudioEl.textContent = currentPkg.studio_name;
     if (pkgPriceEl) pkgPriceEl.textContent = formatPeso(currentPkg.price);
-    calculateTotals();
+    updateTimeValidationUI();
   }
 
   async function loadPackageFromBackend() {
@@ -375,24 +392,33 @@
       });
 
       const preTpl = params.get("template_id");
-      let savedDraftTpl = "";
+      const validIds = new Set(templates.map((t) => String(t.template_id)));
+      let savedDraftIds = [];
       try {
         const rawDraft = sessionStorage.getItem(DRAFT_STORAGE_KEY);
-        if (rawDraft) savedDraftTpl = String(JSON.parse(rawDraft)?.templateId || "");
+        if (rawDraft) {
+          const parsed = JSON.parse(rawDraft);
+          if (Array.isArray(parsed?.templateIds)) {
+            savedDraftIds = parsed.templateIds.map(String);
+          } else if (parsed?.templateId) {
+            savedDraftIds = [String(parsed.templateId)];
+          }
+        }
       } catch {
         // Ignore storage errors
       }
-      const initialVal =
-        preTpl && templates.some((t) => String(t.template_id) === preTpl)
-          ? preTpl
-          : savedDraftTpl && templates.some((t) => String(t.template_id) === savedDraftTpl)
-            ? savedDraftTpl
-            : "";
-      selectEl.value = initialVal;
+
+      if (preTpl && validIds.has(String(preTpl))) {
+        selectedTemplateIds = [String(preTpl)];
+      } else {
+        selectedTemplateIds = Array.from(new Set(savedDraftIds.filter((id) => validIds.has(id))));
+      }
+      syncTemplateSelectElement();
 
       if (gridEl) {
+        const isDefaultSelected = selectedTemplateIds.length === 0;
         const defaultCard = `
-          <button type="button" class="bk-template-card${initialVal === "" ? " is-selected" : ""}" data-tpl-id="" role="radio" aria-checked="${initialVal === ""}">
+          <button type="button" class="bk-template-card${isDefaultSelected ? " is-selected" : ""}" data-tpl-id="" role="checkbox" aria-checked="${isDefaultSelected}">
             <span class="bk-template-check" aria-hidden="true">✓</span>
             <div class="bk-template-thumb bk-template-thumb--default">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -407,10 +433,10 @@
         const tplCards = templates
           .map((tpl) => {
             const tid = String(tpl.template_id);
-            const selected = initialVal === tid;
+            const selected = selectedTemplateIds.includes(tid);
             const imgSrc = api.resolveAssetUrl(tpl.preview_url || "assets/e31f4.webp", "../../");
             return `
-              <button type="button" class="bk-template-card${selected ? " is-selected" : ""}" data-tpl-id="${escapeHtml(tid)}" role="radio" aria-checked="${selected}">
+              <button type="button" class="bk-template-card${selected ? " is-selected" : ""}" data-tpl-id="${escapeHtml(tid)}" role="checkbox" aria-checked="${selected}">
                 <span class="bk-template-check" aria-hidden="true">✓</span>
                 <div class="bk-template-thumb">
                   <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(tpl.name)} photostrip template" loading="lazy" />
@@ -421,26 +447,44 @@
           .join("");
 
         gridEl.innerHTML = defaultCard + tplCards;
+        gridEl.setAttribute("aria-busy", "false");
 
         const cards = Array.from(gridEl.querySelectorAll(".bk-template-card"));
+        const syncCardStates = () => {
+          const selectedSet = new Set(selectedTemplateIds);
+          const noneSelected = selectedSet.size === 0;
+          cards.forEach((c) => {
+            const tid = c.dataset.tplId || "";
+            const isSel = tid === "" ? noneSelected : selectedSet.has(tid);
+            c.classList.toggle("is-selected", isSel);
+            c.setAttribute("aria-checked", String(isSel));
+          });
+          syncTemplateSelectElement();
+          saveBookingDraft();
+        };
+
         cards.forEach((card) => {
           card.addEventListener("click", () => {
             const chosen = card.dataset.tplId || "";
-            selectEl.value = chosen;
-            cards.forEach((c) => {
-              const isSel = (c.dataset.tplId || "") === chosen;
-              c.classList.toggle("is-selected", isSel);
-              c.setAttribute("aria-checked", String(isSel));
-            });
-            saveBookingDraft();
+            if (chosen === "") {
+              selectedTemplateIds = [];
+            } else if (selectedTemplateIds.includes(chosen)) {
+              selectedTemplateIds = selectedTemplateIds.filter((id) => id !== chosen);
+            } else {
+              selectedTemplateIds = [...selectedTemplateIds, chosen];
+            }
+            syncCardStates();
           });
         });
       }
     } catch {
       // Optional field; keep default option
+      selectedTemplateIds = [];
+      syncTemplateSelectElement();
       if (gridEl) {
+        gridEl.setAttribute("aria-busy", "false");
         gridEl.innerHTML = `
-          <button type="button" class="bk-template-card is-selected" data-tpl-id="" role="radio" aria-checked="true">
+          <button type="button" class="bk-template-card is-selected" data-tpl-id="" role="checkbox" aria-checked="true">
             <span class="bk-template-check" aria-hidden="true">✓</span>
             <div class="bk-template-thumb bk-template-thumb--default">
               <span>Decide Later</span>
@@ -650,17 +694,23 @@
     return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null;
   }
 
+  function getPackageBaseHours() {
+    const pkgHrs = Number(currentPkg?.duration_hours || 0);
+    return pkgHrs > 0 ? pkgHrs : STANDARD_MAX_HOURS;
+  }
+
   function getSelectedTimeState() {
     const startMins = parseMinutes(startTimeSelect?.value);
     const endMins = parseMinutes(endTimeSelect?.value);
+    const baseHours = getPackageBaseHours();
     if (startMins === null || endMins === null) {
-      return { valid: false, reason: "missing", durationHours: 0, extraHours: 0, extraHoursFee: 0 };
+      return { valid: false, reason: "missing", durationHours: 0, baseHours, extraHours: 0, extraHoursFee: 0 };
     }
     if (endMins <= startMins) {
-      return { valid: false, reason: "order", durationHours: 0, extraHours: 0, extraHoursFee: 0 };
+      return { valid: false, reason: "order", durationHours: 0, baseHours, extraHours: 0, extraHoursFee: 0 };
     }
     const durationHours = (endMins - startMins) / 60;
-    const extraHours = durationHours > STANDARD_MAX_HOURS ? Number((durationHours - STANDARD_MAX_HOURS).toFixed(2)) : 0;
+    const extraHours = durationHours > baseHours ? Number((durationHours - baseHours).toFixed(2)) : 0;
     const extraHoursFee = extraHours > 0 ? Math.round(extraHours * EXTRA_HOUR_RATE * 100) / 100 : 0;
     return {
       valid: true,
@@ -668,6 +718,7 @@
       endMins,
       rangeLabel: `${formatTime12(startMins)} – ${formatTime12(endMins)}`,
       durationHours,
+      baseHours,
       extraHours,
       extraHoursFee,
     };
@@ -700,15 +751,16 @@
       timeSummaryEl.hidden = false;
       timeSummaryEl.classList.toggle("is-overtime", state.extraHours > 0);
       const hrsText = `${state.durationHours} hr${state.durationHours === 1 ? "" : "s"}`;
+      const baseHrsText = `${state.baseHours}-hour`;
       if (state.extraHours > 0) {
         timeSummaryEl.innerHTML = `
           <strong>${escapeHtml(state.rangeLabel)} · Total: ${hrsText}</strong>
-          <span>Exceeds 6-hour standard limit by <strong>${state.extraHours} hr${state.extraHours === 1 ? "" : "s"}</strong> · Additional Operating Hours: <strong>+${formatPeso(state.extraHoursFee)}</strong> (${formatPeso(EXTRA_HOUR_RATE)}/hr)</span>
+          <span>Exceeds ${escapeHtml(baseHrsText)} package duration by <strong>${state.extraHours} hr${state.extraHours === 1 ? "" : "s"}</strong> · Additional Operating Hours: <strong>+${formatPeso(state.extraHoursFee)}</strong> (${formatPeso(EXTRA_HOUR_RATE)}/hr)</span>
         `;
       } else {
         timeSummaryEl.innerHTML = `
           <strong>${escapeHtml(state.rangeLabel)} · Total: ${hrsText}</strong>
-          <span>Included in standard 6-hour event limit.</span>
+          <span>Included in ${escapeHtml(baseHrsText)} package duration.</span>
         `;
       }
     }
@@ -1000,8 +1052,10 @@
     const scheduleNote = `Schedule: ${timeState.rangeLabel} (${timeState.durationHours} hrs${timeState.extraHours > 0 ? `, +${timeState.extraHours} extra hr(s)` : ""})`;
     const rawRequests = (requestsEl?.value || "").trim();
     const requests = rawRequests ? `${scheduleNote}\n${rawRequests}` : scheduleNote;
-    const rawTemplateId = document.getElementById("bk-template")?.value || "";
-    const templateId = rawTemplateId ? Number(rawTemplateId) : null;
+    const templateIdsPayload = selectedTemplateIds
+      .map((id) => Number(id))
+      .filter((n) => Number.isInteger(n) && n > 0);
+    const templateId = templateIdsPayload.length > 0 ? templateIdsPayload[0] : null;
 
     const originalBtnText = checkoutBtn.textContent;
     checkoutBtn.disabled = true;
@@ -1022,7 +1076,8 @@
         contact_email: email,
         addons: addonsPayload,
       };
-      if (templateId && Number.isInteger(templateId)) {
+      if (templateIdsPayload.length > 0) {
+        bookingPayload.template_ids = templateIdsPayload;
         bookingPayload.template_id = templateId;
       }
       const bookingRes = await api.post("/bookings", bookingPayload);

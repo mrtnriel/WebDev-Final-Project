@@ -269,6 +269,37 @@
   const drawerBodyEl = document.getElementById("vd-drawer-body");
   const drawerFooterEl = document.getElementById("vd-drawer-footer");
   let activeDrawerBookingId = null;
+  const bookingDetailCache = new Map();
+
+  function mergeBookingWithDetail(summary, detail) {
+    if (!detail) return summary;
+    return {
+      ...summary,
+      ...detail,
+      payment_status: summary?.payment_status ?? detail.payment_status,
+      amount_paid: summary?.amount_paid ?? detail.amount_paid,
+    };
+  }
+
+  async function refreshBookingDetailInDrawer(bookingSummary) {
+    const id = Number(bookingSummary?.booking_id);
+    if (!id) return;
+    try {
+      const res = await api.get(`/bookings/${id}`);
+      const detail = res?.data;
+      if (!detail) return;
+      bookingDetailCache.set(id, detail);
+      if (activeDrawerBookingId === id) {
+        const latestSummary = allBookings.find((item) => Number(item.booking_id) === id) || bookingSummary;
+        renderBookingDrawerContent(mergeBookingWithDetail(latestSummary, detail), { isLoadingDetail: false });
+      }
+    } catch {
+      if (activeDrawerBookingId === id) {
+        const latestSummary = allBookings.find((item) => Number(item.booking_id) === id) || bookingSummary;
+        renderBookingDrawerContent(mergeBookingWithDetail(latestSummary, bookingDetailCache.get(id)), { isLoadingDetail: false });
+      }
+    }
+  }
 
   const ACTIVE_BOOKING_STATUSES = ["pending", "approved", "confirmed", "dispatched", "on_site"];
   const TRACKER_STEPS = [
@@ -426,7 +457,11 @@
       await Promise.all([loadBookingsAndKpis(), loadAvailability()]);
       if (activeDrawerBookingId === id) {
         const updated = allBookings.find((item) => Number(item.booking_id) === id);
-        if (updated) renderBookingDrawerContent(updated);
+        if (updated) {
+          const cached = bookingDetailCache.get(id);
+          renderBookingDrawerContent(mergeBookingWithDetail(updated, cached), { isLoadingDetail: !cached });
+          refreshBookingDetailInDrawer(updated);
+        }
       }
     } catch (err) {
       showToast(err.message || "Action failed.");
@@ -434,7 +469,8 @@
     }
   }
 
-  function renderBookingDrawerContent(b) {
+  function renderBookingDrawerContent(b, options = {}) {
+    const isLoadingDetail = Boolean(options.isLoadingDetail);
     const dt = formatBookingDateParts(b.event_date, b.event_time);
     const client = parseClientDisplay(b.contact_name || b.client_name);
     const email = b.contact_email || b.client_email || "";
@@ -444,6 +480,230 @@
     const total = Number(b.total_amount || 0);
     const deposit = total * 0.3;
     const balance = total - deposit;
+
+    const pkgPrice = Number(b.package_price_snapshot ?? 0);
+    const travelFee = Number(b.travel_fee_snapshot ?? 0);
+    const addonsList = Array.isArray(b.addons) ? b.addons : [];
+    const addonsTotal = addonsList.reduce(
+      (sum, a) => sum + Number(a.price_snapshot || 0) * Number(a.quantity || 1),
+      0
+    );
+    const itemizedBase = pkgPrice + travelFee + addonsTotal;
+    const extraHoursFee =
+      !isLoadingDetail && pkgPrice > 0 && total - itemizedBase > 0.01
+        ? Math.round((total - itemizedBase) * 100) / 100
+        : 0;
+
+    const paymentsList = Array.isArray(b.payments) ? b.payments : [];
+    const formatPaymentMethodLabel = (m) => {
+      const map = {
+        gcash_maya: "GCash / Maya",
+        bank_transfer: "Bank Transfer",
+        cash: "Cash",
+        card: "Card",
+      };
+      return map[String(m || "").toLowerCase()] || (m ? String(m).replace(/_/g, " ") : "—");
+    };
+    const formatPaymentTypeLabel = (t) => {
+      const map = {
+        downpayment: "30% Downpayment",
+        balance: "70% Balance",
+        full: "Full Payment",
+      };
+      return map[String(t || "").toLowerCase()] || (t ? String(t).replace(/_/g, " ") : "Payment");
+    };
+    const formatPaidAt = (iso) => {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso);
+      return d.toLocaleString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      });
+    };
+    const paymentHistoryHtml =
+      paymentsList.length > 0
+        ? `
+        <div class="vd-pay-history">
+          <span class="vd-booking-kicker">Recorded Payments</span>
+          <ul class="vd-pay-history-list">
+            ${paymentsList
+              .map((p) => {
+                const statusStr = String(p.status || "completed").toLowerCase();
+                const metaParts = [
+                  formatPaymentMethodLabel(p.payment_method),
+                  p.reference_number ? `Ref: ${p.reference_number}` : "",
+                  formatPaidAt(p.paid_at),
+                ].filter(Boolean);
+                return `
+                  <li class="vd-pay-history-item">
+                    <div class="vd-pay-history-main">
+                      <span class="vd-pay-history-type">${escapeHtml(formatPaymentTypeLabel(p.payment_type))}</span>
+                      <span class="vd-pay-history-status vd-pay-history-status--${escapeHtml(statusStr)}">${escapeHtml(statusStr)}</span>
+                    </div>
+                    <div class="vd-pay-history-row">
+                      <span class="vd-pay-history-meta">${escapeHtml(metaParts.join(" · "))}</span>
+                      <strong>${formatPeso(p.amount)}</strong>
+                    </div>
+                  </li>`;
+              })
+              .join("")}
+          </ul>
+        </div>`
+        : "";
+
+    const pkgImgUrl = b.package_image ? api.resolveAssetUrl(b.package_image, "../../") : "";
+    const templatesList =
+      Array.isArray(b.templates) && b.templates.length > 0
+        ? b.templates
+        : b.template_name || b.template_preview
+          ? [{ template_id: b.template_id, name: b.template_name, preview_url: b.template_preview }]
+          : [];
+    const durationLabel = b.duration_hours
+      ? `${Number(b.duration_hours)} ${Number(b.duration_hours) === 1 ? "hr" : "hrs"}`
+      : "";
+    const inclusionsItems = String(b.package_inclusions || "")
+      .split(/\r?\n|•|·|,/)
+      .map((item) => item.trim())
+      .filter(Boolean);
+    const notesText = String(b.event_details || "").trim();
+
+    const templatesSectionHtml =
+      templatesList.length > 0
+        ? `
+        <div class="vd-booking-block">
+          <span class="vd-booking-kicker">${
+            templatesList.length > 1
+              ? `Photostrip Templates (${templatesList.length})`
+              : "Photostrip Template"
+          }</span>
+          <div class="vd-booking-templates-list">
+            ${templatesList
+              .map((tpl) => {
+                const imgUrl = tpl.preview_url ? api.resolveAssetUrl(tpl.preview_url, "../../") : "";
+                const tplName = tpl.name || "Selected Studio Template";
+                return `
+                  <div class="vd-booking-card vd-booking-card--template">
+                    ${
+                      imgUrl
+                        ? `<button type="button" class="vd-booking-thumb-btn vd-booking-thumb-btn--strip" data-lightbox-src="${escapeHtml(imgUrl)}" data-lightbox-alt="${escapeHtml(tplName)}" aria-label="View full-size photostrip template ${escapeHtml(tplName)}">
+                            <img class="vd-booking-thumb vd-booking-thumb--strip" src="${escapeHtml(imgUrl)}" alt="${escapeHtml(tplName)}" loading="lazy" />
+                          </button>`
+                        : ""
+                    }
+                    <div class="vd-booking-card-info">
+                      <p class="vd-booking-name">${escapeHtml(tplName)}</p>
+                      ${imgUrl ? `<p class="vd-booking-meta">Click preview to enlarge</p>` : ""}
+                    </div>
+                  </div>`;
+              })
+              .join("")}
+          </div>
+        </div>`
+        : !isLoadingDetail
+          ? `
+        <div class="vd-booking-subrow">
+          <span class="vd-booking-kicker">Photostrip Template</span>
+          <span class="vd-booking-muted">Standard / Custom Studio Strip</span>
+        </div>`
+          : "";
+
+    const bookingDetailsHtml = `
+      <div class="vd-booking-card">
+        ${
+          pkgImgUrl
+            ? `<button type="button" class="vd-booking-thumb-btn" data-lightbox-src="${escapeHtml(pkgImgUrl)}" data-lightbox-alt="${escapeHtml(b.package_name || "Booked package photo")}" aria-label="View full-size package photo">
+                <img class="vd-booking-thumb" src="${escapeHtml(pkgImgUrl)}" alt="${escapeHtml(b.package_name || "Package")}" loading="lazy" />
+              </button>`
+            : ""
+        }
+        <div class="vd-booking-card-info">
+          <div class="vd-booking-card-top">
+            <span class="vd-booking-kicker">Package</span>
+            ${pkgPrice > 0 ? `<span class="vd-booking-price">${formatPeso(pkgPrice)}</span>` : ""}
+          </div>
+          <p class="vd-booking-name">${escapeHtml(b.package_name || "Photobooth Package")}</p>
+          ${durationLabel ? `<p class="vd-booking-meta">${escapeHtml(durationLabel)} session</p>` : ""}
+          ${
+            inclusionsItems.length > 0
+              ? `<ul class="vd-booking-inclusions">${inclusionsItems
+                  .map((inc) => `<li>${escapeHtml(inc)}</li>`)
+                  .join("")}</ul>`
+              : isLoadingDetail
+                ? `<p class="vd-booking-loading">Loading package details…</p>`
+                : ""
+          }
+        </div>
+      </div>
+
+      ${templatesSectionHtml}
+
+      <div class="vd-booking-block">
+        <span class="vd-booking-kicker">Add-ons</span>
+        ${
+          isLoadingDetail && addonsList.length === 0
+            ? `<p class="vd-booking-loading">Loading selected add-ons…</p>`
+            : addonsList.length > 0
+              ? `<ul class="vd-booking-addons">${addonsList
+                  .map((a) => {
+                    const qty = Number(a.quantity || 1);
+                    const lineTotal = Number(a.price_snapshot || 0) * qty;
+                    const label = qty > 1 ? `${a.name} ×${qty}` : a.name;
+                    return `<li class="vd-booking-addon-row"><span>${escapeHtml(label)}</span><strong>${formatPeso(lineTotal)}</strong></li>`;
+                  })
+                  .join("")}</ul>`
+              : `<p class="vd-booking-muted">No add-ons selected</p>`
+        }
+      </div>
+
+      ${
+        notesText
+          ? `
+        <div class="vd-booking-block">
+          <span class="vd-booking-kicker">Client Notes &amp; Requests</span>
+          <p class="vd-booking-note">${escapeHtml(notesText)}</p>
+        </div>`
+          : ""
+      }
+    `;
+
+    const itemizedPaymentRows = [];
+    if (pkgPrice > 0) {
+      itemizedPaymentRows.push(`
+        <div class="vd-pay-row vd-pay-row--sub">
+          <span>Base Package (${escapeHtml(b.package_name || "Package")})</span>
+          <span>${formatPeso(pkgPrice)}</span>
+        </div>`);
+    }
+    if (addonsList.length > 0) {
+      addonsList.forEach((a) => {
+        const qty = Number(a.quantity || 1);
+        const lineTotal = Number(a.price_snapshot || 0) * qty;
+        const label = qty > 1 ? `${a.name} ×${qty}` : a.name;
+        itemizedPaymentRows.push(`
+          <div class="vd-pay-row vd-pay-row--sub">
+            <span>Add-on: ${escapeHtml(label)}</span>
+            <span>${formatPeso(lineTotal)}</span>
+          </div>`);
+      });
+    }
+    if (travelFee > 0) {
+      itemizedPaymentRows.push(`
+        <div class="vd-pay-row vd-pay-row--sub">
+          <span>Travel Fee</span>
+          <span>${formatPeso(travelFee)}</span>
+        </div>`);
+    }
+    if (extraHoursFee > 0) {
+      itemizedPaymentRows.push(`
+        <div class="vd-pay-row vd-pay-row--sub">
+          <span>Extra Hours / Overtime Fee</span>
+          <span>${formatPeso(extraHoursFee)}</span>
+        </div>`);
+    }
 
     const isTerminalBad = b.status === "cancelled" || b.status === "rejected";
     const currentStepIdx = TRACKER_STEPS.findIndex((s) => s.key === b.status);
@@ -502,6 +762,13 @@
       </section>
 
       <section class="vd-drawer-section">
+        <h3 class="vd-drawer-sec-title">Booking Details</h3>
+        <div class="vd-booking-details">
+          ${bookingDetailsHtml}
+        </div>
+      </section>
+
+      <section class="vd-drawer-section">
         <h3 class="vd-drawer-sec-title">Event Details</h3>
         <dl class="vd-detail-grid">
           <div class="vd-detail-item">
@@ -547,8 +814,9 @@
       <section class="vd-drawer-section">
         <h3 class="vd-drawer-sec-title">Payment Breakdown</h3>
         <div class="vd-pay-summary">
-          <div class="vd-pay-row">
-            <span>Package Total</span>
+          ${itemizedPaymentRows.join("")}
+          <div class="vd-pay-row ${itemizedPaymentRows.length ? "vd-pay-row--total" : ""}">
+            <span>Booking Total</span>
             <strong>${formatPeso(total)}</strong>
           </div>
           <div class="vd-pay-row">
@@ -564,6 +832,7 @@
             <span class="vd-pay-pill vd-pay-pill--${pay.tone}">${pay.label}</span>
           </div>
         </div>
+        ${paymentHistoryHtml}
         ${
           pay.tone === "partial" && ["confirmed", "dispatched", "on_site", "completed"].includes(b.status)
             ? `
@@ -586,6 +855,18 @@
         }
       </section>`;
 
+    drawerBodyEl.querySelectorAll("[data-lightbox-src]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        openChatImageLightbox(btn.dataset.lightboxSrc, btn.dataset.lightboxAlt || "Booking photo");
+      });
+      const img = btn.querySelector("img");
+      if (img) {
+        img.addEventListener("error", () => {
+          btn.remove();
+        });
+      }
+    });
+
     const balanceForm = document.getElementById("vd-mark-balance-form");
     if (balanceForm) {
       balanceForm.addEventListener("submit", async (e) => {
@@ -603,7 +884,9 @@
           await loadBookingsAndKpis();
           const updated = allBookings.find((item) => Number(item.booking_id) === bid);
           if (updated && activeDrawerBookingId === bid) {
-            renderBookingDrawerContent(updated);
+            const cached = bookingDetailCache.get(bid);
+            renderBookingDrawerContent(mergeBookingWithDetail(updated, cached), { isLoadingDetail: !cached });
+            refreshBookingDetailInDrawer(updated);
           }
         } catch (err) {
           showToast(err.message || "Failed to record balance payment.");
@@ -617,9 +900,23 @@
 
     const msgBtn = document.getElementById("vd-drawer-message-btn");
     if (msgBtn) {
-      msgBtn.addEventListener("click", () => {
+      msgBtn.addEventListener("click", async () => {
+        const targetClientId = Number(b.client_id);
+        const targetClientName = client.name;
         closeBookingDrawer();
         activateTab("messages");
+        if (allConversations.length === 0) {
+          await loadConversations();
+        }
+        const match = allConversations.find(
+          (c) => Number(c.client_id) === targetClientId
+        );
+        if (match) {
+          await loadConversationMessages(match.conversation_id, match.client_name);
+          renderChatThreads();
+        } else {
+          showToast(`No conversation thread with ${targetClientName} yet.`);
+        }
       });
     }
 
@@ -656,8 +953,10 @@
 
   function openBookingDrawer(booking) {
     if (!drawerEl || !drawerBackdropEl || !booking) return;
-    activeDrawerBookingId = Number(booking.booking_id);
-    renderBookingDrawerContent(booking);
+    const id = Number(booking.booking_id);
+    activeDrawerBookingId = id;
+    const cached = bookingDetailCache.get(id);
+    renderBookingDrawerContent(mergeBookingWithDetail(booking, cached), { isLoadingDetail: !cached });
     drawerBackdropEl.hidden = false;
     drawerEl.hidden = false;
     requestAnimationFrame(() => {
@@ -667,6 +966,7 @@
     drawerBackdropEl.setAttribute("aria-hidden", "false");
     drawerEl.setAttribute("aria-hidden", "false");
     drawerCloseBtn?.focus();
+    refreshBookingDetailInDrawer(booking);
   }
 
   function closeBookingDrawer() {
@@ -687,6 +987,8 @@
   if (drawerCloseBtn) drawerCloseBtn.addEventListener("click", closeBookingDrawer);
   if (drawerBackdropEl) drawerBackdropEl.addEventListener("click", closeBookingDrawer);
   document.addEventListener("keydown", (e) => {
+    const lb = document.getElementById("vd-image-lightbox");
+    if (lb && !lb.hidden) return;
     if (e.key === "Escape" && drawerEl && !drawerEl.hidden) closeBookingDrawer();
   });
 

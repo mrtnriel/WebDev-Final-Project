@@ -193,17 +193,17 @@
               <div class="bk-card-header">
                 <p class="bk-step-eyebrow">Step 2 of 4</p>
                 <h2 class="bk-title">Customize Your Booth</h2>
-                <p class="bk-subtitle">Pick a photostrip template, share any notes, and optionally add studio extras</p>
+                <p class="bk-subtitle">Pick one or more photostrip templates, share any notes, and optionally add studio extras</p>
               </div>
 
               <div class="bk-section">
                 <!-- Photostrip Template Visual Picker -->
                 <div class="bk-field">
-                  <label class="bk-label" for="bk-template">Photostrip Template (Optional)</label>
-                  <select id="bk-template" name="template" class="bk-input" hidden>
+                  <label class="bk-label" for="bk-template">Photostrip Templates (Optional — select one or more)</label>
+                  <select id="bk-template" name="template" class="bk-input" multiple hidden>
                     <option value="">Studio default / decide later</option>
                   </select>
-                  <div class="bk-template-grid" id="bk-template-grid" role="radiogroup" aria-label="Choose a photostrip template" aria-busy="true">
+                  <div class="bk-template-grid" id="bk-template-grid" role="group" aria-label="Choose one or more photostrip templates" aria-busy="true">
                     <span class="flicksy-skeleton-sr" role="status">Loading studio templates...</span>
                     <div class="flicksy-skeleton--card flicksy-skeleton--card-compact" aria-hidden="true">
                       <div class="flicksy-skeleton flicksy-skeleton--media-sm"></div>

@@ -33,6 +33,22 @@ def _format_row(row):
 def _format_rows(rows):
     return [_format_row(r) for r in rows]
 
+_BOOKING_TEMPLATES_TABLE_READY = False
+
+def _ensure_booking_templates_table(cur):
+    """Lazily ensure the booking_templates join table exists for multi-template bookings."""
+    global _BOOKING_TEMPLATES_TABLE_READY
+    if _BOOKING_TEMPLATES_TABLE_READY:
+        return
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS booking_templates (
+            booking_id INTEGER NOT NULL REFERENCES bookings(booking_id) ON DELETE CASCADE,
+            template_id INTEGER NOT NULL REFERENCES photostrip_templates(template_id) ON DELETE RESTRICT,
+            PRIMARY KEY (booking_id, template_id)
+        );
+    """)
+    _BOOKING_TEMPLATES_TABLE_READY = True
+
 # ------------------------------------------------------------
 # 1. Create Reservation Request (Zero Upfront Charge)
 # ------------------------------------------------------------
@@ -49,6 +65,7 @@ def create_booking():
     studio_id = data.get('studio_id')
     package_id = data.get('package_id')
     template_id = data.get('template_id')
+    raw_template_ids = data.get('template_ids')
     event_date_str = data.get('event_date', '').strip()
     event_time_str = data.get('event_time', '').strip()
     event_end_time_str = (data.get('event_end_time') or '').strip()
@@ -90,7 +107,7 @@ def create_booking():
         return error_response("Invalid event_time format. Use HH:MM or HH:MM AM/PM.", 400)
     event_time_str = parsed_time
 
-    extra_hours_fee = Decimal('0.00')
+    event_duration_hours = None
     if event_end_time_str:
         end_dt = None
         for fmt in ('%H:%M', '%H:%M:%S', '%I:%M %p'):
@@ -103,10 +120,30 @@ def create_booking():
             return error_response("Invalid event_end_time format. Use HH:MM or HH:MM AM/PM.", 400)
         if end_dt <= start_dt:
             return error_response("Event end time must be later than start time.", 400)
-        duration_hours = (end_dt - start_dt).total_seconds() / 3600.0
-        if duration_hours > 6.0:
-            extra_hours = Decimal(str(round(duration_hours - 6.0, 2)))
-            extra_hours_fee = (extra_hours * Decimal('1500.00')).quantize(Decimal('0.01'))
+        event_duration_hours = (end_dt - start_dt).total_seconds() / 3600.0
+
+    if raw_template_ids is not None and not isinstance(raw_template_ids, list):
+        return error_response("template_ids must be a list of template IDs.", 400)
+
+    normalized_template_ids = []
+    seen_tids = set()
+    candidate_tids = list(raw_template_ids) if isinstance(raw_template_ids, list) else []
+    if template_id is not None and template_id != "":
+        candidate_tids.insert(0, template_id)
+    for raw_tid in candidate_tids:
+        if raw_tid is None or raw_tid == "":
+            continue
+        try:
+            tid = int(raw_tid)
+        except (TypeError, ValueError):
+            return error_response("Each template_id must be a valid integer.", 400)
+        if tid <= 0:
+            return error_response("template_id must be positive.", 400)
+        if tid not in seen_tids:
+            seen_tids.add(tid)
+            normalized_template_ids.append(tid)
+
+    primary_template_id = normalized_template_ids[0] if normalized_template_ids else None
 
     if not isinstance(selected_addons, list):
         return error_response("addons must be a list.", 400)
@@ -152,19 +189,32 @@ def create_booking():
                 return error_response("The studio has reached its maximum booking capacity for this date.", 409)
 
             # 4. Verify package and snapshot base price
-            cur.execute("SELECT package_id, price, is_active FROM packages WHERE package_id = %s AND studio_id = %s;", (package_id, studio_id))
+            cur.execute("SELECT package_id, price, duration_hours, is_active FROM packages WHERE package_id = %s AND studio_id = %s;", (package_id, studio_id))
             pkg = cur.fetchone()
             if not pkg or not pkg['is_active']:
                 return error_response("Selected package is invalid or inactive.", 400)
 
-            # 4b. Verify optional photostrip template belongs to this studio
-            if template_id is not None:
+            base_package_hours = float(pkg['duration_hours']) if pkg.get('duration_hours') and float(pkg['duration_hours']) > 0 else 6.0
+            extra_hours_fee = Decimal('0.00')
+            if event_duration_hours is not None and event_duration_hours > base_package_hours:
+                extra_hours = Decimal(str(round(event_duration_hours - base_package_hours, 2)))
+                extra_hours_fee = (extra_hours * Decimal('1500.00')).quantize(Decimal('0.01'))
+
+            # 4b. Verify optional photostrip template(s) belong to this studio
+            saved_templates = []
+            if normalized_template_ids:
                 cur.execute(
-                    "SELECT template_id FROM photostrip_templates WHERE template_id = %s AND studio_id = %s AND is_active = TRUE;",
-                    (template_id, studio_id)
+                    """
+                    SELECT template_id, name, preview_url
+                    FROM photostrip_templates
+                    WHERE studio_id = %s AND is_active = TRUE AND template_id = ANY(%s);
+                    """,
+                    (studio_id, normalized_template_ids)
                 )
-                if not cur.fetchone():
-                    return error_response("Selected photostrip template is invalid or does not belong to this studio.", 400)
+                found_tpls = {r['template_id']: _format_row(r) for r in cur.fetchall()}
+                if len(found_tpls) != len(normalized_template_ids):
+                    return error_response("One or more selected photostrip templates are invalid or do not belong to this studio.", 400)
+                saved_templates = [found_tpls[tid] for tid in normalized_template_ids]
 
             package_price_snapshot = Decimal(str(pkg['price']))
             travel_fee_snapshot = Decimal(str(studio['travel_fee'] or 0.00))
@@ -181,12 +231,21 @@ def create_booking():
                 )
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'pending', NOW())
                 RETURNING *;
-            """, (client_id, studio_id, package_id, template_id, event_date, event_time_str,
+            """, (client_id, studio_id, package_id, primary_template_id, event_date, event_time_str,
                   event_type, event_location, event_details,
                   contact_name, contact_phone, contact_email,
                   package_price_snapshot, travel_fee_snapshot, total_amount))
             new_booking = cur.fetchone()
             booking_id = new_booking['booking_id']
+
+            # 5b. Persist all selected photostrip templates
+            if normalized_template_ids:
+                _ensure_booking_templates_table(cur)
+                for tid in normalized_template_ids:
+                    cur.execute(
+                        "INSERT INTO booking_templates (booking_id, template_id) VALUES (%s, %s) ON CONFLICT DO NOTHING;",
+                        (booking_id, tid)
+                    )
 
             # 6. Process and snapshot deduplicated add-ons
             addons_total = Decimal('0.00')
@@ -218,6 +277,8 @@ def create_booking():
 
         result_data = _format_row(new_booking)
         result_data['addons'] = saved_addons
+        result_data['templates'] = saved_templates
+        result_data['template_ids'] = normalized_template_ids
         result_data['downpayment_due_upon_acceptance'] = round(float(total_amount) * float(Config.DOWNPAYMENT_PERCENTAGE), 2)
 
         return success_response(result_data, "Reservation request submitted successfully. Zero upfront charge. Awaiting studio review.", 201)
@@ -329,6 +390,8 @@ def get_booking_detail(booking_id):
                     s.logo_url AS studio_logo,
                     s.cover_photo_url AS studio_cover_photo,
                     p.name AS package_name,
+                    p.description AS package_description,
+                    p.inclusions AS package_inclusions,
                     p.image_url AS package_image,
                     p.duration_hours,
                     pt.name AS template_name,
@@ -352,6 +415,27 @@ def get_booking_detail(booking_id):
                 return error_response("Unauthorized access to this booking.", 403)
 
             booking_data = _format_row(booking)
+
+            # Fetch booking templates (multi-template join table with fallback to legacy bookings.template_id)
+            cur.execute("SELECT to_regclass('public.booking_templates') AS tbl;")
+            has_bt_table = bool(cur.fetchone()['tbl'])
+            templates_rows = []
+            if has_bt_table:
+                cur.execute("""
+                    SELECT pt.template_id, pt.name, pt.preview_url
+                    FROM booking_templates bt
+                    JOIN photostrip_templates pt ON bt.template_id = pt.template_id
+                    WHERE bt.booking_id = %s
+                    ORDER BY pt.template_id ASC;
+                """, (booking_id,))
+                templates_rows = _format_rows(cur.fetchall())
+            if not templates_rows and booking_data.get('template_id') and (booking_data.get('template_name') or booking_data.get('template_preview')):
+                templates_rows = [{
+                    "template_id": booking_data['template_id'],
+                    "name": booking_data.get('template_name'),
+                    "preview_url": booking_data.get('template_preview'),
+                }]
+            booking_data['templates'] = templates_rows
 
             # Fetch booking addons
             cur.execute("""
