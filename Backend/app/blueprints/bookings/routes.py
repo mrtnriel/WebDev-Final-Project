@@ -71,7 +71,10 @@ def create_booking():
     event_time_str = data.get('event_time', '').strip()
     event_end_time_str = (data.get('event_end_time') or '').strip()
     event_type = data.get('event_type', '').strip() or None
+    service_city = (data.get('service_city') or '').strip()
     event_location = data.get('event_location', '').strip()
+    if service_city == '__out_of_area__':
+        return error_response("The selected event location is outside this studio's service area.", 400)
     event_details = data.get('event_details', '').strip()
     contact_name = (data.get('contact_name') or user.get('full_name') or '').strip() or None
     raw_contact_phone = (data.get('contact_phone') or '').strip()
@@ -237,6 +240,11 @@ def create_booking():
             pkg = cur.fetchone()
             if not pkg or not pkg['is_active']:
                 return error_response("Selected package is invalid or inactive.", 400)
+
+            if service_city and studio.get('service_areas'):
+                allowed_areas = [a.strip().lower() for a in str(studio['service_areas']).split(',') if a.strip()]
+                if allowed_areas and service_city.lower() not in allowed_areas:
+                    return error_response(f"'{service_city}' is outside {studio.get('studio_name') or 'this studio'}'s service areas.", 400)
 
             base_package_hours = float(pkg['duration_hours']) if pkg.get('duration_hours') and float(pkg['duration_hours']) > 0 else 6.0
             extra_hours_fee = Decimal('0.00')

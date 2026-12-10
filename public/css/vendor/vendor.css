@@ -3628,6 +3628,33 @@
   padding: 14px 16px;
 }
 
+.vd-pkg-card .vd-item-main {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.vd-pkg-card .vd-item-actions,
+.vd-addons-col .vd-item-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.vd-pkg-card .vd-item-actions [data-perm-del-pkg],
+.vd-addons-col .vd-item-actions [data-perm-del-addon] {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.vd-pkg-card .vd-item-actions [data-del-pkg],
+.vd-pkg-card .vd-item-actions [data-reactivate-pkg],
+.vd-addons-col .vd-item-actions [data-del-addon],
+.vd-addons-col .vd-item-actions [data-reactivate-addon] {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
 .vd-pkg-thumb {
   width: 128px;
   height: 92px;

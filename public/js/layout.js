@@ -207,6 +207,16 @@
             <li><span>COI Liability Check: Insured (₱10M)</span></li>
           </ul>
         </div>
+
+        <div class="footer-col">
+          <h3 class="footer-col-title">POLICIES &amp; DISCLAIMERS</h3>
+          <ul class="footer-links">
+            <li><a href="#policy-how-it-works" data-policy-modal="how-it-works">How It Works</a></li>
+            <li><a href="#policy-lead-time" data-policy-modal="lead-time">Lead-Time &amp; Booking Policy</a></li>
+            <li><a href="#policy-terms" data-policy-modal="terms">Terms &amp; Limitations</a></li>
+            <li><a href="#policy-privacy" data-policy-modal="privacy">Privacy Policy</a></li>
+          </ul>
+        </div>
       </div>
 
       <div class="footer-bottom">
@@ -214,6 +224,88 @@
         <p class="footer-copyright">© 2026 Flicksy Photobooth Rentals Inc. All rights reserved.</p>
       </div>
     </div>`;
+
+    const POLICY_COPY = {
+      "how-it-works": {
+        title: "How It Works",
+        body: `<p>Flicksy connects event hosts with verified photobooth studios across Metro Manila and nearby service areas.</p>
+          <ul>
+            <li><strong>1. Browse &amp; Compare:</strong> Explore curated packages, studio availability, and photostrip templates.</li>
+            <li><strong>2. Request a Booking:</strong> Submit your event date, schedule, service city, and venue details. No payment is collected until the studio approves your request.</li>
+            <li><strong>3. Confirm with Downpayment:</strong> Once approved, complete the 30% downpayment (or full payment) to lock in your event date.</li>
+          </ul>`,
+      },
+      "lead-time": {
+        title: "Lead-Time & Booking Policy",
+        body: `<p>To ensure smooth equipment preparation and custom photostrip design, bookings are subject to studio lead-time and availability.</p>
+          <ul>
+            <li><strong>Advance Booking:</strong> We recommend booking at least 7–14 days before your event date.</li>
+            <li><strong>Studio Approval:</strong> Reservation requests are reviewed by the studio within 24–48 hours.</li>
+            <li><strong>Cancellations &amp; Rescheduling:</strong> Rescheduling or cancellation requests are coordinated directly with the assigned studio through the Flicksy Client Inbox.</li>
+          </ul>`,
+      },
+      terms: {
+        title: "Terms & Limitations",
+        body: `<p>By using Flicksy Photobooth Rentals, you acknowledge the following platform terms and limitations:</p>
+          <ul>
+            <li><strong>Vendor-Maintained Pricing:</strong> All package rates, add-on fees, overtime charges, and service area coverages are set and maintained independently by each verified studio.</li>
+            <li><strong>Preview-Only Customizer:</strong> Photostrip template previews shown during booking are for reference only; final print layouts and color calibration are prepared by your selected studio.</li>
+            <li><strong>Vendor-Handled Logistics &amp; Disputes:</strong> Equipment delivery, on-site setup, operation, and any service-related disputes or refunds are handled directly by the fulfilling studio, with Flicksy providing messaging and record-keeping support.</li>
+          </ul>`,
+      },
+      privacy: {
+        title: "Privacy Policy",
+        body: `<p>Flicksy respects your privacy and collects only the information necessary to coordinate your photobooth reservation.</p>
+          <ul>
+            <li><strong>Contact &amp; Event Details:</strong> Your name, phone number, email, and venue address are shared only with the studio you book.</li>
+            <li><strong>Payment Security:</strong> Payment records and receipts are stored securely for booking verification and dispute resolution.</li>
+          </ul>`,
+      },
+    };
+
+    const ensurePolicyModal = () => {
+      let modal = document.getElementById("flicksy-policy-modal");
+      if (modal) return modal;
+      modal = document.createElement("div");
+      modal.id = "flicksy-policy-modal";
+      modal.setAttribute("role", "dialog");
+      modal.setAttribute("aria-modal", "true");
+      modal.setAttribute("aria-labelledby", "flicksy-policy-modal-title");
+      modal.hidden = true;
+      modal.style.cssText =
+        "position:fixed;inset:0;z-index:9999;background:rgba(20,12,10,0.55);display:flex;align-items:center;justify-content:center;padding:20px;";
+      modal.innerHTML = `
+        <div style="background:#fff;border-radius:14px;max-width:560px;width:100%;padding:24px 26px;box-shadow:0 20px 50px rgba(0,0,0,0.22);position:relative;color:#2c1810;font-family:inherit;">
+          <button type="button" id="flicksy-policy-modal-close" aria-label="Close policy dialog" style="position:absolute;top:14px;right:16px;background:none;border:none;font-size:22px;line-height:1;cursor:pointer;color:#7a6a66;">&times;</button>
+          <h2 id="flicksy-policy-modal-title" style="margin:0 0 12px;font-size:20px;color:#591212;"></h2>
+          <div id="flicksy-policy-modal-body" style="font-size:14px;line-height:1.6;color:#4a3b36;"></div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      const close = () => {
+        modal.hidden = true;
+        modal.style.display = "none";
+      };
+      modal.querySelector("#flicksy-policy-modal-close").addEventListener("click", close);
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) close();
+      });
+      return modal;
+    };
+
+    footerEl.querySelectorAll("[data-policy-modal]").forEach((link) => {
+      link.addEventListener("click", (e) => {
+        e.preventDefault();
+        const key = link.getAttribute("data-policy-modal");
+        const data = POLICY_COPY[key];
+        if (!data) return;
+        const modal = ensurePolicyModal();
+        modal.querySelector("#flicksy-policy-modal-title").textContent = data.title;
+        modal.querySelector("#flicksy-policy-modal-body").innerHTML = data.body;
+        modal.hidden = false;
+        modal.style.display = "flex";
+      });
+    });
   }
 
   function escapeHtml(str) {
@@ -537,9 +629,22 @@
           </button>
         `;
 
-      const avatarUrl = user.profile_pic_url
-        ? api.resolveAssetUrl(user.profile_pic_url, base)
+      const rawAvatar = user.profile_pic_url || user.profile_image_url;
+      const avatarUrl = rawAvatar
+        ? api.resolveAssetUrl(rawAvatar, base)
         : "";
+      const navAvatarImg = document.querySelector("#nav-account-btn img");
+      if (navAvatarImg) {
+        if (avatarUrl) {
+          navAvatarImg.src = avatarUrl;
+          navAvatarImg.style.borderRadius = "50%";
+          navAvatarImg.style.objectFit = "cover";
+        } else {
+          navAvatarImg.src = `${base}assets/063c1.svg`;
+          navAvatarImg.style.borderRadius = "";
+          navAvatarImg.style.objectFit = "";
+        }
+      }
       const avatarHtml = avatarUrl
         ? `<img src="${escapeHtml(avatarUrl)}" alt="" class="nav-dd-avatar__img" />`
         : escapeHtml(initial);
@@ -594,7 +699,13 @@
       e.stopPropagation();
       closeNotifDropdown();
       const willOpen = menu.hidden;
-      if (willOpen) renderAccountDropdown();
+      if (willOpen) {
+        try {
+          renderAccountDropdown();
+        } catch (err) {
+          console.error("Failed to render account dropdown:", err);
+        }
+      }
       menu.hidden = !willOpen;
       btn.setAttribute("aria-expanded", String(willOpen));
     });
