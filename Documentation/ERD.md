@@ -1,3 +1,4 @@
+```mermaid
 erDiagram
     direction TB
 
@@ -271,3 +272,4 @@ erDiagram
         bigint resolved_by FK
         timestamp created_at
     }
+```

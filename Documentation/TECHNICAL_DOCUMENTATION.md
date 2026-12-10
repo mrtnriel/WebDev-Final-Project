@@ -13,7 +13,7 @@ The system digitizes and standardizes package discovery, photostrip template sel
 
 | Phase / Module | Scope & Objectives | Status | Current Details |
 |---|---|---|---|
-| **Phase 1: Database Architecture & Setup** | Neon PostgreSQL 23-table normalized schema (3NF), primary/foreign keys, check constraints, 10 indexes, connection pool manager (`psycopg2.pool.ThreadedConnectionPool`), environment configurations (`.env`), and demo seed data (6 studios, packages, templates). | **Completed & Tested** | Neon cloud PostgreSQL active. Centralized TLS connection manager via `db.py` and base probe `/api/v1/health`. |
+| **Phase 1: Database Architecture & Setup** | Neon PostgreSQL 24-table normalized schema (`schema.sql`, + 1 lazily created `booking_templates` table), primary/foreign keys, check constraints, 10 indexes, connection pool manager (`psycopg2.pool.ThreadedConnectionPool`), environment configurations (`.env`), 5 migrations (`001`–`005`), and demo seed data (6 studios, packages, templates). | **Completed & Tested** | Neon cloud PostgreSQL active. Centralized TLS connection manager via `db.py` and base probe `/api/v1/health`. |
 | **Phase 2: Authentication & Access Control** | User registration (Client & KYC-gated Vendor), Werkzeug password hashing (`scrypt`), login, JWT token issuance (RFC 7519), sliding-window rate limiting, SMTP forgot/reset password, gated demo persona switcher (`ALLOW_DEMO_SWITCH`), logout, and RBAC decorators (`@token_required`, `@require_role`). | **Completed & Tested** | Implemented in `blueprints/auth`, `utils/auth.py`, `utils/rate_limit.py`, and `utils/email_helper.py`. Full RBAC and live account status checks (`active`, `suspended`, `deleted`) verified. |
 | **Phase 3: User Profile & Favorites Management** | User profile view, profile update (`full_name`, `phone`, `profile_pic_url`), secure password change, self-service account soft-deletion (`account_status = 'deleted'`, `deleted_at = NOW()`), and saved studios & saved packages favorites. | **Completed & Tested** | Implemented in `blueprints/users`. Strict ownership enforcement via verified JWT claims. |
 | **Phase 4: Cloud Media & Document Storage** | Cloudinary integration via Python SDK. Single image upload with MIME & size validation ($\le 5\text{MB}$), bulk portfolio upload, KYC document upload (permits/COI $\le 10\text{MB}$), `16MB` request cap (`413`), and ownership-verified cloud asset deletion via `public_id`. | **Completed & Tested** | Implemented in `blueprints/uploads` and `utils/cloudinary_helper.py`. Prevents database bloat by storing only structured URLs and asset IDs. |
@@ -115,7 +115,7 @@ flowchart TD
 
 ## 3. Database Entity Relationship Model
 
-Deployed on **Neon PostgreSQL** with 23 normalized relational tables (3NF), 10 performance indexes, strict foreign key cascades, and check constraints (see also [Documentation/ERD.md](ERD.md)):
+Deployed on **Neon PostgreSQL** with 24 normalized relational tables (3NF) in `schema.sql` (+ 1 lazily created `booking_templates` table), 10 performance indexes, strict foreign key cascades, and check constraints (see also [Documentation/ERD.md](ERD.md)):
 
 ```mermaid
 erDiagram
@@ -565,7 +565,7 @@ Every endpoint was tested against the active **Neon PostgreSQL** database and **
 
 [2] AUTHENTICATION & DEMO LOGIN
   ✓ PASS [200] Login as Client (client@flicksy.com)
-  ✓ PASS [200] Login as Vendor (lumina@flicksy.com)
+  ✓ PASS [200] Login as Vendor (pbj@flicksy.com)
   ✓ PASS [200] Login as Admin (admin@flicksy.com)
   ✓ PASS [200] Fetch current user identity (GET /auth/me)
   ✓ PASS [200] Switch demo persona to Noir & White (POST /auth/switch-demo)
