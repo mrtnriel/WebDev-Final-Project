@@ -294,6 +294,83 @@ def update_user_status(user_id):
     except Exception as e:
         return error_response(f"Database error: {str(e)}", 500)
 
+
+@admin_bp.route('/users/<int:user_id>', methods=['DELETE'])
+@require_role('admin')
+def delete_user_permanently(user_id):
+    current_admin_id = request.current_user['user_id']
+    if int(user_id) == int(current_admin_id):
+        return error_response("You cannot permanently delete your own admin account.", 400)
+
+    try:
+        with get_db_cursor(commit=True) as cur:
+            cur.execute("SELECT user_id, full_name, email, role FROM users WHERE user_id = %s;", (user_id,))
+            target = cur.fetchone()
+            if not target:
+                return error_response("User not found.", 404)
+
+            cur.execute("SELECT studio_id FROM studios WHERE vendor_id = %s;", (user_id,))
+            studio_ids = [row['studio_id'] for row in cur.fetchall()]
+
+            # Collect all bookings tied to this user as a client or via their owned studios
+            if studio_ids:
+                cur.execute(
+                    "SELECT booking_id FROM bookings WHERE client_id = %s OR studio_id = ANY(%s);",
+                    (user_id, studio_ids),
+                )
+            else:
+                cur.execute("SELECT booking_id FROM bookings WHERE client_id = %s;", (user_id,))
+            booking_ids = [row['booking_id'] for row in cur.fetchall()]
+
+            # Remove records referencing bookings, studios, or the user without ON DELETE CASCADE
+            if booking_ids:
+                cur.execute("DELETE FROM reviews WHERE booking_id = ANY(%s);", (booking_ids,))
+                cur.execute("DELETE FROM commissions WHERE booking_id = ANY(%s);", (booking_ids,))
+                cur.execute("DELETE FROM payments WHERE booking_id = ANY(%s);", (booking_ids,))
+                cur.execute("DELETE FROM booking_addons WHERE booking_id = ANY(%s);", (booking_ids,))
+                cur.execute("DELETE FROM bookings WHERE booking_id = ANY(%s);", (booking_ids,))
+
+            if studio_ids:
+                cur.execute("DELETE FROM reviews WHERE client_id = %s OR studio_id = ANY(%s);", (user_id, studio_ids))
+            else:
+                cur.execute("DELETE FROM reviews WHERE client_id = %s;", (user_id,))
+
+            cur.execute("DELETE FROM commissions WHERE vendor_id = %s;", (user_id,))
+
+            cur.execute("DELETE FROM messages WHERE sender_id = %s;", (user_id,))
+            if studio_ids:
+                cur.execute("DELETE FROM conversations WHERE client_id = %s OR studio_id = ANY(%s);", (user_id, studio_ids))
+            else:
+                cur.execute("DELETE FROM conversations WHERE client_id = %s;", (user_id,))
+
+            cur.execute("UPDATE moderation_reports SET resolved_by = NULL WHERE resolved_by = %s;", (user_id,))
+            if studio_ids:
+                cur.execute(
+                    "DELETE FROM moderation_reports WHERE reporter_id = %s OR (target_type = 'user' AND target_id = %s) OR (target_type = 'studio' AND target_id = ANY(%s));",
+                    (user_id, user_id, studio_ids),
+                )
+            else:
+                cur.execute(
+                    "DELETE FROM moderation_reports WHERE reporter_id = %s OR (target_type = 'user' AND target_id = %s);",
+                    (user_id, user_id),
+                )
+
+            cur.execute("UPDATE vendor_verifications SET reviewed_by = NULL WHERE reviewed_by = %s;", (user_id,))
+            cur.execute("DELETE FROM vendor_verifications WHERE vendor_id = %s;", (user_id,))
+
+            if studio_ids:
+                cur.execute("DELETE FROM studios WHERE studio_id = ANY(%s);", (studio_ids,))
+
+            cur.execute(
+                "DELETE FROM users WHERE user_id = %s RETURNING user_id, full_name, email, role;",
+                (user_id,),
+            )
+            deleted_user = _format_row(cur.fetchone())
+
+        return success_response(deleted_user, f"User '{deleted_user['email']}' permanently deleted.")
+    except Exception as e:
+        return error_response(f"Database error: {str(e)}", 500)
+
 # ------------------------------------------------------------
 # 5. Content Moderation Queue
 # ------------------------------------------------------------

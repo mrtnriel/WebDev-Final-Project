@@ -904,6 +904,17 @@ body.admin-app-body {
   background: #fef2f2;
 }
 
+.ad-btn--danger-solid {
+  background: #b91c1c;
+  color: #ffffff;
+  border-color: #b91c1c;
+}
+
+.ad-btn--danger-solid:hover:not(:disabled) {
+  background: #991b1b;
+  border-color: #991b1b;
+}
+
 /* --------------------------------------------------------------------------
    Status Badges (Matches Vendor Status Badges)
    -------------------------------------------------------------------------- */
