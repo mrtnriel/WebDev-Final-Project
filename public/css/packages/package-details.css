@@ -832,6 +832,68 @@ body.package-details-page {
 @media (max-width: 900px) {
   .pd-related-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+@media (max-width: 767px) {
+  .pd-main {
+    padding: 12px 0 88px;
+  }
+
+  .pd-shell {
+    padding-inline: 12px;
+  }
+
+  .pd-breadcrumb {
+    font-size: 12px;
+    margin-bottom: 10px;
+  }
+
+  .pd-hero-grid {
+    gap: 14px;
+  }
+
+  .pd-carousel {
+    border-radius: 12px;
+  }
+
+  .pd-title {
+    font-size: 20px;
+    line-height: 1.2;
+  }
+
+  .pd-price {
+    font-size: 22px;
+  }
+
+  /* Shopee-style sticky bottom action bar above mobile bottom nav */
+  .pd-cta-row {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+    z-index: 150;
+    background-color: #ffffff;
+    border-top: 1px solid var(--border-subtle);
+    padding: 8px 12px;
+    display: grid;
+    grid-template-columns: 1fr 1.35fr;
+    gap: 8px;
+    box-shadow: 0 -4px 16px rgba(30, 28, 26, 0.1);
+    margin: 0;
+  }
+
+  .pd-cta-row > * {
+    min-height: 44px;
+    font-size: 13.5px;
+    padding: 8px 10px;
+    border-radius: 10px;
+  }
+
+  .pd-modal-field input,
+  .pd-modal-field select {
+    font-size: 16px;
   }
 }
 
@@ -854,5 +916,67 @@ body.package-details-page {
 
   .pd-related-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+@media (max-width: 767px) {
+  .pd-main {
+    padding: 12px 0 88px;
+  }
+
+  .pd-shell {
+    padding-inline: 12px;
+  }
+
+  .pd-breadcrumb {
+    font-size: 12px;
+    margin-bottom: 10px;
+  }
+
+  .pd-hero-grid {
+    gap: 14px;
+  }
+
+  .pd-carousel {
+    border-radius: 12px;
+  }
+
+  .pd-title {
+    font-size: 20px;
+    line-height: 1.2;
+  }
+
+  .pd-price {
+    font-size: 22px;
+  }
+
+  /* Shopee-style sticky bottom action bar above mobile bottom nav */
+  .pd-cta-row {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+    z-index: 150;
+    background-color: #ffffff;
+    border-top: 1px solid var(--border-subtle);
+    padding: 8px 12px;
+    display: grid;
+    grid-template-columns: 1fr 1.35fr;
+    gap: 8px;
+    box-shadow: 0 -4px 16px rgba(30, 28, 26, 0.1);
+    margin: 0;
+  }
+
+  .pd-cta-row > * {
+    min-height: 44px;
+    font-size: 13.5px;
+    padding: 8px 10px;
+    border-radius: 10px;
+  }
+
+  .pd-modal-field input,
+  .pd-modal-field select {
+    font-size: 16px;
   }
 }
