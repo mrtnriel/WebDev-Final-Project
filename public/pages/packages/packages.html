@@ -39,21 +39,27 @@
 
     <!-- Filter Sidebar + Packages Grid -->
     <section class="pkg-catalog-section" aria-label="Photobooth Packages Catalog">
-      <!-- Mobile Shopee-style Sticky Quick Filter Bar (hidden on desktop) -->
+      <!-- Mobile Sticky Filter Bar (hidden on desktop) -->
       <div class="pkg-mobile-toolbar" id="pkg-mobile-toolbar">
-        <div class="pkg-mobile-chips" role="group" aria-label="Quick occasion filters">
-          <button type="button" class="pkg-mobile-chip is-active" data-occasion="">All</button>
-          <button type="button" class="pkg-mobile-chip" data-occasion="Birthday">Birthday</button>
-          <button type="button" class="pkg-mobile-chip" data-occasion="Wedding">Wedding</button>
-          <button type="button" class="pkg-mobile-chip" data-occasion="Debut">Debut</button>
-          <button type="button" class="pkg-mobile-chip" data-occasion="Corporate">Corporate</button>
-          <button type="button" class="pkg-mobile-chip" data-occasion="Graduation">Graduation</button>
+        <div class="pkg-mobile-search-wrap">
+          <svg class="pkg-mobile-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
+            <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <input
+            type="search"
+            id="pkg-mobile-search"
+            class="pkg-mobile-search-input"
+            placeholder="Search package, studio..."
+            aria-label="Search packages"
+            autocomplete="off"
+          />
         </div>
         <button type="button" class="pkg-mobile-filter-btn" id="pkg-mobile-filter-btn" aria-expanded="false" aria-controls="pkg-filter-card">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M4 6h16M7 12h10M10 18h4" stroke-linecap="round" />
           </svg>
-          <span>Filter</span>
+          <span>Filters</span>
         </button>
       </div>
 

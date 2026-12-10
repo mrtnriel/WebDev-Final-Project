@@ -221,6 +221,7 @@
   const occasionPills = document.querySelectorAll(".occasion-pill");
   const occasionFeatureCard = document.getElementById("occasion-feature-card");
   const occasionFeatureImg = document.getElementById("occasion-feature-img");
+  const occasionFeatureLabel = document.getElementById("occasion-feature-label");
 
   const OCCASION_MEDIA = {
     Birthday: {
@@ -249,33 +250,98 @@
     },
   };
 
+  const OCCASION_KEYS = Object.keys(OCCASION_MEDIA).filter((k) => k !== "Others");
+  let activeOccasionIndex = Math.max(0, OCCASION_KEYS.indexOf("Graduation"));
+  let isOccasionSliding = false;
+
+  function selectOccasion(occasion) {
+    const media = OCCASION_MEDIA[occasion];
+    if (!occasion || !media) return;
+
+    const idx = OCCASION_KEYS.indexOf(occasion);
+    if (idx !== -1) activeOccasionIndex = idx;
+
+    occasionPills.forEach((btn) => {
+      const isSelected = btn.dataset.occasion === occasion;
+      btn.classList.toggle("is-active", isSelected);
+      btn.setAttribute("aria-selected", String(isSelected));
+    });
+
+    if (occasionFeatureCard) {
+      occasionFeatureCard.href = `pages/packages/packages.html?occasion=${encodeURIComponent(occasion)}`;
+      occasionFeatureCard.setAttribute("aria-label", `Browse ${occasion} photobooth packages`);
+    }
+
+    if (window.innerWidth <= 767 && occasionFeatureCard && occasionFeatureImg && occasionFeatureLabel) {
+      if (isOccasionSliding || occasionFeatureImg.getAttribute("src") === media.src) return;
+      isOccasionSliding = true;
+
+      const incomingImg = document.createElement("img");
+      incomingImg.src = media.src;
+      incomingImg.alt = media.alt;
+      incomingImg.className = "occasion-feature-img is-slide-in";
+
+      const incomingLabel = document.createElement("span");
+      incomingLabel.className = "occasion-feature-label is-slide-in";
+      incomingLabel.textContent = occasion;
+
+      occasionFeatureCard.appendChild(incomingImg);
+      occasionFeatureCard.appendChild(incomingLabel);
+
+      // Force reflow before triggering the left-slide transition
+      void incomingImg.offsetWidth;
+
+      occasionFeatureImg.classList.add("is-sliding-out");
+      occasionFeatureLabel.classList.add("is-sliding-out");
+      incomingImg.classList.add("is-active");
+      incomingLabel.classList.add("is-active");
+
+      setTimeout(() => {
+        occasionFeatureImg.style.transition = "none";
+        occasionFeatureLabel.style.transition = "none";
+        occasionFeatureImg.src = media.src;
+        occasionFeatureImg.alt = media.alt;
+        occasionFeatureLabel.textContent = occasion;
+        occasionFeatureImg.classList.remove("is-sliding-out");
+        occasionFeatureLabel.classList.remove("is-sliding-out");
+        void occasionFeatureImg.offsetWidth;
+        occasionFeatureImg.style.transition = "";
+        occasionFeatureLabel.style.transition = "";
+        incomingImg.remove();
+        incomingLabel.remove();
+        isOccasionSliding = false;
+      }, 390);
+      return;
+    }
+
+    if (occasionFeatureLabel) {
+      occasionFeatureLabel.textContent = occasion;
+    }
+
+    if (occasionFeatureImg && occasionFeatureImg.getAttribute("src") !== media.src) {
+      occasionFeatureImg.classList.add("is-swapping");
+      setTimeout(() => {
+        occasionFeatureImg.src = media.src;
+        occasionFeatureImg.alt = media.alt;
+        occasionFeatureImg.classList.remove("is-swapping");
+      }, 140);
+    }
+  }
+
   occasionPills.forEach((pill) => {
     pill.addEventListener("click", () => {
-      const occasion = pill.dataset.occasion;
-      const media = OCCASION_MEDIA[occasion];
-      if (!occasion || !media) return;
-
-      occasionPills.forEach((btn) => {
-        const isSelected = btn === pill;
-        btn.classList.toggle("is-active", isSelected);
-        btn.setAttribute("aria-selected", String(isSelected));
-      });
-
-      if (occasionFeatureCard) {
-        occasionFeatureCard.href = `pages/packages/packages.html?occasion=${encodeURIComponent(occasion)}`;
-        occasionFeatureCard.setAttribute("aria-label", `Browse ${occasion} photobooth packages`);
-      }
-
-      if (occasionFeatureImg && occasionFeatureImg.getAttribute("src") !== media.src) {
-        occasionFeatureImg.classList.add("is-swapping");
-        setTimeout(() => {
-          occasionFeatureImg.src = media.src;
-          occasionFeatureImg.alt = media.alt;
-          occasionFeatureImg.classList.remove("is-swapping");
-        }, 140);
-      }
+      selectOccasion(pill.dataset.occasion);
     });
   });
+
+  // Auto-cycle occasion showcase on mobile viewports
+  if (occasionFeatureCard) {
+    setInterval(() => {
+      if (window.innerWidth > 767) return;
+      activeOccasionIndex = (activeOccasionIndex + 1) % OCCASION_KEYS.length;
+      selectOccasion(OCCASION_KEYS[activeOccasionIndex]);
+    }, 3000);
+  }
 
   /* ------------------------------------------------------------------------
      6. Accessible Modal System
@@ -379,6 +445,22 @@
       }
     });
   });
+
+  const studiosGridEl = document.querySelector(".studios-grid");
+  if (studiosGridEl) {
+    studiosGridEl.addEventListener("click", (e) => {
+      if (e.target.closest(".save-studio-btn") || e.target.closest("a")) return;
+      const card = e.target.closest(".studio-card");
+      const href = card?.querySelector(".studio-cta-btn")?.getAttribute("href");
+      if (!href) return;
+      try {
+        sessionStorage.setItem("flicksy_studios_return_url", window.location.href);
+      } catch {
+        // Ignore storage errors
+      }
+      window.location.href = href;
+    });
+  }
 
   // Become a Vendor CTA — navigate directly to the dedicated 2-step Vendor Registration page
   const becomeVendorBtn = document.getElementById("become-vendor-btn");

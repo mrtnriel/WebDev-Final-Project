@@ -132,6 +132,13 @@
       const subEl = document.getElementById(`bd-step-${idx}-sub`);
       if (subEl) subEl.textContent = subs[idx] ?? "";
     });
+
+    const activeStep = steps.find((el) => el.classList.contains("is-current")) || steps.filter((el) => el.classList.contains("is-done")).pop();
+    if (activeStep && typeof activeStep.scrollIntoView === "function") {
+      requestAnimationFrame(() => {
+        activeStep.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      });
+    }
   }
 
   function statusCopy(status, opts = {}) {

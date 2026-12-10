@@ -107,9 +107,34 @@ body.gallery-page {
 }
 
 .gal-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
+  display: block;
+  column-count: 4;
+  column-gap: 14px;
+}
+
+.gal-masonry-item {
+  display: block;
+  break-inside: avoid;
+  margin-bottom: 14px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 4px 14px rgba(30, 28, 26, 0.06);
+  transition: transform 180ms var(--ease-out-expo), box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.gal-masonry-item:hover {
+  transform: translateY(-2px);
+  border-color: var(--maroon-deep);
+  box-shadow: 0 10px 24px rgba(45, 5, 7, 0.12);
+}
+
+.gal-masonry-item img {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: cover;
 }
 
 .gal-card {
@@ -212,70 +237,99 @@ body.gallery-page {
 
 @media (max-width: 980px) {
   .gal-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-count: 3;
+    column-gap: 12px;
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .gal-main {
-    padding: 16px 0 32px;
+    padding: 12px 0 32px;
   }
 
   .gal-shell {
-    padding-inline: 10px;
+    padding-inline: 16px;
+    gap: 14px;
   }
 
-  .gal-page-title {
-    font-size: 24px;
+  .gal-header {
+    margin-bottom: 0;
   }
 
-  .gal-page-subtitle {
-    font-size: 13px;
+  .gal-header > div:first-child {
+    display: none;
   }
 
   .gal-filters {
-    flex-direction: column;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
     gap: 8px;
     width: 100%;
   }
 
   .gal-search-wrap {
-    width: 100%;
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+  }
+
+  .gal-search-icon {
+    left: 12px;
+    right: auto;
+    color: var(--ink-muted);
   }
 
   .gal-control {
+    min-width: 0;
+    height: 40px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border-strong);
+    font-size: 14px;
+  }
+
+  .gal-search-input {
     width: 100%;
-    font-size: 16px;
+    padding: 0 12px 0 36px;
+    background: var(--bg-surface);
   }
 
   .gal-select {
+    flex: 0 0 auto;
+    width: 122px;
+    max-width: 122px;
+    padding: 0 28px 0 10px;
+    background-color: var(--bg-white);
+    font-size: 13px;
+    font-weight: 700;
     appearance: none;
     -webkit-appearance: none;
-    padding-right: 36px;
   }
 
   .gal-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    column-count: 2;
+    column-gap: 10px;
   }
 
-  .gal-card {
+  .gal-masonry-item,
+  .gal-grid .flicksy-skeleton--card {
+    display: inline-block;
+    width: 100%;
+    break-inside: avoid;
+    margin-bottom: 10px;
     border-radius: 10px;
+  }
+
+  .gal-grid .flicksy-skeleton--card {
+    min-height: 200px;
     padding: 10px;
+    gap: 8px;
   }
 
-  .gal-card__title {
-    font-size: 14px;
-    line-height: 1.25;
-  }
-
-  .gal-card__actions {
-    padding-top: 10px;
-  }
-
-  .gal-card__btn {
-    height: 36px;
-    font-size: 12.5px;
-    padding: 0 10px;
+  .gal-grid .flicksy-skeleton--media {
+    height: 120px;
+    border-radius: 8px;
   }
 }

@@ -1331,6 +1331,75 @@ body.booking-page {
     border-radius: 12px;
   }
 
+  .bk-nav-btn--back {
+    display: none;
+  }
+
+  .bk-title {
+    font-size: 20px;
+  }
+
+  .bk-subtitle {
+    font-size: 13px;
+  }
+
+  /* QA-11: Compact Step 4 Booking Summary & Amount Breakdown scaling */
+  .bk-summary-top {
+    gap: 10px;
+    align-items: center;
+  }
+
+  .bk-summary-thumb {
+    width: 60px;
+    height: 60px;
+    border-radius: 8px;
+    flex-shrink: 0;
+  }
+
+  .bk-summary-pkg-info {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .bk-summary-pkg-name {
+    font-size: 15.5px;
+    line-height: 1.25;
+  }
+
+  .bk-summary-pkg-studio {
+    font-size: 12px;
+  }
+
+  .bk-summary-base-price {
+    font-size: 15px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .bk-summary-dl-row {
+    font-size: 13px;
+    padding: 7px 0;
+    gap: 8px;
+  }
+
+  .bk-summary-dl-row dt {
+    font-size: 12.5px;
+  }
+
+  .bk-summary-dl-row dd {
+    font-size: 13px;
+  }
+
+  .bk-breakdown-row {
+    font-size: 13px;
+    padding: 6px 0;
+  }
+
+  .bk-breakdown-total {
+    font-size: 15.5px;
+    padding: 10px 12px;
+  }
+
   .bk-input,
   .bk-select,
   .bk-textarea,
@@ -1341,6 +1410,6 @@ body.booking-page {
   input[type="time"],
   select,
   textarea {
-    font-size: 16px;
+    font-size: 14px;
   }
 }

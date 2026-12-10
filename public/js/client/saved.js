@@ -154,7 +154,7 @@
         const studioMeta = studiosById[pkg.studio_id] || null;
         const ratingScore = Number(studioMeta?.average_rating || 5).toFixed(1);
         const reviewCount = Number(studioMeta?.total_reviews || 0);
-        const reviewLabel = reviewCount > 0 ? `(${reviewCount} Review${reviewCount === 1 ? "" : "s"})` : "(New)";
+        const reviewLabel = reviewCount > 0 ? `(${reviewCount})` : "(New)";
         const serviceAreas = studioMeta?.service_areas || pkg.studio_location || "Metro Manila";
         const areaShort = formatCompactArea(serviceAreas);
         const imgSrc = api.resolveAssetUrl(pkg.image_url || "assets/d0f7a.webp", "../../");

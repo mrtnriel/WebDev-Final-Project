@@ -1073,6 +1073,10 @@ button {
   );
 }
 
+.occasion-feature-label {
+  display: none;
+}
+
 /* ==========================================================================
    SECTION 3: MEET YOUR PHOTOBOOTH CREW (FEATURED STUDIOS)
    ========================================================================== */
@@ -2005,14 +2009,30 @@ button {
 @media (max-width: 900px) {
   .navbar {
     gap: 12px;
+    padding: 0 18px;
   }
 
   .navbar-left {
     width: auto;
     min-width: 0;
-    gap: 10px;
+    gap: 16px;
   }
 
+  .navbar-logo img {
+    max-width: 142px;
+    height: auto;
+  }
+
+  .nav-links {
+    gap: 16px;
+  }
+
+  .nav-link {
+    font-size: 14.5px;
+  }
+}
+
+@media (max-width: 767px) {
   .mobile-menu-btn {
     display: flex;
     order: -1;
@@ -2020,11 +2040,6 @@ button {
     height: 38px;
     padding: 9px 6px;
     flex-shrink: 0;
-  }
-
-  .navbar-logo img {
-    max-width: 148px;
-    height: auto;
   }
 
   .nav-links {
@@ -2815,26 +2830,28 @@ button {
 }
 
 @media (max-width: 767px) {
-  /* Prevent horizontal overflow across all mobile viewports */
+  /* Prevent horizontal overflow and establish compact mobile base scale */
   html,
   body {
     max-width: 100%;
     overflow-x: hidden;
+    font-size: 14px;
   }
 
   body.has-mobile-bottom-nav {
     padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
   }
 
-  /* Compact Shopee-style sticky top header with inline search */
+  /* Compact sticky top header without search bar */
   .site-header {
     box-shadow: 0 2px 12px rgba(45, 5, 7, 0.22);
   }
 
   .navbar {
-    padding: 8px 12px;
+    padding: 8px 14px;
     gap: 8px;
     min-height: 54px;
+    justify-content: space-between;
   }
 
   .navbar-left {
@@ -2849,8 +2866,8 @@ button {
   }
 
   .navbar-logo img {
-    width: 88px;
-    max-width: 88px;
+    width: 108px;
+    max-width: 108px;
     height: auto;
   }
 
@@ -2905,10 +2922,10 @@ button {
     height: 28px;
   }
 
-  /* Shopee-style Fixed Bottom Navigation Bar */
+  /* 4-tab Fixed Bottom Navigation Bar */
   .mobile-bottom-nav {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     align-items: center;
     position: fixed;
     left: 0;
@@ -3035,8 +3052,8 @@ button {
      LANDING PAGE MOBILE REDESIGN (Shopee-inspired compact sections)
      ======================================================================== */
   .hero-header {
-    padding: 18px 16px 12px;
-    gap: 14px;
+    padding: 14px 16px 10px;
+    gap: 12px;
   }
 
   .hero-eyebrow {
@@ -3050,23 +3067,25 @@ button {
   }
 
   .hero-cta-row {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
     width: 100%;
-    max-width: 360px;
+    max-width: 240px;
+    margin-inline: auto;
   }
 
   .hero-cta-btn {
     min-width: 0;
     width: 100%;
-    padding: 11px 12px;
-    font-size: 14px;
+    padding: 10px 16px;
+    font-size: 13.5px;
     border-radius: 10px;
   }
 
   .hero-stage-wrapper {
-    height: 245px;
+    height: 210px;
     overflow: hidden;
   }
 
@@ -3077,7 +3096,7 @@ button {
 
   /* Section 2: Occasions — Horizontal Snap Chips + Compact Feature Banner */
   .occasions-section {
-    padding: 28px 0;
+    padding: 20px 0;
   }
 
   .occasions-container {
@@ -3107,36 +3126,75 @@ button {
   }
 
   .occasion-pills {
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    overflow-x: auto;
-    width: 100%;
-    padding: 2px 0 4px;
-    gap: 8px;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .occasion-pills::-webkit-scrollbar {
     display: none;
   }
 
-  .occasion-pill {
-    font-size: 13px;
-    padding: 7px 14px;
-    border-radius: 999px;
-    flex-shrink: 0;
-  }
-
   .occasion-feature-card {
-    height: 175px;
+    position: relative;
+    height: 150px;
     border-radius: 14px;
     border-width: 2px;
+    overflow: hidden;
+  }
+
+  .occasion-feature-img {
+    filter: grayscale(25%) saturate(1.1);
+    transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .occasion-feature-img.is-sliding-out,
+  .occasion-feature-label.is-sliding-out {
+    transform: translateX(-100%);
+  }
+
+  .occasion-feature-img.is-slide-in,
+  .occasion-feature-label.is-slide-in {
+    position: absolute;
+    inset: 0;
+    transform: translateX(100%);
+    transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .occasion-feature-img.is-slide-in {
+    z-index: 1;
+  }
+
+  .occasion-feature-label.is-slide-in {
+    z-index: 4;
+  }
+
+  .occasion-feature-img.is-slide-in.is-active,
+  .occasion-feature-label.is-slide-in.is-active {
+    transform: translateX(0);
+  }
+
+  .occasion-feature-scrim {
+    z-index: 2;
+    background: rgba(30, 30, 30, 0.28);
+  }
+
+  .occasion-feature-label {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 16px;
+    color: #ffffff;
+    font-family: var(--font-heading);
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    text-align: center;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+    transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   /* Section 3: Featured Studios — Shopee-style Horizontal Snap Carousel */
   .studios-section {
-    padding: 28px 0;
+    padding: 20px 0;
   }
 
   .studios-header-row {
@@ -3182,35 +3240,40 @@ button {
   }
 
   .studio-card {
-    flex: 0 0 72%;
-    max-width: 265px;
-    min-height: 300px;
+    flex: 0 0 64%;
+    max-width: 240px;
+    aspect-ratio: 4 / 5;
+    min-height: 230px;
+    padding: 12px;
     border-radius: 14px;
     scroll-snap-align: start;
+    cursor: pointer;
   }
 
   .studio-card-top {
-    padding: 12px;
+    padding: 0;
   }
 
   .studio-card-body {
-    padding: 14px;
-    gap: 6px;
+    padding: 0;
+    gap: 4px;
   }
 
   .studio-name {
-    font-size: 17px;
+    font-size: 15px;
+    line-height: 1.25;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
   }
 
   .studio-cta-btn {
-    padding: 8px 12px;
-    font-size: 12.5px;
-    border-radius: 8px;
+    display: none;
   }
 
   /* Section 4: 4 Easy Steps — Compact 2x2 Grid */
   .steps-section {
-    padding: 28px 0;
+    padding: 20px 0;
   }
 
   .steps-header {
@@ -3257,11 +3320,11 @@ button {
 
   /* Section 5: Vendor CTA — Compact Mobile Banner */
   .vendor-section {
-    padding: 28px 0;
+    padding: 20px 0;
   }
 
   .vendor-content {
-    gap: 12px;
+    gap: 10px;
   }
 
   .vendor-body {
@@ -3271,18 +3334,21 @@ button {
 
   .vendor-pills {
     gap: 6px;
+    justify-content: center;
   }
 
   .vendor-pill {
-    font-size: 12px;
-    padding: 6px 11px;
+    font-size: 11.5px;
+    padding: 5px 10px;
   }
 
   .vendor-cta-btn {
-    width: 100%;
+    width: auto;
+    max-width: 240px;
+    margin: 0 auto;
     justify-content: center;
-    padding: 12px 18px;
-    font-size: 15px;
+    padding: 10px 24px;
+    font-size: 14px;
   }
 
   .vendor-strips {
@@ -3291,11 +3357,11 @@ button {
 
   /* Section 6: Reviews — Horizontal Snap Carousel */
   .reviews-section {
-    padding: 28px 0 36px;
+    padding: 20px 0 28px;
   }
 
   .reviews-header {
-    margin-bottom: 16px;
+    margin-bottom: 12px;
   }
 
   .reviews-grid {
@@ -3303,7 +3369,7 @@ button {
     flex-wrap: nowrap;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
-    gap: 12px;
+    gap: 10px;
     padding-bottom: 6px;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
@@ -3314,21 +3380,25 @@ button {
   }
 
   .review-card {
-    flex: 0 0 84%;
-    max-width: 310px;
+    flex: 0 0 78%;
+    max-width: 295px;
     scroll-snap-align: start;
-    padding: 16px;
+    padding: 14px;
     border-radius: 14px;
   }
 
   .review-quote {
     font-size: 13.5px;
     line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
-  /* Compact Footer */
+  /* Hide Footer on Mobile (replaced by fixed bottom navigation) */
   .site-footer {
-    padding: 24px 16px;
+    display: none;
   }
 
   .footer-inner {

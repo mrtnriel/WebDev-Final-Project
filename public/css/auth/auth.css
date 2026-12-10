@@ -605,34 +605,50 @@
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 767px) {
   .auth-main {
     padding: 20px 14px 36px;
   }
 
   .auth-shell {
     --auth-booth-scale: 0.42;
-    gap: 16px;
+    gap: 14px;
   }
 
   .auth-panel--login,
   .auth-panel--signup {
     padding: 16px 8px;
-    gap: 18px;
+    gap: 14px;
+  }
+
+  .auth-title {
+    font-size: 24px;
+  }
+
+  .auth-label {
+    font-size: 13.5px;
   }
 
   .auth-input {
-    font-size: 16px;
+    height: 42px;
+    padding: 8px 14px;
+    font-size: 14px;
+  }
+
+  .auth-submit-btn {
+    height: 42px;
+    font-size: 14.5px;
   }
 
   .auth-field-row--split {
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: 14px;
   }
 
-  .auth-label,
+  .auth-forgot-link,
   .auth-switch-text,
-  .auth-switch-link {
-    font-size: 17px;
+  .auth-switch-link,
+  .auth-vendor-text {
+    font-size: 13.5px;
   }
 }

@@ -42,21 +42,13 @@
     gridEl.innerHTML = filtered
       .map((t) => {
         const imgSrc = api.resolveAssetUrl(t.preview_url || "assets/5daf8.webp", "../../");
+        const targetHref = t.package_id
+          ? `../packages/package-details.html?id=${t.package_id}`
+          : `../studios/studio-details.html?id=${t.studio_id}#packages`;
         return `
-          <article class="gal-card">
-            <div class="gal-card__media">
-              <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(t.name)} photostrip template" loading="lazy" />
-            </div>
-            <div class="gal-card__body">
-              <p class="gal-card__studio">${escapeHtml(t.studio_name || "Verified Studio")}</p>
-              <h2 class="gal-card__title">${escapeHtml(t.name)}</h2>
-              <div class="gal-card__actions">
-                <a href="../studios/studio-details.html?id=${t.studio_id}" class="gal-card__btn">
-                  View Studio &amp; Packages
-                </a>
-              </div>
-            </div>
-          </article>`;
+          <a href="${targetHref}" class="gal-masonry-item" aria-label="${escapeHtml(t.name)} photostrip template">
+            <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(t.name)} photostrip template" loading="lazy" />
+          </a>`;
       })
       .join("");
   }
