@@ -2649,14 +2649,77 @@ body.client-messages-page {
   .cp-meta-grid,
   .cp-kpi-grid,
   .cp-settings-grid,
-  .cp-form-grid,
-  .cp-saved-grid {
+  .cp-form-grid {
     grid-template-columns: 1fr;
+  }
+
+  .cp-saved-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .cp-main {
+    padding: 16px 0 32px;
+  }
+
+  .cp-container {
+    padding-inline: 12px;
+  }
+
+  .cp-title {
+    font-size: 24px;
+  }
+
+  /* Shopee-style horizontal order status tabs */
+  .cp-bookings-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    gap: 4px;
+    padding-bottom: 2px;
+  }
+
+  .cp-bookings-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .cp-bookings-tab {
+    flex-shrink: 0;
+    padding: 9px 12px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .cp-booking-card {
+    padding: 12px;
+    gap: 10px;
+    border-radius: 12px;
+  }
+
+  .cp-booking-card__thumb {
+    height: 145px;
+    border-radius: 10px;
+  }
+
+  .cp-table-wrap,
+  .cp-payments-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
   .cp-messages-shell {
     grid-template-columns: 1fr;
-    height: clamp(500px, calc(100vh - 200px), 680px);
+    height: calc(100dvh - 148px);
+    min-height: 420px;
+  }
+
+  .cp-settings-card input,
+  .cp-settings-card select,
+  .cp-settings-card textarea,
+  .cp-chat-input {
+    font-size: 16px;
   }
 
   .cp-inbox-col {

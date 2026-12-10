@@ -734,4 +734,31 @@ body.checkout-page {
     grid-template-columns: 1fr;
     gap: 2px;
   }
+
+  .co-main {
+    padding: 14px 0 32px;
+  }
+
+  .co-shell {
+    padding-inline: 12px;
+  }
+
+  .co-card,
+  .co-summary-card {
+    padding: 14px 12px;
+    border-radius: 12px;
+  }
+
+  .co-pay-btn,
+  .co-submit-btn {
+    width: 100%;
+    min-height: 48px;
+    justify-content: center;
+  }
+
+  .co-layout input,
+  .co-layout select,
+  .co-layout textarea {
+    font-size: 16px;
+  }
 }

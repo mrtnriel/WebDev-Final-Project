@@ -1310,9 +1310,37 @@ body.booking-page {
   .bk-wizard-nav {
     flex-direction: column-reverse;
     align-items: stretch;
+    gap: 8px;
   }
 
   .bk-checkout-btn {
     width: 100%;
+  }
+
+  .bk-main {
+    padding: 14px 0 32px;
+  }
+
+  .bk-shell {
+    padding-inline: 12px;
+  }
+
+  .bk-card,
+  .bk-summary-card {
+    padding: 14px 12px;
+    border-radius: 12px;
+  }
+
+  .bk-input,
+  .bk-select,
+  .bk-textarea,
+  input[type="text"],
+  input[type="email"],
+  input[type="tel"],
+  input[type="date"],
+  input[type="time"],
+  select,
+  textarea {
+    font-size: 16px;
   }
 }

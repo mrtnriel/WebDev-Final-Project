@@ -5537,3 +5537,57 @@
   background: #5c0d10;
   margin-top: 6px;
 }
+
+@media (max-width: 767px) {
+  .vendor-app-body {
+    overflow-x: hidden;
+  }
+
+  .vd-topbar {
+    padding: 10px 12px;
+  }
+
+  .vd-content {
+    padding: 14px 12px 32px;
+  }
+
+  .vd-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .vd-kpi-card {
+    padding: 12px;
+  }
+
+  .vd-kpi-value {
+    font-size: 20px;
+  }
+
+  .vd-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .vd-notif-dropdown {
+    position: fixed;
+    top: 56px;
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-width: none;
+  }
+
+  .vd-modal {
+    width: calc(100vw - 20px);
+    max-width: none;
+    max-height: 88dvh;
+    overflow-y: auto;
+  }
+
+  .vd-input,
+  .vd-select,
+  .vd-textarea {
+    font-size: 16px;
+  }
+}

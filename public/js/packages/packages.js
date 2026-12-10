@@ -456,6 +456,61 @@
   if (resetBtn) resetBtn.addEventListener("click", resetFilters);
   if (emptyResetBtn) emptyResetBtn.addEventListener("click", resetFilters);
 
+  // Mobile Shopee-style Filter Drawer & Quick Occasion Chips
+  const mobileFilterBtn = document.getElementById("pkg-mobile-filter-btn");
+  const filterCard = document.getElementById("pkg-filter-card");
+  const filterBackdrop = document.getElementById("pkg-filter-backdrop");
+  const filterCloseBtn = document.getElementById("pkg-filter-close");
+  const mobileChips = document.querySelectorAll(".pkg-mobile-chip");
+
+  function setFilterDrawerOpen(open) {
+    if (!filterCard || !filterBackdrop) return;
+    filterCard.classList.toggle("is-open", open);
+    filterBackdrop.hidden = !open;
+    if (mobileFilterBtn) mobileFilterBtn.setAttribute("aria-expanded", String(open));
+    document.body.style.overflow = open ? "hidden" : "";
+  }
+
+  function syncMobileChips() {
+    const val = occasionSelect ? occasionSelect.value : "";
+    mobileChips.forEach((chip) => {
+      chip.classList.toggle("is-active", (chip.dataset.occasion || "") === val);
+    });
+  }
+
+  if (mobileFilterBtn) {
+    mobileFilterBtn.addEventListener("click", () => setFilterDrawerOpen(true));
+  }
+  if (filterCloseBtn) {
+    filterCloseBtn.addEventListener("click", () => setFilterDrawerOpen(false));
+  }
+  if (filterBackdrop) {
+    filterBackdrop.addEventListener("click", () => setFilterDrawerOpen(false));
+  }
+  if (filterForm) {
+    filterForm.addEventListener("submit", () => {
+      if (window.innerWidth <= 767) setFilterDrawerOpen(false);
+    });
+  }
+  if (resetBtn) {
+    resetBtn.addEventListener("click", () => {
+      syncMobileChips();
+      if (window.innerWidth <= 767) setFilterDrawerOpen(false);
+    });
+  }
+  if (occasionSelect) {
+    occasionSelect.addEventListener("change", syncMobileChips);
+  }
+  mobileChips.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      if (occasionSelect) {
+        occasionSelect.value = chip.dataset.occasion || "";
+        syncMobileChips();
+        applyFilters({ announce: true });
+      }
+    });
+  });
+
   function initFiltersFromUrl() {
     const params = new URLSearchParams(window.location.search);
     const urlOccasion = params.get("occasion");
