@@ -832,7 +832,8 @@
       if (state.extraHours > 0) {
         timeSummaryEl.innerHTML = `
           <strong>${escapeHtml(state.rangeLabel)} · Total: ${hrsText}</strong>
-          <span>Exceeds ${escapeHtml(baseHrsText)} package duration by <strong>${state.extraHours} hr${state.extraHours === 1 ? "" : "s"}</strong> · Additional Operating Hours: <strong>+${formatPeso(state.extraHoursFee)}</strong> (${formatPeso(EXTRA_HOUR_RATE)}/hr)</span>
+          <div>Exceeds ${escapeHtml(baseHrsText)} package duration by <strong>${state.extraHours} hr${state.extraHours === 1 ? "" : "s"}</strong></div>
+          <div style="margin-top:2px;">Additional Operating Hours: <strong>+${formatPeso(state.extraHoursFee)}</strong> (${formatPeso(EXTRA_HOUR_RATE)}/hr)</div>
         `;
       } else {
         timeSummaryEl.innerHTML = `
@@ -1421,6 +1422,8 @@
       }
     }
     currentStep = clamped;
+    const topBackBar = document.querySelector(".bk-back-bar");
+    if (topBackBar) topBackBar.hidden = currentStep === 4;
     stepPanels.forEach((panel) => {
       panel.hidden = Number(panel.dataset.stepPanel) !== currentStep;
     });

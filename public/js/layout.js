@@ -438,9 +438,9 @@
         <p style="margin:0;line-height:1.6;">
           You're currently signed in as a vendor. Vendors can only view their own public storefront — sign in as a client to browse other studios.
         </p>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">
-          <a href="${dashboardHref}" class="modal-action-btn" style="text-align:center;text-decoration:none;">Go to Dashboard</a>
-          <button type="button" class="modal-action-btn modal-action-btn--secondary" id="nav-vendor-switch-client-studios-btn">Sign Out &amp; Switch to Client</button>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;">
+          <a href="${dashboardHref}" class="modal-action-btn" style="text-align:center;text-decoration:none;width:100%;">Go to Dashboard</a>
+          <button type="button" class="modal-action-btn modal-action-btn--secondary" id="nav-vendor-switch-client-studios-btn" style="width:100%;">Sign Out &amp; Switch to Client</button>
         </div>
       `,
       {
@@ -475,9 +475,9 @@
         <p style="margin:0;line-height:1.6;">
           You're currently signed in as a vendor. Packages can only be viewed if you're signed in as a client.
         </p>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">
-          <a href="${dashboardHref}" class="modal-action-btn" style="text-align:center;text-decoration:none;">Go to Dashboard</a>
-          <button type="button" class="modal-action-btn modal-action-btn--secondary" id="nav-vendor-switch-client-btn">Sign Out &amp; Switch to Client</button>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;">
+          <a href="${dashboardHref}" class="modal-action-btn" style="text-align:center;text-decoration:none;width:100%;">Go to Dashboard</a>
+          <button type="button" class="modal-action-btn modal-action-btn--secondary" id="nav-vendor-switch-client-btn" style="width:100%;">Sign Out &amp; Switch to Client</button>
         </div>
       `,
       {

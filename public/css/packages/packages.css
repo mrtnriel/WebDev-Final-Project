@@ -241,6 +241,15 @@ body.packages-page {
   flex-shrink: 0;
 }
 
+#filter-location {
+  padding-right: 12px;
+}
+
+#filter-location::-webkit-calendar-picker-indicator {
+  opacity: 0;
+  cursor: pointer;
+}
+
 .pkg-filter-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
