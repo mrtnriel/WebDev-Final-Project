@@ -36,8 +36,48 @@
         </p>
       </section>
 
-      <!-- Filter Controls -->
-      <section class="st-filters-block" aria-label="Filter photo booth studios">
+      <!-- Mobile Compact Search + Filter Bar + Quick Pills (visible <= 767px) -->
+      <div class="st-mobile-toolbar" id="st-mobile-toolbar">
+        <div class="st-mobile-search-row">
+          <div class="st-mobile-search-wrap">
+            <svg class="st-mobile-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
+              <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <input
+              type="search"
+              id="st-mobile-search"
+              class="st-mobile-search-input"
+              placeholder="Search studio, booth type..."
+              aria-label="Search studios"
+              autocomplete="off"
+            />
+          </div>
+          <button
+            type="button"
+            class="st-mobile-filter-btn"
+            id="st-mobile-filter-btn"
+            aria-expanded="false"
+            aria-controls="st-filters-block"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M4 6h16M7 12h10M10 18h4" stroke-linecap="round" />
+            </svg>
+            <span>Filters</span>
+            <span class="st-mobile-filter-badge" id="st-mobile-filter-badge" hidden>0</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="st-filter-backdrop" id="st-filter-backdrop" hidden></div>
+
+      <!-- Filter Controls (Desktop inline bar / Mobile bottom-sheet drawer) -->
+      <section class="st-filters-block" id="st-filters-block" aria-label="Filter photo booth studios">
+        <div class="st-sheet-header">
+          <h2 class="st-sheet-title">Filter Studios</h2>
+          <button type="button" class="st-sheet-close-btn" id="st-sheet-close-btn" aria-label="Close filters">×</button>
+        </div>
+
         <!-- Row 1: Two primary inputs -->
         <div class="st-filter-row st-filter-row--primary">
           <div class="st-field">
@@ -73,52 +113,67 @@
 
         <!-- Row 2: Searchable Location (QA-17), Specific Date Picker (QA-16), Custom Price Range (QA-15) -->
         <div class="st-filter-row st-filter-row--pills">
-          <div class="st-control-wrap">
-            <input
-              type="search"
-              id="st-location"
-              list="st-location-list"
-              class="st-control st-control--pill st-control--input"
-              placeholder="Search location or city..."
-              aria-label="Filter by location"
-              autocomplete="off"
-            />
-            <datalist id="st-location-list"></datalist>
+          <div class="st-field">
+            <label class="st-field-label st-mobile-only-label" for="st-location">Location / Service Area</label>
+            <div class="st-control-wrap">
+              <input
+                type="search"
+                id="st-location"
+                list="st-location-list"
+                class="st-control st-control--pill st-control--input"
+                placeholder="Search location or city..."
+                aria-label="Filter by location"
+                autocomplete="off"
+              />
+              <datalist id="st-location-list"></datalist>
+            </div>
           </div>
 
-          <div class="st-control-wrap">
-            <input
-              type="date"
-              id="st-date"
-              class="st-control st-control--pill st-control--date"
-              aria-label="Filter by event date"
-              title="Select your target event date"
-            />
+          <div class="st-field">
+            <label class="st-field-label st-mobile-only-label" for="st-date">Event Date</label>
+            <div class="st-control-wrap st-date-wrap" id="st-date-wrap">
+              <span class="st-date-placeholder" id="st-date-placeholder" aria-hidden="true">Select event date</span>
+              <input
+                type="date"
+                id="st-date"
+                class="st-control st-control--pill st-control--date"
+                aria-label="Filter by event date"
+                title="Select your target event date"
+              />
+            </div>
           </div>
 
-          <div class="st-price-range-pill" role="group" aria-label="Filter by custom price range">
-            <input
-              type="number"
-              id="st-price-min"
-              class="st-price-input"
-              placeholder="Min ₱"
-              min="0"
-              step="500"
-              inputmode="numeric"
-              aria-label="Minimum price"
-            />
-            <span class="st-price-sep" aria-hidden="true">–</span>
-            <input
-              type="number"
-              id="st-price-max"
-              class="st-price-input"
-              placeholder="Max ₱"
-              min="0"
-              step="500"
-              inputmode="numeric"
-              aria-label="Maximum price"
-            />
+          <div class="st-field">
+            <label class="st-field-label st-mobile-only-label" for="st-price-min">Price Range</label>
+            <div class="st-price-range-pill" role="group" aria-label="Filter by custom price range">
+              <input
+                type="number"
+                id="st-price-min"
+                class="st-price-input"
+                placeholder="Min ₱"
+                min="0"
+                step="500"
+                inputmode="numeric"
+                aria-label="Minimum price"
+              />
+              <span class="st-price-sep" aria-hidden="true">–</span>
+              <input
+                type="number"
+                id="st-price-max"
+                class="st-price-input"
+                placeholder="Max ₱"
+                min="0"
+                step="500"
+                inputmode="numeric"
+                aria-label="Maximum price"
+              />
+            </div>
           </div>
+        </div>
+
+        <div class="st-sheet-footer">
+          <button type="button" class="st-sheet-reset-btn" id="st-sheet-reset-btn">Reset</button>
+          <button type="button" class="st-sheet-apply-btn" id="st-sheet-apply-btn">Apply</button>
         </div>
       </section>
 

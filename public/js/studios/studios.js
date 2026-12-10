@@ -445,14 +445,106 @@
     if (emptyStateEl) emptyStateEl.hidden = visible > 0;
   }
 
+  const dateWrap = document.getElementById("st-date-wrap");
+  const mobileSearchInput = document.getElementById("st-mobile-search");
+  const mobileFilterBtn = document.getElementById("st-mobile-filter-btn");
+  const mobileFilterBadge = document.getElementById("st-mobile-filter-badge");
+  const filterBackdrop = document.getElementById("st-filter-backdrop");
+  const filtersBlock = document.getElementById("st-filters-block");
+  const sheetCloseBtn = document.getElementById("st-sheet-close-btn");
+  const sheetApplyBtn = document.getElementById("st-sheet-apply-btn");
+  const sheetResetBtn = document.getElementById("st-sheet-reset-btn");
+  const sheetClearBtn = document.getElementById("st-sheet-clear-btn");
+
+  function syncDatePlaceholder() {
+    if (!dateSelect) return;
+    const hasVal = Boolean((dateSelect.value || "").trim());
+    dateSelect.classList.toggle("has-value", hasVal);
+    if (dateWrap) dateWrap.classList.toggle("has-value", hasVal);
+  }
+
+  function syncMobileFilterUI() {
+    if (mobileSearchInput && searchInput && mobileSearchInput.value !== searchInput.value) {
+      mobileSearchInput.value = searchInput.value;
+    }
+    if (mobileFilterBadge) {
+      let count = 0;
+      if (occasionSelect && occasionSelect.value) count += 1;
+      if (locationSelect && locationSelect.value.trim()) count += 1;
+      if (dateSelect && dateSelect.value) count += 1;
+      if ((priceMinInput && priceMinInput.value) || (priceMaxInput && priceMaxInput.value)) count += 1;
+      mobileFilterBadge.textContent = String(count);
+      mobileFilterBadge.hidden = count === 0;
+    }
+  }
+
+  function openMobileFilterSheet() {
+    if (!filtersBlock || !filterBackdrop) return;
+    filtersBlock.classList.add("is-open");
+    filterBackdrop.hidden = false;
+    if (mobileFilterBtn) mobileFilterBtn.setAttribute("aria-expanded", "true");
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeMobileFilterSheet() {
+    if (!filtersBlock || !filterBackdrop) return;
+    filtersBlock.classList.remove("is-open");
+    filterBackdrop.hidden = true;
+    if (mobileFilterBtn) mobileFilterBtn.setAttribute("aria-expanded", "false");
+    document.body.style.overflow = "";
+  }
+
+  if (mobileFilterBtn) mobileFilterBtn.addEventListener("click", openMobileFilterSheet);
+  if (filterBackdrop) filterBackdrop.addEventListener("click", closeMobileFilterSheet);
+  if (sheetCloseBtn) sheetCloseBtn.addEventListener("click", closeMobileFilterSheet);
+  if (sheetApplyBtn) sheetApplyBtn.addEventListener("click", closeMobileFilterSheet);
+
+  if (mobileSearchInput && searchInput) {
+    mobileSearchInput.addEventListener("input", () => {
+      searchInput.value = mobileSearchInput.value;
+      applyFilters();
+      syncMobileFilterUI();
+    });
+  }
+
+  function resetAllFilters() {
+    if (occasionSelect) occasionSelect.value = "";
+    if (searchInput) searchInput.value = "";
+    if (mobileSearchInput) mobileSearchInput.value = "";
+    if (locationSelect) locationSelect.value = "";
+    if (priceMinInput) priceMinInput.value = "";
+    if (priceMaxInput) priceMaxInput.value = "";
+    const hadDate = Boolean(lastLoadedDateFilter || dateSelect?.value);
+    if (dateSelect) dateSelect.value = "";
+    lastLoadedDateFilter = "";
+    syncDatePlaceholder();
+    syncMobileFilterUI();
+    if (hadDate) {
+      reloadStudiosForDate("");
+    } else {
+      applyFilters();
+    }
+    showToast("Filters reset.");
+  }
+
   [occasionSelect, searchInput, locationSelect, priceMinInput, priceMaxInput].forEach((el) => {
     if (!el) return;
-    el.addEventListener("input", applyFilters);
-    el.addEventListener("change", applyFilters);
+    el.addEventListener("input", () => {
+      applyFilters();
+      syncMobileFilterUI();
+    });
+    el.addEventListener("change", () => {
+      applyFilters();
+      syncMobileFilterUI();
+    });
   });
 
   if (dateSelect) {
+    syncDatePlaceholder();
+    dateSelect.addEventListener("input", syncDatePlaceholder);
     dateSelect.addEventListener("change", () => {
+      syncDatePlaceholder();
+      syncMobileFilterUI();
       const val = (dateSelect.value || "").trim();
       if (val === lastLoadedDateFilter) return;
       lastLoadedDateFilter = val;
@@ -460,26 +552,23 @@
     });
   }
 
-  if (resetBtn) {
-    resetBtn.addEventListener("click", () => {
-      if (occasionSelect) occasionSelect.value = "";
-      if (searchInput) searchInput.value = "";
-      if (locationSelect) locationSelect.value = "";
-      if (priceMinInput) priceMinInput.value = "";
-      if (priceMaxInput) priceMaxInput.value = "";
-      const hadDate = Boolean(lastLoadedDateFilter || dateSelect?.value);
-      if (dateSelect) dateSelect.value = "";
-      lastLoadedDateFilter = "";
-      if (hadDate) {
-        reloadStudiosForDate("");
-      } else {
-        applyFilters();
-      }
-      showToast("Filters reset.");
-    });
-  }
+  if (resetBtn) resetBtn.addEventListener("click", resetAllFilters);
+  if (sheetResetBtn) sheetResetBtn.addEventListener("click", () => {
+    resetAllFilters();
+    closeMobileFilterSheet();
+  });
+  if (sheetClearBtn) sheetClearBtn.addEventListener("click", resetAllFilters);
 
   window.addEventListener("flicksy:auth-changed", syncSaveButtonsVisibility);
+
+  if (gridEl) {
+    gridEl.addEventListener("click", (e) => {
+      if (e.target.closest(".save-studio-btn") || e.target.closest("a")) return;
+      const card = e.target.closest(".studio-card[data-studio-id]");
+      if (!card) return;
+      window.location.href = `studio-details.html?id=${card.dataset.studioId}`;
+    });
+  }
 
   loadStudiosFromBackend();
 })();

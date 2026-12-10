@@ -81,6 +81,7 @@
   const gridEl = document.getElementById("packages-grid");
   const filterForm = document.getElementById("pkg-filter-form");
   const searchInput = document.getElementById("filter-search");
+  const mobileSearchInput = document.getElementById("pkg-mobile-search");
   const studioSelect = document.getElementById("filter-studio");
   const occasionSelect = document.getElementById("filter-occasion");
   const locationSelect = document.getElementById("filter-location");
@@ -100,19 +101,77 @@
   let isFetching = false;
   let filterDebounceTimer = null;
 
+  const FAV_PKG_STORAGE_KEY = "flicksy_favorite_packages";
+
+  function getSavedPackageIds() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(FAV_PKG_STORAGE_KEY) || "[]");
+      return Array.isArray(raw) ? raw.map((id) => Number(id)) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function setSavedPackageIds(ids) {
+    try {
+      localStorage.setItem(FAV_PKG_STORAGE_KEY, JSON.stringify(ids));
+    } catch {
+      // Ignore
+    }
+  }
+
+  async function togglePackageFavorite(pkgId, btn) {
+    const id = Number(pkgId);
+    const current = getSavedPackageIds();
+    const isSaved = current.includes(id);
+    const next = isSaved ? current.filter((x) => x !== id) : [...current, id];
+    setSavedPackageIds(next);
+
+    const willSave = !isSaved;
+    if (btn) {
+      btn.classList.toggle("is-saved", willSave);
+      btn.setAttribute("aria-pressed", String(willSave));
+      btn.setAttribute("aria-label", willSave ? "Remove from favorites" : "Add to favorites");
+    }
+
+    if (api && api.getToken && api.getToken()) {
+      try {
+        if (willSave) {
+          await api.post(`/users/favorites/packages/${id}`);
+        } else {
+          await api.delete(`/users/favorites/packages/${id}`);
+        }
+      } catch {
+        // Keep local state if offline/unauth
+      }
+    }
+    showToast(willSave ? "Added to favorites!" : "Removed from favorites.");
+  }
+
+  if (gridEl) {
+    gridEl.addEventListener("click", (e) => {
+      const favBtn = e.target.closest("[data-pkg-fav]");
+      if (!favBtn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      togglePackageFavorite(favBtn.dataset.pkgFav, favBtn);
+    });
+  }
+
   function renderPackageCard(pkg, studioMeta) {
     const categories = Array.isArray(studioMeta?.categories)
       ? studioMeta.categories.map((c) => c.name)
       : ["Birthday", "Wedding"];
     const reviewCount = Number(studioMeta?.total_reviews || 0);
     const ratingScore = reviewCount > 0 ? Number(studioMeta?.average_rating || 0).toFixed(1) : "0.0";
-    const reviewLabel = reviewCount > 0 ? `(${reviewCount} Review${reviewCount === 1 ? "" : "s"})` : "(No reviews yet)";
+    const reviewLabel = reviewCount > 0 ? `(${reviewCount})` : "(New)";
     const serviceAreas = studioMeta?.service_areas || pkg.studio_location || "Metro Manila";
     const serviceAreasShort = formatServiceAreas(serviceAreas);
     const detailsHref = `package-details.html?id=${pkg.package_id}`;
     const imgUrl = api
       ? api.resolveAssetUrl(pkg.image_url || "assets/d0f7a.webp", "../../")
       : "../../assets/d0f7a.webp";
+    const isSaved = getSavedPackageIds().includes(Number(pkg.package_id));
 
     return `
       <article
@@ -125,6 +184,18 @@
         data-locations="${escapeHtml(serviceAreas)}"
         data-keywords="${escapeHtml(`${pkg.package_name} ${pkg.studio_name} ${pkg.description || ""}`)}"
       >
+        <button
+          type="button"
+          class="pkg-card-heart${isSaved ? " is-saved" : ""}"
+          data-pkg-fav="${pkg.package_id}"
+          aria-pressed="${isSaved}"
+          aria-label="${isSaved ? "Remove from favorites" : "Add to favorites"}"
+          title="${isSaved ? "Remove from favorites" : "Save to favorites"}"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+          </svg>
+        </button>
         <a href="${detailsHref}" class="pkg-card-link" data-package-id="${pkg.package_id}">
           <div class="pkg-card-media">
             <img
@@ -393,6 +464,7 @@
 
   function resetFilters() {
     if (searchInput) searchInput.value = "";
+    if (mobileSearchInput) mobileSearchInput.value = "";
     if (studioSelect) studioSelect.value = "";
     if (occasionSelect) occasionSelect.value = "";
     if (locationSelect) locationSelect.value = "";
@@ -433,9 +505,20 @@
     });
   }
 
+  if (mobileSearchInput && searchInput) {
+    mobileSearchInput.addEventListener("input", () => {
+      searchInput.value = mobileSearchInput.value;
+      clearTimeout(filterDebounceTimer);
+      filterDebounceTimer = setTimeout(() => applyFilters(), 180);
+    });
+  }
+
   [searchInput, locationSelect, priceMinInput, priceMaxInput].forEach((el) => {
     if (!el) return;
     el.addEventListener("input", () => {
+      if (el === searchInput && mobileSearchInput && mobileSearchInput.value !== searchInput.value) {
+        mobileSearchInput.value = searchInput.value;
+      }
       clearTimeout(filterDebounceTimer);
       filterDebounceTimer = setTimeout(() => applyFilters(), 180);
     });

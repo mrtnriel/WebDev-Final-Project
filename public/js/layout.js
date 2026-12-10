@@ -71,21 +71,6 @@
         </ul>
       </div>
 
-      <form class="mobile-nav-search" id="mobile-nav-search" role="search" aria-label="Search Flicksy">
-        <svg class="mobile-nav-search__icon" width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2.2" />
-          <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
-        </svg>
-        <input
-          type="search"
-          id="mobile-nav-search-input"
-          class="mobile-nav-search__input"
-          placeholder="Search packages, studios..."
-          aria-label="Search packages or studios"
-          autocomplete="off"
-        />
-      </form>
-
       <div class="navbar-actions">
         <div class="nav-notif-wrap" id="nav-notif-wrap" hidden>
           <button
@@ -163,44 +148,6 @@
       });
     }
 
-    // Bind mobile inline search bar
-    const mobileSearchForm = headerEl.querySelector("#mobile-nav-search");
-    const mobileSearchInput = headerEl.querySelector("#mobile-nav-search-input");
-    if (mobileSearchForm && mobileSearchInput) {
-      const currentParams = new URLSearchParams(window.location.search);
-      const initialSearch = currentParams.get("search") || "";
-      if (initialSearch) mobileSearchInput.value = initialSearch;
-
-      mobileSearchForm.addEventListener("submit", (e) => {
-        e.preventDefault();
-        const query = mobileSearchInput.value.trim();
-        const pkgInput = document.getElementById("filter-search");
-        const stInput = document.getElementById("st-search");
-        const galInput = document.getElementById("gal-search");
-
-        if (pkgInput) {
-          pkgInput.value = query;
-          pkgInput.dispatchEvent(new Event("input", { bubbles: true }));
-          mobileSearchInput.blur();
-          return;
-        }
-        if (stInput) {
-          stInput.value = query;
-          stInput.dispatchEvent(new Event("input", { bubbles: true }));
-          mobileSearchInput.blur();
-          return;
-        }
-        if (galInput) {
-          galInput.value = query;
-          galInput.dispatchEvent(new Event("input", { bubbles: true }));
-          mobileSearchInput.blur();
-          return;
-        }
-        const target = `${packagesHref}${query ? `?search=${encodeURIComponent(query)}` : ""}`;
-        window.location.href = target;
-      });
-    }
-
     renderMobileBottomNav({ active, homeHref, packagesHref, studiosHref, galleryHref });
   }
 
@@ -208,7 +155,6 @@
     const existing = document.getElementById("mobile-bottom-nav");
     if (existing) existing.remove();
 
-    const isMeActive = active === "client" || active === "auth" || active === "booking";
     const nav = document.createElement("nav");
     nav.id = "mobile-bottom-nav";
     nav.className = "mobile-bottom-nav";
@@ -245,28 +191,10 @@
         </svg>
         <span class="mobile-bottom-nav__label">Gallery</span>
       </a>
-      <button type="button" class="mobile-bottom-nav__item${isMeActive ? " is-active" : ""}" id="mobile-nav-me-btn" aria-label="Account and Bookings">
-        <svg class="mobile-bottom-nav__icon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.9" />
-          <path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
-        </svg>
-        <span class="mobile-bottom-nav__label">Me</span>
-      </button>
     `;
 
     document.body.appendChild(nav);
     document.body.classList.add("has-mobile-bottom-nav");
-
-    const meBtn = nav.querySelector("#mobile-nav-me-btn");
-    if (meBtn) {
-      meBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        const accountBtn = document.getElementById("nav-account-btn");
-        if (accountBtn) {
-          accountBtn.click();
-        }
-      });
-    }
   }
 
   function renderFooter() {

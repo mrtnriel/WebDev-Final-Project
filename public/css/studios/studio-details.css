@@ -578,29 +578,120 @@ body.studio-details-page {
 
 @media (max-width: 767px) {
   .sd-main {
-    padding: 14px 0 32px;
+    padding: 12px 0 128px;
   }
 
   .sd-shell {
     padding-inline: 12px;
+    gap: 16px;
   }
 
   .sd-header-card {
-    padding: 16px 14px;
+    position: relative;
+    padding: 14px 12px;
     border-radius: 14px;
+    gap: 12px;
   }
 
+  .sd-title-col {
+    padding-right: 0;
+  }
+
+  .sd-studio-name {
+    font-size: 20px;
+    line-height: 1.2;
+  }
+
+  .sd-meta-row {
+    font-size: 12px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .sd-stars img {
+    width: 15px;
+    height: 15px;
+  }
+
+  .sd-tags-row {
+    gap: 6px;
+  }
+
+  .sd-tag {
+    font-size: 11px;
+    padding: 3px 8px;
+  }
+
+  .sd-fav-btn {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+  }
+
+  /* Sticky bottom bar with Message Studio + Report side-by-side */
   .sd-header-actions {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+    z-index: 170;
     width: 100%;
     flex-direction: row;
-    flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
+    padding: 10px 12px;
+    background: #ffffff;
+    border-top: 1px solid var(--border-subtle);
+    box-shadow: 0 -4px 16px rgba(30, 28, 26, 0.08);
   }
 
-  .sd-header-actions > * {
+  .sd-primary-actions {
     flex: 1 1 auto;
-    min-height: 42px;
+    display: flex;
+  }
+
+  .sd-message-btn {
+    flex: 1 1 auto;
+    height: 40px;
+    padding: 0 14px;
+    font-size: 13.5px;
     justify-content: center;
+  }
+
+  .sd-report-btn {
+    flex-shrink: 0;
+    height: 40px;
+    padding: 0 12px;
+    font-size: 12.5px;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+  }
+
+  /* 3-column single-row spec bar */
+  .sd-needs-bar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+
+  .sd-need-item {
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .sd-need-label {
+    font-size: 10.5px;
+  }
+
+  .sd-need-val {
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  .sd-pkg-card {
+    flex: 0 0 46%;
   }
 
   .sd-strips-grid {
@@ -608,14 +699,9 @@ body.studio-details-page {
     gap: 10px;
   }
 
-  .sd-needs-bar {
-    gap: 12px;
-    padding: 14px;
-  }
-
   .sd-policies-card {
-    padding: 16px 14px;
-    gap: 14px;
+    padding: 14px 12px;
+    gap: 12px;
   }
 }
 
