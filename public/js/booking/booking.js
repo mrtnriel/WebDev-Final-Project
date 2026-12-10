@@ -218,12 +218,19 @@
       if (sumScheduleEl) sumScheduleEl.textContent = "—";
     }
     if (sumTypeEl) sumTypeEl.textContent = (document.getElementById("bk-event-type")?.value || "").trim() || "—";
-    if (sumVenueEl) sumVenueEl.textContent = (document.getElementById("bk-event-venue")?.value || "").trim() || "—";
+    const serviceCityVal = (document.getElementById("bk-service-city")?.value || "").trim();
+    const venueVal = (document.getElementById("bk-event-venue")?.value || "").trim();
+    const combinedVenue = serviceCityVal && serviceCityVal !== "__out_of_area__"
+      ? (venueVal ? `${venueVal}, ${serviceCityVal}` : serviceCityVal)
+      : venueVal;
+    if (sumVenueEl) sumVenueEl.textContent = combinedVenue || "—";
     if (sumAddonsEl) sumAddonsEl.textContent = selectedAddons.length > 0 ? selectedAddons.join(", ") : "None";
     const sumContactNameEl = document.getElementById("bk-sum-contact-name");
     const sumPhoneEl = document.getElementById("bk-sum-phone");
     const sumEmailEl = document.getElementById("bk-sum-email");
-    const cName = (document.getElementById("bk-name")?.value || "").trim();
+    const fName = (document.getElementById("bk-first-name")?.value || "").trim();
+    const lName = (document.getElementById("bk-last-name")?.value || "").trim();
+    const cName = [fName, lName].filter(Boolean).join(" ");
     const cPhone = (document.getElementById("bk-phone")?.value || "").trim();
     const cEmail = (document.getElementById("bk-email")?.value || "").trim();
     if (sumContactNameEl) sumContactNameEl.textContent = cName || "—";
@@ -252,8 +259,10 @@
         startTime: document.getElementById("bk-start-time")?.value || "",
         endTime: document.getElementById("bk-end-time")?.value || "",
         eventType: document.getElementById("bk-event-type")?.value || "",
+        serviceCity: document.getElementById("bk-service-city")?.value || "",
         eventVenue: document.getElementById("bk-event-venue")?.value || "",
-        fullName: document.getElementById("bk-name")?.value || "",
+        firstName: document.getElementById("bk-first-name")?.value || "",
+        lastName: document.getElementById("bk-last-name")?.value || "",
         phone: document.getElementById("bk-phone")?.value || "",
         email: document.getElementById("bk-email")?.value || "",
         templateId: selectedTemplateIds[0] || "",
@@ -284,14 +293,21 @@
       if (draft.startTime && startTimeSelect) startTimeSelect.value = draft.startTime;
       if (draft.endTime && endTimeSelect) endTimeSelect.value = draft.endTime;
       const typeEl = document.getElementById("bk-event-type");
+      const cityEl = document.getElementById("bk-service-city");
       const venueEl = document.getElementById("bk-event-venue");
-      const nameEl = document.getElementById("bk-name");
+      const firstNameEl = document.getElementById("bk-first-name");
+      const lastNameEl = document.getElementById("bk-last-name");
       const phoneEl = document.getElementById("bk-phone");
       const emailEl = document.getElementById("bk-email");
       const tplEl = document.getElementById("bk-template");
       if (draft.eventType && typeEl) typeEl.value = draft.eventType;
+      if (draft.serviceCity && cityEl) {
+        cityEl.value = draft.serviceCity;
+        cityEl.dispatchEvent(new Event("change"));
+      }
       if (draft.eventVenue && venueEl) venueEl.value = draft.eventVenue;
-      if (draft.fullName && nameEl) nameEl.value = draft.fullName;
+      if (draft.firstName && firstNameEl) firstNameEl.value = draft.firstName;
+      if (draft.lastName && lastNameEl) lastNameEl.value = draft.lastName;
       if (draft.phone && phoneEl) phoneEl.value = draft.phone;
       if (draft.email && emailEl) emailEl.value = draft.email;
       if (draft.requests && requestsEl) {
@@ -332,6 +348,63 @@
     updateTimeValidationUI();
   }
 
+  function populateServiceCities(pkg) {
+    const citySelect = document.getElementById("bk-service-city");
+    const helperEl = document.getElementById("bk-service-city-helper");
+    const noticeEl = document.getElementById("bk-out-of-area-notice");
+    const venueInput = document.getElementById("bk-event-venue");
+    const nextStep1Btn = document.querySelector('[data-next-step="2"]');
+    if (!citySelect) return;
+
+    if (helperEl) {
+      const studioName = pkg?.studio_name || "this studio";
+      helperEl.textContent = `Only cities covered by ${studioName} are listed.`;
+    }
+
+    const rawAreas = pkg?.studio_service_areas ?? pkg?.service_areas ?? "";
+    const areas = Array.isArray(rawAreas)
+      ? rawAreas.map((s) => String(s).trim()).filter(Boolean)
+      : String(rawAreas)
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
+
+    citySelect.innerHTML = '<option value="">Select Service City / Area</option>';
+    areas.forEach((area) => {
+      const opt = document.createElement("option");
+      opt.value = area;
+      opt.textContent = area;
+      citySelect.appendChild(opt);
+    });
+    const outOpt = document.createElement("option");
+    outOpt.value = "__out_of_area__";
+    outOpt.textContent = "Other / Out of Service Area";
+    citySelect.appendChild(outOpt);
+
+    const handleCityChange = () => {
+      const val = (citySelect.value || "").trim();
+      const isOutOfArea = val === "__out_of_area__";
+      const hasValidCity = Boolean(val) && !isOutOfArea;
+
+      if (noticeEl) noticeEl.hidden = !isOutOfArea;
+      if (nextStep1Btn) nextStep1Btn.disabled = isOutOfArea;
+      if (venueInput) {
+        venueInput.disabled = !hasValidCity;
+        if (isOutOfArea) {
+          venueInput.value = "";
+          venueInput.classList.remove("is-invalid");
+        }
+      }
+      citySelect.classList.remove("is-invalid");
+      hydrateSummaryUI();
+      saveBookingDraft();
+    };
+
+    citySelect.removeEventListener("change", handleCityChange);
+    citySelect.addEventListener("change", handleCityChange);
+    handleCityChange();
+  }
+
   async function loadPackageFromBackend() {
     if (!api) return;
     if (pkgImgEl) pkgImgEl.classList.add("flicksy-skeleton");
@@ -343,6 +416,7 @@
           ...res.data,
           badge: "Photobooth Package",
         };
+        populateServiceCities(currentPkg);
         const draftAddons = restoreBookingDraft();
         const urlPreselected = (params.get("addons") || "")
           .split(",")
@@ -367,9 +441,14 @@
     // Pre-fill contact details if signed in
     const user = api.getUser();
     if (user) {
-      const nameInput = document.getElementById("bk-name");
+      const firstNameInput = document.getElementById("bk-first-name");
+      const lastNameInput = document.getElementById("bk-last-name");
       const emailInput = document.getElementById("bk-email");
-      if (nameInput && !nameInput.value && user.full_name) nameInput.value = user.full_name;
+      if (user.full_name && firstNameInput && lastNameInput && !firstNameInput.value && !lastNameInput.value) {
+        const parts = String(user.full_name).trim().split(/\s+/);
+        firstNameInput.value = parts[0] || "";
+        lastNameInput.value = parts.slice(1).join(" ");
+      }
       if (emailInput && !emailInput.value && user.email) emailInput.value = user.email;
     }
   }
@@ -860,7 +939,8 @@
     "bk-end-time",
     "bk-event-type",
     "bk-event-venue",
-    "bk-name",
+    "bk-first-name",
+    "bk-last-name",
     "bk-phone",
     "bk-email",
   ];
@@ -1062,8 +1142,14 @@
     const eventTime = startTimeSelect?.value || "";
     const eventEndTime = endTimeSelect?.value || "";
     const eventType = (document.getElementById("bk-event-type")?.value || "").trim();
+    const serviceCity = (document.getElementById("bk-service-city")?.value || "").trim();
     const eventVenue = document.getElementById("bk-event-venue").value.trim();
-    const fullName = document.getElementById("bk-name").value.trim();
+    const combinedLocation = serviceCity && serviceCity !== "__out_of_area__"
+      ? `${eventVenue}, ${serviceCity}`
+      : eventVenue;
+    const firstName = (document.getElementById("bk-first-name")?.value || "").trim();
+    const lastName = (document.getElementById("bk-last-name")?.value || "").trim();
+    const fullName = [firstName, lastName].filter(Boolean).join(" ");
     const phone = normalizedPhone;
     const email = document.getElementById("bk-email").value.trim();
     const scheduleNote = `Schedule: ${timeState.rangeLabel} (${timeState.durationHours} hrs${timeState.extraHours > 0 ? `, +${timeState.extraHours} extra hr(s)` : ""})`;
@@ -1087,7 +1173,8 @@
         event_time: eventTime,
         event_end_time: eventEndTime,
         event_type: eventType,
-        event_location: eventVenue,
+        service_city: serviceCity,
+        event_location: combinedLocation,
         event_details: requests,
         contact_name: fullName,
         contact_phone: phone,
@@ -1249,18 +1336,39 @@
         showToast("Please select a valid start and end time.");
         return false;
       }
-      const step1Fields = ["bk-event-type", "bk-event-venue"];
-      for (const id of step1Fields) {
-        const el = document.getElementById(id);
-        if (!el) continue;
-        const invalid = !(el.value || "").trim();
-        el.classList.toggle("is-invalid", invalid);
-        if (invalid) {
-          el.focus();
-          showToast("Please enter your event type and venue.");
-          return false;
-        }
+      const typeEl = document.getElementById("bk-event-type");
+      if (typeEl && !(typeEl.value || "").trim()) {
+        typeEl.classList.add("is-invalid");
+        typeEl.focus();
+        showToast("Please select an event type.");
+        return false;
       }
+      if (typeEl) typeEl.classList.remove("is-invalid");
+
+      const cityEl = document.getElementById("bk-service-city");
+      const cityVal = (cityEl?.value || "").trim();
+      if (!cityVal || cityVal === "__out_of_area__") {
+        if (cityEl) {
+          cityEl.classList.add("is-invalid");
+          cityEl.focus();
+        }
+        showToast(
+          cityVal === "__out_of_area__"
+            ? "This studio does not service the selected area. Please browse studios in your area."
+            : "Please select a Service City / Area."
+        );
+        return false;
+      }
+      if (cityEl) cityEl.classList.remove("is-invalid");
+
+      const venueEl = document.getElementById("bk-event-venue");
+      if (venueEl && !(venueEl.value || "").trim()) {
+        venueEl.classList.add("is-invalid");
+        venueEl.focus();
+        showToast("Please enter the specific venue / street address.");
+        return false;
+      }
+      if (venueEl) venueEl.classList.remove("is-invalid");
       return true;
     }
 
@@ -1269,13 +1377,23 @@
     }
 
     if (stepNum === 3) {
-      const nameEl = document.getElementById("bk-name");
-      if (nameEl && !(nameEl.value || "").trim()) {
-        nameEl.classList.add("is-invalid");
-        nameEl.focus();
-        showToast("Please enter your full name.");
+      const firstNameEl = document.getElementById("bk-first-name");
+      if (firstNameEl && !(firstNameEl.value || "").trim()) {
+        firstNameEl.classList.add("is-invalid");
+        firstNameEl.focus();
+        showToast("Please enter your first name.");
         return false;
       }
+      if (firstNameEl) firstNameEl.classList.remove("is-invalid");
+
+      const lastNameEl = document.getElementById("bk-last-name");
+      if (lastNameEl && !(lastNameEl.value || "").trim()) {
+        lastNameEl.classList.add("is-invalid");
+        lastNameEl.focus();
+        showToast("Please enter your last name.");
+        return false;
+      }
+      if (lastNameEl) lastNameEl.classList.remove("is-invalid");
       const normalizedPhone = validatePhoneField();
       if (!normalizedPhone) {
         phoneInputEl?.focus();

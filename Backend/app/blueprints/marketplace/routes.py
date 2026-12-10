@@ -457,6 +457,7 @@ def get_package_detail(package_id):
                     p.studio_id,
                     s.studio_name,
                     s.location AS studio_location,
+                    s.service_areas AS studio_service_areas,
                     s.travel_fee,
                     s.operating_hours,
                     p.name,

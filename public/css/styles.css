@@ -1705,8 +1705,8 @@ button {
 
 .footer-grid {
   display: grid;
-  grid-template-columns: 1.6fr 1fr 1fr 1.1fr;
-  gap: clamp(24px, 4vw, 64px);
+  grid-template-columns: 1.4fr 1fr 1fr 1.15fr 1.1fr;
+  gap: clamp(20px, 3vw, 48px);
   align-items: start;
 }
 

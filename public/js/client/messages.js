@@ -250,13 +250,26 @@
   const archivedTabEl = document.getElementById("cm-archived-tab");
   const archiveBtnEl = document.getElementById("cm-archive-btn");
 
+  let myBookingsCache = [];
+  api.get("/bookings/my").then((res) => {
+    if (Array.isArray(res?.data)) myBookingsCache = res.data;
+  }).catch(() => {});
+
   function formatMessageBody(text) {
     const escaped = escapeHtml(text || "");
     return escaped
       .replace(/(https?:\/\/[^\s<]+)/g, (url) => {
         return `<a href="${url}" class="cp-msg-link" target="_blank" rel="noopener noreferrer">${url}</a>`;
       })
-      .replace(/(\/pages\/booking\/checkout\.html\?booking_id=\d+)/g, (path) => {
+      .replace(/(\/pages\/booking\/checkout\.html\?booking_id=(\d+))/g, (path, _full, bid) => {
+        const booking = myBookingsCache.find((b) => Number(b.booking_id) === Number(bid));
+        const payStatus = String(booking?.payment_status || "").toLowerCase();
+        if (payStatus === "paid" || payStatus === "fully_paid") {
+          return `<span class="cp-msg-pay-link" style="background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;cursor:default;pointer-events:none;">✓ Paid / Completed</span>`;
+        }
+        if (payStatus === "downpayment_paid" || payStatus === "partial") {
+          return `<span class="cp-msg-pay-link" style="background:#fffbeb;color:#92400e;border:1px solid #fde68a;cursor:default;pointer-events:none;">✓ Downpayment Paid</span>`;
+        }
         const rel = `../booking/checkout.html?${path.split("?")[1]}`;
         return `<a href="${rel}" class="cp-msg-pay-link">Proceed to Payment →</a>`;
       })

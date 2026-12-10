@@ -392,9 +392,33 @@
       }
 
       if (paid > 0) {
-        actionButtons.push(`<a href="payments.html?receipt=${b.booking_id}" class="cp-btn cp-btn--outline">View Receipt</a>`);
+        actionButtons.push(`<button type="button" class="cp-btn cp-btn--outline" id="cp-view-receipt-btn" data-booking-id="${b.booking_id}">View Receipt</button>`);
       }
       actionsEl.innerHTML = actionButtons.join("");
+
+      document.getElementById("cp-view-receipt-btn")?.addEventListener("click", () => {
+        const remaining = Math.max(0, Number(b.total_amount || 0) - paid);
+        const fmt = (n) => `₱${Number(n || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        openModal({
+          eyebrow: `RECEIPT · #FLK-${escapeHtml(b.booking_id)}`,
+          title: escapeHtml(b.studio_name || "Flicksy Studio"),
+          html: `
+            <p style="margin:0 0 12px;font-size:13px;font-weight:700;color:#065f46;">${remaining <= 0 ? "PAID IN FULL" : "PAYMENT VERIFIED"}</p>
+            <div style="border-top:1px solid #eee6e3;border-bottom:1px solid #eee6e3;padding:12px 0;font-size:13.5px;display:grid;gap:8px;">
+              <div style="display:flex;justify-content:space-between;"><span>Package</span><strong>${escapeHtml(b.package_name || "—")}</strong></div>
+              <div style="display:flex;justify-content:space-between;"><span>Event Date</span><strong>${escapeHtml(b.event_date || "—")}</strong></div>
+              <div style="display:flex;justify-content:space-between;"><span>Venue</span><strong>${escapeHtml(b.event_location || "—")}</strong></div>
+              <div style="display:flex;justify-content:space-between;"><span>Total Amount</span><strong>${fmt(b.total_amount)}</strong></div>
+              <div style="display:flex;justify-content:space-between;"><span>Total Paid</span><strong>${fmt(paid)}</strong></div>
+              <div style="display:flex;justify-content:space-between;"><span>Remaining Balance</span><strong>${fmt(remaining)}</strong></div>
+            </div>
+            <div class="flicksy-modal-actions" style="margin-top:16px;">
+              <button type="button" class="cp-btn cp-btn--primary" id="bd-receipt-print">Download / Print Receipt</button>
+            </div>
+          `,
+        });
+        document.getElementById("bd-receipt-print")?.addEventListener("click", () => window.print());
+      });
 
       if (b.status === "pending" || b.status === "approved") {
         document.getElementById("bd-cancel-btn")?.addEventListener("click", () => openCancelConfirmModal(b));

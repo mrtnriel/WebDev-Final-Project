@@ -45,6 +45,7 @@
   }
 
   const TRASH_ICON_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6h14Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 11v6M14 11v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+  const EDIT_ICON_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 20h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
   function escapeHtml(str) {
     return String(str || "")
@@ -1358,7 +1359,7 @@
             <p class="vd-item-meta"><strong>${p.duration_hours} hrs</strong> · ${escapeHtml(p.description || "No description provided.")}</p>
           </div>
           <div class="vd-item-actions">
-            <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm" data-edit-pkg="${p.package_id}">Edit</button>
+            <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm vd-btn--icon" data-edit-pkg="${p.package_id}" title="Edit package" aria-label="Edit package">${EDIT_ICON_SVG}</button>
             ${
               isActive
                 ? `<button type="button" class="vd-btn vd-btn--danger vd-btn--sm" data-del-pkg="${p.package_id}">Deactivate</button>`
@@ -1732,7 +1733,7 @@
             <p class="vd-item-meta">+${formatPeso(a.price)}</p>
           </div>
           <div class="vd-item-actions">
-            <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm" data-edit-addon="${a.addon_id}">Edit</button>
+            <button type="button" class="vd-btn vd-btn--ghost vd-btn--sm vd-btn--icon" data-edit-addon="${a.addon_id}" title="Edit add-on" aria-label="Edit add-on">${EDIT_ICON_SVG}</button>
             ${
               isActive
                 ? `<button type="button" class="vd-btn vd-btn--danger vd-btn--sm" data-del-addon="${a.addon_id}" title="Deactivate add-on">Deactivate</button>`
@@ -2798,7 +2799,15 @@
     const escaped = escapeHtml(text || "");
     return escaped
       .replace(/(https?:\/\/[^\s<]+)/g, (url) => `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">${url}</a>`)
-      .replace(/(\/pages\/booking\/checkout\.html\?booking_id=\d+)/g, (path) => {
+      .replace(/(\/pages\/booking\/checkout\.html\?booking_id=(\d+))/g, (path, _full, bid) => {
+        const booking = allBookings.find((b) => Number(b.booking_id) === Number(bid));
+        const payStatus = String(booking?.payment_status || "").toLowerCase();
+        if (payStatus === "paid" || payStatus === "fully_paid") {
+          return `<br /><span class="vd-msg-pay-link" style="background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;cursor:default;pointer-events:none;">✓ Paid / Completed</span>`;
+        }
+        if (payStatus === "downpayment_paid" || payStatus === "partial") {
+          return `<br /><span class="vd-msg-pay-link" style="background:#fffbeb;color:#92400e;border:1px solid #fde68a;cursor:default;pointer-events:none;">✓ Downpayment Paid</span>`;
+        }
         const rel = `../booking/checkout.html?${path.split("?")[1]}`;
         return `<br /><a href="${rel}" class="vd-msg-pay-link">Checkout Payment Link →</a>`;
       })
@@ -3153,10 +3162,14 @@
     if (chatArchivedTabEl) chatArchivedTabEl.textContent = `Archived (${archivedThreads})`;
   }
 
+  const selectedChatBookingByConv = new Map();
+
   function renderChatBookingContext(conv, messages) {
     if (!chatBookingSideEl) return;
     const clientBookings = allBookings.filter((b) => Number(b.client_id) === Number(conv.client_id));
+    const savedBookingId = selectedChatBookingByConv.get(Number(conv.conversation_id));
     const matchingBooking =
+      (savedBookingId && clientBookings.find((b) => Number(b.booking_id) === Number(savedBookingId))) ||
       clientBookings.find((b) => ACTIVE_BOOKING_STATUSES.includes(b.status)) ||
       clientBookings[0] ||
       null;
@@ -3199,7 +3212,30 @@
     const statusText = String(matchingBooking.status || "pending").replace("_", " ");
     const formattedStatus = statusText.charAt(0).toUpperCase() + statusText.slice(1);
 
+    const bookingSwitcherHtml =
+      clientBookings.length > 1
+        ? `
+          <div style="margin-bottom: 10px;">
+            <label for="vd-chat-booking-switcher" style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#7a6a66;margin-bottom:4px;">
+              Select Booking (${clientBookings.length})
+            </label>
+            <select id="vd-chat-booking-switcher" style="width:100%;padding:7px 10px;border:1px solid #e2d8d5;border-radius:8px;font-size:12.5px;background:#fff;color:#2c1810;">
+              ${clientBookings
+                .map((b) => {
+                  const ref = `#FLK-${b.booking_id}`;
+                  const dateLabel = formatChatShortDate(b.event_date);
+                  const st = String(b.status || "pending").replace(/_/g, " ");
+                  const selected = Number(b.booking_id) === Number(matchingBooking.booking_id) ? "selected" : "";
+                  return `<option value="${b.booking_id}" ${selected}>${escapeHtml(ref)} · ${escapeHtml(b.package_name || "Package")} (${escapeHtml(dateLabel)}) — ${escapeHtml(st)}</option>`;
+                })
+                .join("")}
+            </select>
+          </div>
+        `
+        : "";
+
     chatBookingSideEl.innerHTML = `
+      ${bookingSwitcherHtml}
       <img src="${escapeHtml(photoSrc)}" alt="${escapeHtml(matchingBooking.package_name)}" class="vd-booking-side__photo" />
       <div>
         <h3 class="vd-booking-side__title">${escapeHtml(matchingBooking.package_name || "Photobooth Package")}</h3>
@@ -3217,6 +3253,14 @@
         <div class="vd-shared-files__grid">${filesHtml}</div>
       </div>
     `;
+
+    const switcherEl = document.getElementById("vd-chat-booking-switcher");
+    if (switcherEl) {
+      switcherEl.addEventListener("change", () => {
+        selectedChatBookingByConv.set(Number(conv.conversation_id), Number(switcherEl.value));
+        renderChatBookingContext(conv, messages);
+      });
+    }
 
     const viewBookingBtn = document.getElementById("vd-chat-view-booking-btn");
     if (viewBookingBtn) {
