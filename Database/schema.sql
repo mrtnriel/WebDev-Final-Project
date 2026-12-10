@@ -1,5 +1,5 @@
 -- ============================================================
--- flicksy — PostgreSQL (Neon DB) Schema (23 Normalized Tables)
+-- flicksy — PostgreSQL (Neon DB) Schema (25 Normalized Tables)
 -- ============================================================
 
 -- 1. users (Soft-delete enabled; email_verified defaults TRUE for fixed demo accounts)
@@ -191,6 +191,13 @@ CREATE TABLE IF NOT EXISTS booking_addons (
     quantity       INT DEFAULT 1 CHECK (quantity >= 1),
     price_snapshot NUMERIC(10, 2) NOT NULL,
     PRIMARY KEY (booking_id, addon_id)
+);
+
+-- 14b. booking_templates (M:N multi-template selection per booking)
+CREATE TABLE IF NOT EXISTS booking_templates (
+    booking_id  BIGINT NOT NULL REFERENCES bookings(booking_id) ON DELETE CASCADE,
+    template_id BIGINT NOT NULL REFERENCES photostrip_templates(template_id) ON DELETE RESTRICT,
+    PRIMARY KEY (booking_id, template_id)
 );
 
 -- 15. payments (Simulated payment flow)

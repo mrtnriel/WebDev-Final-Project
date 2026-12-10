@@ -27,12 +27,15 @@ erDiagram
     studios ||--o{ reviews : "receives"
 
     packages ||--o{ saved_packages : "saved_by"
+    packages ||--o{ package_images : "gallery"
     packages ||--o{ package_addons : "allows"
     addons ||--o{ package_addons : "assigned_to"
     packages ||--o{ bookings : "selected_in"
     photostrip_templates ||--o{ bookings : "chosen_for"
 
     bookings ||--o{ booking_addons : "includes"
+    bookings ||--o{ booking_templates : "uses"
+    photostrip_templates ||--o{ booking_templates : "selected_in"
     addons ||--o{ booking_addons : "added_to"
     bookings ||--o| studio_availability : "blocks_date"
     bookings ||--o{ payments : "paid_via"
@@ -149,6 +152,14 @@ erDiagram
         timestamp created_at
     }
 
+    package_images {
+        bigserial image_id PK
+        bigint package_id FK
+        text image_url
+        int sort_order
+        timestamp uploaded_at
+    }
+
     addons {
         bigserial addon_id PK
         bigint studio_id FK
@@ -196,6 +207,11 @@ erDiagram
         bigint addon_id PK,FK
         int quantity
         numeric price_snapshot
+    }
+
+    booking_templates {
+        int booking_id PK,FK
+        int template_id PK,FK
     }
 
     payments {

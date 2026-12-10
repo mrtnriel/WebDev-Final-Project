@@ -1,6 +1,4 @@
-# Clicksy Marketplace (Flicksy) — Student-Friendly Project Guide
-
-> **Quick Note on the Name:** In our prompt/assignment we call the project **Clicksy Marketplace**, while the actual code, website pages, and database use the name **Flicksy**. Whenever you see `Flicksy` in the code, that is our project!
+# Flicksy — Student-Friendly Project Guide
 
 This guide explains how the entire project works in **plain, beginner-friendly language**, without heavy jargon. Every file name, endpoint, and database table mentioned here comes directly from the actual code in this repository.
 
@@ -8,7 +6,7 @@ This guide explains how the entire project works in **plain, beginner-friendly l
 
 ## 1. What Does This Project Do? (The Big Picture)
 
-**Clicksy Marketplace (Flicksy)** is a web platform for booking **photobooths** for events like weddings, birthdays, debuts, and corporate parties.
+**Flicksy** is a web platform for booking **photobooths** for events like weddings, birthdays, debuts, and corporate parties.
 
 Think of it like **Airbnb or Grab, but for photobooth rentals**:
 - **Clients (Event Hosts)** can browse photobooth studios, check which dates are open, pick a package and add-ons, choose photostrip designs, request a booking (for **₱0 upfront**), pay a **30% downpayment** (or 100% full payment) after the studio says "yes", track the booth on event day, chat with the studio, and leave a review.
@@ -28,7 +26,7 @@ Think of it like **Airbnb or Grab, but for photobooth rentals**:
 |---|---|---|
 | **Frontend (What users see)** | **HTML5, CSS3, Vanilla JavaScript** | Plain web pages (`public/`), styling (`public/css/`), and browser scripts (`public/js/`) — no React or Angular needed. |
 | **Backend (The brain/server)** | **Python + Flask** | A lightweight Python web server (`Backend/`) that receives requests from the browser, checks rules, and talks to the database. |
-| **Database (Where data lives)** | **Neon PostgreSQL** | A cloud database (`Database/schema.sql`) storing users, studios, packages, bookings, payments, chats, and reviews in organized tables. |
+| **Database (Where data lives)** | **Neon PostgreSQL** | A cloud database (`Database/schema.sql`) storing users, studios, packages, bookings, payments, chats, and reviews in 25 organized tables. |
 | **Login Security** | **JWT + Werkzeug Password Hashing** | **Password hashing** scrambles passwords so nobody can read them. **JWT** is like a digital wristband/pass given at login so the server knows who you are on every click. |
 | **Image & File Storage** | **Cloudinary** | A cloud media service where uploaded studio photos, avatars, chat images, and business permits are stored safely. |
 | **Emails** | **Gmail SMTP** | Sends automatic emails for password resets, vendor approval/rejection, and booking updates (`Backend/app/utils/email_helper.py`). |
@@ -92,7 +90,7 @@ WebDev-Final-Project/
 
 ## 5. Database Explained Simply
 
-Our database (`Database/schema.sql`) has **24 tables** (plus 1 extra table `booking_templates` that the backend creates automatically if missing). Think of them in 5 groups:
+Our database (`Database/schema.sql`) has **25 tables**. Think of them in 5 groups:
 
 1. **Accounts & Approvals:**
    - `users` — Stores Clients, Vendors, and Admins (`role`), hashed passwords, and `account_status` (`active`, `suspended`, or `deleted` — we **soft-delete** users so old receipts aren't lost).
@@ -167,7 +165,7 @@ All URLs start with `/api/v1` (for example, `http://127.0.0.1:5000/api/v1/health
 
 - **Extra Hours Fee:** If the event end time is longer than the package's `duration_hours`, the backend automatically adds **₱1,500.00 per extra hour**.
 - **Duplicate Booking Protection:** Sending the same `Idempotency-Key` twice won't create two bookings; and a client cannot book the exact same studio, package, date, and time twice while an active booking exists.
-- **Upload Size Limits:** Any request over **16 MB** is blocked (`413`). Individual images must be **5 MB or smaller** (`jpg, jpeg, png, webp`). Business documents must be **10 MB or smaller** (`pdf, jpg, jpeg, png`).
+- **Upload Size Limits:** Any request over **16 MB** is blocked (`413`). Individual images must be **5 MB or smaller** (`jpg, jpeg, png, webp`). Business documents must be **10 MB or smaller** (`pdf, jpg, jpeg, png, webp`).
 - **Rate Limiting:** Login (`10/min`), Register (`5/15min`), Forgot Password (`3/15min`), and Reset Password (`5/15min`) are protected against spam. If you click too fast during testing, you'll get a `429 Too Many Requests` error.
 
 ---
@@ -204,11 +202,11 @@ All URLs start with `/api/v1` (for example, `http://127.0.0.1:5000/api/v1/health
 
 ---
 
-## 10. Known Bugs & Gotchas (Good to Know Before Coding!)
+## 10. Architectural Gotchas (Good to Know Before Coding!)
 
-1. **Deleting an image (`DELETE /api/v1/uploads/image`):** In `Backend/app/blueprints/uploads/routes.py` (line 256), the ownership check queries `addons.image_url`, even though the `addons` table doesn't have an `image_url` column. If a vendor deletes an unlinked image, it can trigger a `500` database error.
-2. **Automated test script (`Backend/test_all_endpoints.py`):** Lines 177–193 pay only the 30% downpayment and then try to mark the booking `completed` without paying the 70% balance first. Because our booking tracker now requires 100% payment before completion, that step will return `400` unless `/payments/balance` is called first.
-3. **KYC file formats:** The frontend (`public/js/vendor/register.js`) allows `.webp` files, but the backend (`Backend/app/blueprints/uploads/routes.py`) only accepts `.pdf`, `.jpg`, `.jpeg`, and `.png`.
+1. **Simulated Payments:** All payments (`downpayment`, `full`, `balance`, and `refunds`) are simulated in PostgreSQL—no real money or payment gateway is connected.
+2. **No Live WebSockets:** Chat messages and bell notifications update when you load/refresh the page or thread rather than pushing instantaneously over WebSockets.
+3. **Rate Limiter Resets on Restart:** Login/register spam protection (`Backend/app/utils/rate_limit.py`) is stored in server memory, so it resets if the server restarts.
 
 ---
 
@@ -217,4 +215,4 @@ All URLs start with `/api/v1` (for example, `http://127.0.0.1:5000/api/v1/health
 - **Git Commits:** Use short prefixes like `feat(booking): ...`, `fix(auth): ...`, `style(css): ...`, or `docs(readme): ...`.
 - **Database Changes:** Never edit Neon tables manually without saving a new `.sql` file in `Database/migrations/` and updating `Database/schema.sql`.
 - **Adding a New Route:** Put it in the right folder under `Backend/app/blueprints/`, add `@token_required` or `@require_role(...)`, and always return `success_response(...)` or `error_response(...)`.
-- **Need the full deep-dive?** Check [CLICKSY_TECHNICAL_DOCUMENTATION.md](file:///c:/Users/Martin/Desktop/WebDev-Final-Project/Documentation/CLICKSY_TECHNICAL_DOCUMENTATION.md) for the complete 15-chapter reference with every column, parameter, and response detail.
+- **Need the full deep-dive?** Check [FLICKSY_TECHNICAL_DOCUMENTATION.md](file:///c:/Users/Martin/Desktop/WebDev-Final-Project/Documentation/FLICKSY_TECHNICAL_DOCUMENTATION.md) for the complete 15-chapter reference with every column, parameter, and response detail.
