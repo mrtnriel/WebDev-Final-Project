@@ -8,7 +8,7 @@ from app.utils.cloudinary_helper import upload_image, delete_image, CLOUDINARY_A
 from app.utils.responses import success_response, error_response
 
 ALLOWED_IMAGE_EXTENSIONS = {'jpg', 'jpeg', 'png', 'webp'}
-ALLOWED_DOC_EXTENSIONS = {'pdf', 'jpg', 'jpeg', 'png'}
+ALLOWED_DOC_EXTENSIONS = {'pdf', 'jpg', 'jpeg', 'png', 'webp'}
 MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024       # 5 MB
 MAX_DOC_SIZE_BYTES = 10 * 1024 * 1024        # 10 MB
 
@@ -251,17 +251,12 @@ def delete_cloud_image():
                             JOIN studios s ON p.studio_id = s.studio_id
                             WHERE s.vendor_id = %s AND p.image_url LIKE %s
                             UNION
-                            SELECT 1 FROM addons a
-                            JOIN studios s ON a.studio_id = s.studio_id
-                            WHERE s.vendor_id = %s AND a.image_url LIKE %s
-                            UNION
                             SELECT 1 FROM photostrip_templates t
                             JOIN studios s ON t.studio_id = s.studio_id
                             WHERE s.vendor_id = %s AND t.preview_url LIKE %s
                             LIMIT 1;
                         """, (
                             user_id, like_pattern, like_pattern,
-                            user_id, like_pattern,
                             user_id, like_pattern,
                             user_id, like_pattern,
                         ))

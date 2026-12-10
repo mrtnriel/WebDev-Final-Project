@@ -1,6 +1,4 @@
-# Clicksy Marketplace (Flicksy) — Comprehensive Technical Documentation & Developer Handover Guide
-
-> **Note on Project Naming:** Although this project is referred to as **Clicksy Marketplace** in the handover request, the actual repository, UI branding, database, API responses, and configuration files use the name **Flicksy** (*Flicksy – Curated Multi-Vendor Photobooth Marketplace*). Throughout this document, **Clicksy Marketplace** refers to the **Flicksy** system implemented in this repository.
+# Flicksy — Comprehensive Technical Documentation & Developer Handover Guide
 
 ---
 
@@ -27,10 +25,10 @@
 ## Chapter 1: Project Overview
 
 ### 1.1 Project Name
-**Clicksy Marketplace** (implemented in the codebase as **Flicksy** — *Curated Multi-Vendor Photobooth Marketplace*).
+**Flicksy** — *Curated Multi-Vendor Photobooth Marketplace*
 
 ### 1.2 Project Description
-Clicksy Marketplace (Flicksy) is a full-stack, multi-vendor web marketplace connecting event hosts (**Clients**) with verified independent photobooth operators (**Vendors**) under the governance of **Platform Administrators** (HQ Admin). The platform digitizes photobooth discovery, package and add-on customization, photostrip template selection, real-time calendar availability checking, reservation requests with zero upfront charge, simulated direct split-payments (90% vendor allocation / 10% platform commission), and a 5-step operational event-day tracker.
+Flicksy is a full-stack, multi-vendor web marketplace connecting event hosts (**Clients**) with verified independent photobooth operators (**Vendors**) under the governance of **Platform Administrators** (HQ Admin). The platform digitizes photobooth discovery, package and add-on customization, photostrip template selection, real-time calendar availability checking, reservation requests with zero upfront charge, simulated direct split-payments (90% vendor allocation / 10% platform commission), and a 5-step operational event-day tracker.
 
 ### 1.3 Project Objectives
 - Centralize photobooth studio discovery with structured package pricing, equipment/space requirements, and verified customer reviews.
@@ -103,7 +101,7 @@ Roles are enforced in PostgreSQL (`users.role CHECK (role IN ('client', 'vendor'
 ### 2.3 Database
 | Technology | Version | Purpose & Usage | Dependent Components |
 |---|---|---|---|
-| **Neon Serverless PostgreSQL** | PostgreSQL (cloud) | Primary relational data store (24 schema tables + 1 lazily created `booking_templates` table). | All backend blueprints |
+| **Neon Serverless PostgreSQL** | PostgreSQL (cloud) | Primary relational data store (25 normalized tables in `Database/schema.sql`). | All backend blueprints |
 | **psycopg2-binary** | `>=2.9.9` | PostgreSQL driver and `ThreadedConnectionPool` (`minconn=1, maxconn=10`) with `RealDictCursor` in `Backend/app/db.py`. | `get_db_cursor()` context manager |
 
 ### 2.4 API and Communication
@@ -138,7 +136,7 @@ Roles are enforced in PostgreSQL (`users.role CHECK (role IN ('client', 'vendor'
 ## Chapter 3: System Architecture
 
 ### 3.1 Overall System Architecture
-Clicksy Marketplace (Flicksy) follows a **decoupled 3-tier client–server architecture**:
+Flicksy follows a **decoupled 3-tier client–server architecture**:
 1. **Presentation Layer (`public/`):** Static HTML5, CSS3, and Vanilla JS files served from `public/`. All API calls go through `window.FlicksyAPI` (`public/js/api.js`), which automatically targets `http://127.0.0.1:5000/api/v1` on localhost or `/api/v1` in production (Vercel).
 2. **Application / API Layer (`Backend/app/`):** Python Flask REST API exposing 84 `/api/v1/*` routes (83 blueprint routes + `/api/v1/health`) across 11 blueprints, wrapped by `api/index.py` for Vercel serverless deployment.
 3. **Data & External Services Layer:**
@@ -271,7 +269,7 @@ WebDev-Final-Project/
 
 ### 5.1 Database Management System
 - **DBMS:** PostgreSQL (hosted on **Neon Serverless PostgreSQL**, connected with `sslmode=require`).
-- **Schema Source:** `Database/schema.sql` defines **24 tables** and **10 indexes**. Additionally, `Backend/app/blueprints/bookings/routes.py` (`_ensure_booking_templates_table`) lazily creates a 25th table (`booking_templates`) at runtime if it does not exist.
+- **Schema Source:** `Database/schema.sql` defines **25 tables** and **10 indexes** (including `booking_templates`, which also has a lazy `CREATE TABLE IF NOT EXISTS` fallback in `Backend/app/blueprints/bookings/routes.py`).
 
 ### 5.2 Entity Relationship Diagram (ERD)
 
@@ -574,8 +572,8 @@ All API endpoints are prefixed with `/api/v1` (except `GET /` in `api/index.py`,
 |---|---|---|---|---|
 | `POST` | `/api/v1/uploads/image` | `@token_required` | Form-data: `file` (`jpg`, `jpeg`, `png`, `webp`, max 5MB), optional `folder` (`flicksy/general`, `flicksy/avatars`, `flicksy/packages`, `flicksy/templates`, `flicksy/chat`, `flicksy/studios`) | Uploads to Cloudinary (`201`). Returns `{ image_url, public_id, format, bytes }`. |
 | `POST` | `/api/v1/uploads/portfolio` | `@require_role('vendor')` | Form-data: `files` (multiple images, max 5MB each) | Uploads to `flicksy/studios/portfolio` and inserts into `studio_images` (`201`). |
-| `POST` | `/api/v1/uploads/document` | `@require_role('vendor')` | Form-data: `file` (`pdf`, `jpg`, `jpeg`, `png`, max 10MB), optional `document_type` | Uploads to `flicksy/documents/kyc` (`201`). Returns `{ document_url, public_id, document_type, format, bytes }`. |
-| `DELETE` | `/api/v1/uploads/image` | `@token_required` | JSON: `{ "public_id": "..." }` | Verifies ownership (or `admin`), blocks `flicksy/documents/` for non-admins, deletes from Cloudinary & `studio_images`. *(Note: see Chapter 14 regarding `addons.image_url` bug.)* |
+| `POST` | `/api/v1/uploads/document` | `@require_role('vendor')` | Form-data: `file` (`pdf`, `jpg`, `jpeg`, `png`, `webp`, max 10MB), optional `document_type` | Uploads to `flicksy/documents/kyc` (`201`). Returns `{ document_url, public_id, document_type, format, bytes }`. |
+| `DELETE` | `/api/v1/uploads/image` | `@token_required` | JSON: `{ "public_id": "..." }` | Verifies ownership (or `admin`), blocks `flicksy/documents/` for non-admins, deletes from Cloudinary & `studio_images`. |
 
 ### 6.6 Vendor Portal (`Backend/app/blueprints/vendor/routes.py`, prefix `/api/v1/vendor`)
 All endpoints require `@require_role('vendor')`.
@@ -750,7 +748,7 @@ flowchart TD
 | **Completion Payment Gate** | `PATCH /bookings/<id>/tracker` blocks transitioning `on_site` → `completed` until `payments` shows `full`/`balance` or `SUM(amount) >= total_amount`. | `bookings/routes.py` (lines 835–850) |
 | **Cancellation & Refund Reversal** | Cancelling releases `studio_availability` rows for `booking_id`, sets `completed` payments to `refunded`, and sets `commissions.settlement_status = 'unpaid'`. | `bookings/routes.py` (lines 948–953), `admin/routes.py` (lines 598–623) |
 | **Review Eligibility** | Only the booking's `client_id` may post 1 review (`UNIQUE (booking_id)`) and only when `bookings.status == 'completed'`. | `reviews/routes.py` (lines 78–96) |
-| **Upload Restrictions** | Global request cap: `16MB` (`MAX_CONTENT_LENGTH`). Images: `jpg, jpeg, png, webp` (`<= 5MB`). KYC docs: `pdf, jpg, jpeg, png` (`<= 10MB`). | `config.py`, `uploads/routes.py` (lines 10–13) |
+| **Upload Restrictions** | Global request cap: `16MB` (`MAX_CONTENT_LENGTH`). Images: `jpg, jpeg, png, webp` (`<= 5MB`). KYC docs: `pdf, jpg, jpeg, png, webp` (`<= 10MB`). | `config.py`, `uploads/routes.py` (lines 10–13) |
 
 ---
 
@@ -843,7 +841,7 @@ Defined in `Backend/app/config.py` and templated in `Backend/.env.example`:
 
 ## Chapter 12: Error Handling and Validation
 
-- **Frontend Validation:** Page scripts validate required fields, email format, password length, and file extensions/sizes before calling `FlicksyAPI`. *(Note: `public/js/vendor/register.js` allows `webp` for KYC documents, whereas `Backend/app/blueprints/uploads/routes.py` rejects `webp` on `/uploads/document` with `400`.)*
+- **Frontend Validation:** Page scripts validate required fields, email format, password length, and file extensions/sizes before calling `FlicksyAPI`.
 - **Backend Validation & Global Error Handlers:** `Backend/app/__init__.py` registers JSON handlers for `400`, `404`, `405`, `413` (>16MB payload), and `500`. Route handlers validate types, enums, dates (`YYYY-MM-DD`), times (`HH:MM` / `I:M %p`), and PH mobile numbers (`09XXXXXXXXX`, `+639XXXXXXXXX`, `639XXXXXXXXX`).
 - **Database Constraints:** PostgreSQL `CHECK`, `UNIQUE`, `NOT NULL`, and `FOREIGN KEY` constraints enforce data integrity at the storage layer (e.g., `reviews.rating BETWEEN 1 AND 5`, `UNIQUE (client_id, studio_id)` on `conversations`).
 - **Authentication & Rate-Limit Errors:** Missing/malformed/expired JWTs return `401`; suspended/deleted accounts or insufficient roles return `403`; exceeded rate limits return `429` with `Retry-After` and `X-RateLimit-*` headers.
@@ -871,12 +869,9 @@ Defined in `Backend/app/config.py` and templated in `Backend/.env.example`:
 
 *Note: The test suite was not executed during this documentation-only inspection; therefore, no live pass/fail run is claimed here.*
 
-### 14.2 Known Bugs, Discrepancies, and Limitations
-1. **Broken `addons.image_url` Query in `DELETE /api/v1/uploads/image` (`Backend/app/blueprints/uploads/routes.py` line 256):** The ownership check queries `SELECT 1 FROM addons a ... WHERE s.vendor_id = %s AND a.image_url LIKE %s`, but the `addons` table in `Database/schema.sql` has no `image_url` column. If a vendor deletes an image not matched earlier in `studio_images` or `users.profile_pic_url`, PostgreSQL will raise a `UndefinedColumn` error (`500`).
-2. **Test Suite vs. QA-02 Balance Gate (`Backend/test_all_endpoints.py` lines 177–193):** The test script pays only the 30% downpayment and immediately advances the tracker to `completed` without calling `POST /api/v1/payments/balance` (or `payment_type: 'full'`). With QA-02 active in `bookings/routes.py` (line 846), `next_stage='completed'` will return `400`.
-3. **Frontend vs. Backend KYC Extension Mismatch:** `public/js/vendor/register.js` allows `.webp` for KYC documents (`ALLOWED_DOC_EXTS`), while `Backend/app/blueprints/uploads/routes.py` (`ALLOWED_DOC_EXTENSIONS`) only allows `pdf`, `jpg`, `jpeg`, `png`.
-4. **In-Memory Rate Limiter on Serverless:** `Backend/app/utils/rate_limit.py` uses an in-memory dictionary (`_buckets`), which does not persist across serverless cold starts or multiple instances.
-5. **Simulated Payments & No WebSockets:** Payments are simulated DB records, and chat/notifications rely on HTTP requests rather than real-time WebSockets.
+### 14.2 Known Limitations & Architectural Considerations
+1. **In-Memory Rate Limiter on Serverless:** `Backend/app/utils/rate_limit.py` uses an in-memory dictionary (`_buckets`), which does not persist across serverless cold starts or multiple instances.
+2. **Simulated Payments & No WebSockets:** Payments are simulated DB records, and chat/notifications rely on HTTP requests rather than real-time WebSockets.
 
 ---
 

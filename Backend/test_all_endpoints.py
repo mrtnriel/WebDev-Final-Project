@@ -188,6 +188,13 @@ test("Vendor advances order to DISPATCHED (PATCH /bookings/tracker)", res_dispat
 res_onsite = client.patch(f'/api/v1/bookings/{booking_id}/tracker', headers=vendor_headers, json={'next_stage': 'on_site'})
 test("Vendor advances order to ON-SITE (PATCH /bookings/tracker)", res_onsite, 200)
 
+# Settle remaining 70% balance before completing (QA-02)
+res_bal = client.post('/api/v1/payments/balance', headers=vendor_headers, json={
+    'booking_id': booking_id,
+    'payment_method': 'cash'
+})
+test("Vendor marks remaining 70% balance as paid (POST /payments/balance)", res_bal, 200)
+
 # Completed: Vendor completes event
 res_completed = client.patch(f'/api/v1/bookings/{booking_id}/tracker', headers=vendor_headers, json={'next_stage': 'completed'})
 test("Vendor marks order as COMPLETED (PATCH /bookings/tracker)", res_completed, 200)
