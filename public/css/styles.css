@@ -505,7 +505,7 @@ button {
 .hero-strip {
   position: absolute;
   pointer-events: auto;
-  transform-origin: 50% 12px;
+  transform-origin: 45% 13px;
   animation: heroStripSwing 5.2s ease-in-out infinite alternate;
   transition: transform 280ms var(--ease-out-expo), filter 280ms ease;
   will-change: transform;
@@ -549,15 +549,15 @@ button {
 
 /* Strip Left 1 */
 .hero-strip--l1 {
-  left: 87.6px;
-  top: 75.4px;
-  width: 166.7px;
-  height: 406.9px;
+  left: 16px;
+  top: 73.3px;
+  width: 186px;
+  height: 483px;
 }
 .strip-clip--l1 {
   position: absolute;
-  left: 65.4px;
-  top: 3.2px;
+  left: 75.1px;
+  top: 2px;
   width: 13.6px;
   height: 33.7px;
   transform: rotate(-4.52deg) skewX(-1.44deg);
@@ -565,9 +565,9 @@ button {
 .strip-photo-wrap--l1 {
   position: absolute;
   left: 10px;
-  top: 4.5px;
-  width: 137.6px;
-  height: 394.6px;
+  top: 25px;
+  width: 156.9px;
+  height: 449.8px;
   transform: rotate(-3.58deg) skewX(-0.58deg);
   overflow: hidden;
 }
@@ -581,8 +581,8 @@ button {
 }
 .strip-price-tag--l1 {
   position: absolute;
-  left: 86.9px;
-  top: 0;
+  left: 106.2px;
+  top: 21px;
   width: 58.3px;
   height: 29.9px;
   transform: rotate(-3.62deg) skewX(-0.36deg);
@@ -590,15 +590,15 @@ button {
 
 /* Strip Left 2 */
 .hero-strip--l2 {
-  left: 280.9px;
-  top: 99.1px;
-  width: 153.2px;
-  height: 400.7px;
+  left: 214px;
+  top: 93.7px;
+  width: 171.8px;
+  height: 477px;
 }
 .strip-clip--l2 {
   position: absolute;
-  left: 63px;
-  top: 2.1px;
+  left: 72.3px;
+  top: 2px;
   width: 12.9px;
   height: 33.1px;
   transform: rotate(2.39deg) skewX(0.72deg);
@@ -606,9 +606,9 @@ button {
 .strip-photo-wrap--l2 {
   position: absolute;
   left: 7.5px;
-  top: 2.8px;
-  width: 132.6px;
-  height: 394.8px;
+  top: 25px;
+  width: 151.2px;
+  height: 450.1px;
   transform: rotate(2.52deg) skewX(0.31deg);
   overflow: hidden;
 }
@@ -619,8 +619,8 @@ button {
 }
 .strip-price-tag--l2 {
   position: absolute;
-  left: 82.9px;
-  top: 2.6px;
+  left: 101.5px;
+  top: 22px;
   width: 58.6px;
   height: 28.6px;
   transform: rotate(2.48deg) skewX(-0.07deg);
@@ -628,15 +628,15 @@ button {
 
 /* Strip Left 3 */
 .hero-strip--l3 {
-  left: 457.7px;
-  top: 111.2px;
-  width: 148.8px;
-  height: 400px;
+  left: 412px;
+  top: 109.1px;
+  width: 167.2px;
+  height: 476px;
 }
 .strip-clip--l3 {
   position: absolute;
-  left: 63.7px;
-  top: 2.7px;
+  left: 72.9px;
+  top: 2px;
   width: 12.7px;
   height: 32.9px;
   transform: rotate(-1.79deg) skewX(-0.55deg);
@@ -644,9 +644,9 @@ button {
 .strip-photo-wrap--l3 {
   position: absolute;
   left: 3px;
-  top: 1.3px;
-  width: 131.6px;
-  height: 394.9px;
+  top: 25px;
+  width: 150px;
+  height: 450.2px;
   transform: rotate(-1.11deg) skewX(-0.23deg);
   overflow: hidden;
 }
@@ -660,8 +660,8 @@ button {
 }
 .strip-price-tag--l3 {
   position: absolute;
-  left: 81.8px;
-  top: 2.6px;
+  left: 100.2px;
+  top: 22px;
   width: 58.1px;
   height: 27.2px;
   transform: rotate(-0.97deg) skewX(0.4deg);
@@ -669,15 +669,15 @@ button {
 
 /* Strip Right 1 */
 .hero-strip--r1 {
-  left: 1328.3px;
-  top: 111.1px;
-  width: 147.3px;
-  height: 399px;
+  left: 1344px;
+  top: 109.6px;
+  width: 165.7px;
+  height: 475px;
 }
 .strip-clip--r1 {
   position: absolute;
-  left: 61.4px;
-  top: 1.9px;
+  left: 70.6px;
+  top: 2px;
   width: 12.5px;
   height: 33.3px;
   transform: rotate(1.83deg) skewX(0.61deg);
@@ -685,9 +685,9 @@ button {
 .strip-photo-wrap--r1 {
   position: absolute;
   left: 5.3px;
-  top: 2px;
-  width: 131.4px;
-  height: 394.9px;
+  top: 25px;
+  width: 149.8px;
+  height: 450.2px;
   transform: rotate(1.77deg) skewX(0.23deg);
   overflow: hidden;
 }
@@ -698,8 +698,8 @@ button {
 }
 .strip-price-tag--r1 {
   position: absolute;
-  left: 81px;
-  top: 2.5px;
+  left: 99.4px;
+  top: 22px;
   width: 57.8px;
   height: 28.1px;
   transform: rotate(1.73deg) skewX(-0.21deg);
@@ -707,15 +707,15 @@ button {
 
 /* Strip Right 2 */
 .hero-strip--r2 {
-  left: 1502.6px;
-  top: 97.7px;
-  width: 148px;
-  height: 401.2px;
+  left: 1536px;
+  top: 95.1px;
+  width: 166.4px;
+  height: 477.5px;
 }
 .strip-clip--r2 {
   position: absolute;
-  left: 60.4px;
-  top: 2.5px;
+  left: 69.6px;
+  top: 2px;
   width: 12.8px;
   height: 33.4px;
   transform: rotate(-2.44deg) skewX(-0.8deg);
@@ -723,9 +723,9 @@ button {
 .strip-photo-wrap--r2 {
   position: absolute;
   left: 8px;
-  top: 3.2px;
-  width: 131.7px;
-  height: 394.8px;
+  top: 25px;
+  width: 150.1px;
+  height: 450.1px;
   transform: rotate(-2.64deg) skewX(-0.31deg);
   overflow: hidden;
 }
@@ -739,8 +739,8 @@ button {
 }
 .strip-price-tag--r2 {
   position: absolute;
-  left: 78.5px;
-  top: 0;
+  left: 96.9px;
+  top: 21px;
   width: 58.2px;
   height: 28.9px;
   transform: rotate(-2.61deg) skewX(0.17deg);
@@ -748,15 +748,33 @@ button {
 
 /* Strip Right 3 */
 .hero-strip--r3 {
-  left: 1678.1px;
-  top: 77.4px;
-  width: 157.1px;
-  height: 404px;
+  left: 1728px;
+  top: 75.4px;
+  width: 175.6px;
+  height: 480px;
+}
+
+@media (min-width: 1500px) {
+  .hero-strip--l1 { left: -78px; top: 61.6px; }
+  .hero-strip--l2 { left: 146px; top: 87.2px; }
+  .hero-strip--l3 { left: 370px; top: 106.3px; }
+  .hero-strip--r1 { left: 1384px; top: 107.0px; }
+  .hero-strip--r2 { left: 1604px; top: 88.7px; }
+  .hero-strip--r3 { left: 1822px; top: 64.0px; }
+}
+
+@media (min-width: 1750px) {
+  .hero-strip--l1 { left: -178px; top: 49.5px; }
+  .hero-strip--l2 { left: 80px; top: 80.2px; }
+  .hero-strip--l3 { left: 345px; top: 104.5px; }
+  .hero-strip--r1 { left: 1408px; top: 105.3px; }
+  .hero-strip--r2 { left: 1670px; top: 81.9px; }
+  .hero-strip--r3 { left: 1922px; top: 51.7px; }
 }
 .strip-clip--r3 {
   position: absolute;
-  left: 60.2px;
-  top: 1.8px;
+  left: 69.5px;
+  top: 2px;
   width: 13.4px;
   height: 33.3px;
   transform: rotate(3.56deg) skewX(1.05deg);
@@ -764,9 +782,9 @@ button {
 .strip-photo-wrap--r3 {
   position: absolute;
   left: 7px;
-  top: 2.8px;
-  width: 132.5px;
-  height: 394.7px;
+  top: 25px;
+  width: 151px;
+  height: 450px;
   transform: rotate(2.53deg) skewX(0.46deg);
   overflow: hidden;
 }
@@ -777,8 +795,8 @@ button {
 }
 .strip-price-tag--r3 {
   position: absolute;
-  left: 80.6px;
-  top: 1.4px;
+  left: 99.1px;
+  top: 22px;
   width: 58.6px;
   height: 28.6px;
   transform: rotate(2.49deg) skewX(0.07deg);
