@@ -2723,7 +2723,9 @@ body.client-messages-page {
 }
 
 .cp-receipt-status--paid {
-  background: #e6f4ea;
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
   color: #137333;
 }
 

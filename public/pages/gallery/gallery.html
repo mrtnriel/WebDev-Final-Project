@@ -35,14 +35,20 @@
         </div>
 
         <div class="gal-filters">
-          <input
-            type="search"
-            id="gal-search"
-            class="gal-control"
-            placeholder="Search template or studio..."
-            aria-label="Search photostrip templates"
-          />
-          <select id="gal-studio-filter" class="gal-control" aria-label="Filter by studio">
+          <div class="gal-search-wrap">
+            <input
+              type="search"
+              id="gal-search"
+              class="gal-control gal-search-input"
+              placeholder="Search template or studio..."
+              aria-label="Search photostrip templates"
+            />
+            <svg class="gal-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
+              <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </div>
+          <select id="gal-studio-filter" class="gal-control gal-select" aria-label="Filter by studio">
             <option value="">All Studios</option>
           </select>
         </div>

@@ -5072,7 +5072,8 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-width: 680px;
+  width: 100%;
+  max-width: 100%;
 }
 
 .vd-review-form-label {
@@ -5082,6 +5083,8 @@
 }
 
 .vd-review-textarea {
+  width: 100%;
+  box-sizing: border-box;
   resize: vertical;
   min-height: 68px;
   line-height: 1.5;
