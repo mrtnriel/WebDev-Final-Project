@@ -53,7 +53,7 @@ The collection includes automated Postman test scripts that extract JWT tokens o
 - *Result:* Returns `200 OK` with client JWT token. Postman automatically stores this into `{{client_token}}`.
 - All requests in **User Profile**, **Bookings**, **Payments**, **Reviews**, and **Chat** will now authenticate automatically!
 
-#### Step 2: Login as Vendor (Lumina Craft Studio)
+#### Step 2: Login as Vendor (Photo Booth by PB&J)
 - Open folder **`2. Authentication & Demo Personas`** $\to$ Click **`Login as Vendor`**.
 - Click **Send**.
 - *Result:* Returns `200 OK` with vendor JWT token. Postman automatically stores this into `{{vendor_token}}`.
@@ -67,7 +67,7 @@ The collection includes automated Postman test scripts that extract JWT tokens o
 
 #### Step 4: 1-Click Demo Persona Switcher (Classroom Demo Helper)
 - Open **`Switch Demo Persona`** (`POST /api/v1/auth/switch-demo`).
-- Send body `{"persona": "noir"}` or `{"persona": "retrosnap"}` or `{"persona": "admin"}`.
+- Send body `{"persona": "pbj"}` or `{"persona": "mvn"}` or `{"persona": "admin"}` (legacy aliases like `"noir"` and `"retrosnap"` are also supported).
 - *Result:* Generates a fresh JWT for that seeded account and updates the active Postman token variable dynamically.
 
 ---
