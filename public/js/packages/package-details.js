@@ -44,7 +44,36 @@
   const carouselImg = document.getElementById("pd-carousel-img");
   const prevBtn = document.getElementById("pd-carousel-prev");
   const nextBtn = document.getElementById("pd-carousel-next");
-  const dots = Array.from(document.querySelectorAll("#pd-carousel-dots .pd-dot"));
+  const dotsContainer = document.getElementById("pd-carousel-dots");
+
+  function renderCarouselControls() {
+    const showControls = galleryImages.length > 1;
+    if (prevBtn) {
+      prevBtn.hidden = !showControls;
+      prevBtn.style.display = showControls ? "" : "none";
+    }
+    if (nextBtn) {
+      nextBtn.hidden = !showControls;
+      nextBtn.style.display = showControls ? "" : "none";
+    }
+    if (dotsContainer) {
+      dotsContainer.hidden = !showControls;
+      dotsContainer.style.display = showControls ? "" : "none";
+      if (!showControls) {
+        dotsContainer.innerHTML = "";
+      } else {
+        dotsContainer.innerHTML = galleryImages
+          .map(
+            (_, i) =>
+              `<button type="button" class="pd-dot${i === slideIndex ? " is-active" : ""}" data-slide="${i}" role="tab" aria-label="Slide ${i + 1}" aria-selected="${i === slideIndex}"></button>`
+          )
+          .join("");
+        dotsContainer.querySelectorAll(".pd-dot").forEach((dot) => {
+          dot.addEventListener("click", () => setSlide(Number(dot.dataset.slide || 0)));
+        });
+      }
+    }
+  }
 
   function setSlide(index) {
     const total = galleryImages.length || 1;
@@ -54,18 +83,19 @@
       carouselImg.src = galleryImages[slideIndex];
       carouselImg.alt = `${currentPkg?.name || "Package"} photobooth view ${slideIndex + 1}`;
     }
-    dots.forEach((dot, i) => {
-      const active = i === slideIndex % dots.length;
-      dot.classList.toggle("is-active", active);
-      dot.setAttribute("aria-selected", String(active));
-    });
+    if (dotsContainer) {
+      const dots = Array.from(dotsContainer.querySelectorAll(".pd-dot"));
+      dots.forEach((dot, i) => {
+        const active = i === slideIndex;
+        dot.classList.toggle("is-active", active);
+        dot.setAttribute("aria-selected", String(active));
+      });
+    }
   }
 
   if (prevBtn) prevBtn.addEventListener("click", () => setSlide(slideIndex - 1));
   if (nextBtn) nextBtn.addEventListener("click", () => setSlide(slideIndex + 1));
-  dots.forEach((dot) => {
-    dot.addEventListener("click", () => setSlide(Number(dot.dataset.slide || 0)));
-  });
+  renderCarouselControls();
 
   /* ------------------------------------------------------------------------
      2. Reviews / Additional Services Tabs
@@ -161,18 +191,31 @@
         inclusionsEl.innerHTML = lines.map((item) => `<li>${escapeHtml(item)}</li>`).join("");
       }
 
-      // Build carousel images (package photo + studio portfolio images)
+      // Build carousel images from package gallery_images (fallback to image_url / studio portfolio if empty)
       const imgs = [];
-      if (pkg.image_url) imgs.push(api.resolveAssetUrl(pkg.image_url, "../../"));
-      if (studio && Array.isArray(studio.portfolio_images)) {
+      if (Array.isArray(pkg.gallery_images)) {
+        pkg.gallery_images.forEach((url) => {
+          const resolved = api.resolveAssetUrl(url, "../../");
+          if (resolved && !imgs.includes(resolved)) imgs.push(resolved);
+        });
+      }
+      if (pkg.image_url) {
+        const primary = api.resolveAssetUrl(pkg.image_url, "../../");
+        if (primary && !imgs.includes(primary)) imgs.unshift(primary);
+      }
+      if (imgs.length === 0 && studio && Array.isArray(studio.portfolio_images)) {
         studio.portfolio_images.forEach((pImg) => {
           const resolved = api.resolveAssetUrl(pImg.image_url, "../../");
           if (resolved && !imgs.includes(resolved)) imgs.push(resolved);
         });
       }
+      galleryImages = imgs;
+      slideIndex = 0;
+      renderCarouselControls();
       if (imgs.length > 0) {
-        galleryImages = imgs;
         setSlide(0);
+      } else if (carouselImg) {
+        carouselImg.classList.remove("flicksy-skeleton");
       }
 
       // Update rating score & render verified reviews from DB

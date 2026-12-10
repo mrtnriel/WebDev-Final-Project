@@ -566,8 +566,15 @@
                 <div class="ad-queue-card__meta">10% Fee: ${escapeHtml(formatPeso(p.commission_amount))} · ${escapeHtml(p.payment_methods || "—")}</div>
               </td>
               <td>
-                <span class="ad-badge ad-badge--${escapeHtml(p.payment_status)}">${escapeHtml(p.payment_status)}</span>
-                <div class="ad-queue-card__meta">Booking: ${escapeHtml(p.booking_status)}</div>
+                <div class="ad-queue-card__meta" style="font-weight:600;color:${
+                  String(p.booking_status).toLowerCase() === "completed"
+                    ? "#15803d"
+                    : String(p.booking_status).toLowerCase() === "confirmed"
+                    ? "#1d4ed8"
+                    : String(p.booking_status).toLowerCase() === "cancelled" || String(p.booking_status).toLowerCase() === "refunded"
+                    ? "#b91c1c"
+                    : "#4b5563"
+                };">Booking: ${escapeHtml(p.booking_status)}</div>
               </td>
               <td>
                 <div class="ad-queue-actions">

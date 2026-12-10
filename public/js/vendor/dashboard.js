@@ -1507,6 +1507,89 @@
     }
   }
 
+  function setupPackagePhotoManager({ gridEl, fileInputEl, initialUrls = [] }) {
+    let existingUrls = initialUrls.filter(Boolean);
+    let pendingFiles = [];
+
+    const renderGrid = () => {
+      if (!gridEl) return;
+      const items = [
+        ...existingUrls.map((url, idx) => ({
+          kind: "existing",
+          idx,
+          src: api.resolveAssetUrl(url, "../../"),
+        })),
+        ...pendingFiles.map((item, idx) => ({
+          kind: "pending",
+          idx,
+          src: item.previewUrl,
+        })),
+      ];
+
+      if (items.length === 0) {
+        gridEl.innerHTML = `<p class="vd-muted" style="font-size:12px;margin:4px 0 0;">No photos selected yet.</p>`;
+        return;
+      }
+
+      gridEl.innerHTML = items
+        .map(
+          (item, overallIdx) => `
+          <div style="position:relative;width:72px;height:72px;border-radius:8px;overflow:hidden;border:1px solid #e5e2dc;background:#f7f5f2;">
+            <img src="${escapeHtml(item.src)}" alt="Package photo ${overallIdx + 1}" style="width:100%;height:100%;object-fit:cover;display:block;" />
+            ${overallIdx === 0 ? `<span style="position:absolute;bottom:3px;left:3px;background:rgba(89,18,18,0.88);color:#fff;font-size:9px;font-weight:700;padding:1px 5px;border-radius:4px;">Cover</span>` : ""}
+            <button
+              type="button"
+              data-remove-photo="${item.kind}:${item.idx}"
+              aria-label="Remove photo"
+              style="position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;border:none;background:rgba(20,12,10,0.75);color:#fff;font-size:13px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;"
+            >&times;</button>
+          </div>
+        `
+        )
+        .join("");
+
+      gridEl.querySelectorAll("[data-remove-photo]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const [kind, rawIdx] = btn.dataset.removePhoto.split(":");
+          const idx = Number(rawIdx);
+          if (kind === "existing") {
+            existingUrls.splice(idx, 1);
+          } else {
+            const removed = pendingFiles.splice(idx, 1)[0];
+            if (removed?.previewUrl) URL.revokeObjectURL(removed.previewUrl);
+          }
+          renderGrid();
+        });
+      });
+    };
+
+    if (fileInputEl) {
+      fileInputEl.addEventListener("change", () => {
+        const files = Array.from(fileInputEl.files || []);
+        files.forEach((file) => {
+          pendingFiles.push({ file, previewUrl: URL.createObjectURL(file) });
+        });
+        fileInputEl.value = "";
+        renderGrid();
+      });
+    }
+
+    renderGrid();
+
+    return {
+      async uploadAndGetGallery() {
+        const uploadedUrls = [];
+        for (const item of pendingFiles) {
+          const fd = new FormData();
+          fd.append("file", item.file);
+          const up = await api.post("/uploads/image", fd, true);
+          if (up.data?.image_url) uploadedUrls.push(up.data.image_url);
+        }
+        return [...existingUrls, ...uploadedUrls];
+      },
+    };
+  }
+
   const openAddPkgBtn = document.getElementById("vd-open-add-pkg-btn");
   function openNewPackageModal() {
     openModal({
@@ -1536,16 +1619,22 @@
             <span>Inclusions</span>
             <textarea id="np-inclusions" class="vd-input" rows="3" placeholder="One inclusion per line (e.g. Unlimited 2x6 strips)" required></textarea>
           </label>
-          <label class="vd-field">
-            <span>Package Photo <span class="vd-field-opt">(Optional)</span></span>
-            <input type="file" id="np-file" class="vd-input" accept="image/*" />
-          </label>
+          <div class="vd-field">
+            <span>Package Photos <span class="vd-field-opt">(Optional — booth &amp; sample output shots)</span></span>
+            <div id="np-photo-grid" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px;"></div>
+            <input type="file" id="np-file" class="vd-input" accept="image/*" multiple />
+          </div>
           <div class="vd-modal-actions">
             <button type="button" class="vd-btn vd-btn--ghost" data-modal-cancel>Cancel</button>
             <button type="submit" class="vd-btn vd-btn--primary" id="np-submit">Create Package</button>
           </div>
         </form>
       `,
+    });
+
+    const photoMgr = setupPackagePhotoManager({
+      gridEl: document.getElementById("np-photo-grid"),
+      fileInputEl: document.getElementById("np-file"),
     });
 
     const form = document.getElementById("vd-new-pkg-form");
@@ -1556,20 +1645,16 @@
         submitBtn.disabled = true;
         submitBtn.textContent = "Creating...";
         try {
+          const gallery = await photoMgr.uploadAndGetGallery();
           const payload = {
             name: document.getElementById("np-name").value.trim(),
             price: Number(document.getElementById("np-price").value),
             duration_hours: Number(document.getElementById("np-hours").value),
             description: document.getElementById("np-desc").value.trim(),
             inclusions: document.getElementById("np-inclusions").value.trim(),
+            gallery_images: gallery,
           };
-          const fileInput = document.getElementById("np-file");
-          if (fileInput?.files?.[0]) {
-            const fd = new FormData();
-            fd.append("file", fileInput.files[0]);
-            const up = await api.post("/uploads/image", fd, true);
-            if (up.data?.image_url) payload.image_url = up.data.image_url;
-          }
+          if (gallery.length > 0) payload.image_url = gallery[0];
           await api.post("/vendor/packages", payload);
           closeModal();
           showToast("Package created!");
@@ -1584,6 +1669,13 @@
   }
 
   function openEditPackageModal(pkg) {
+    const initialUrls =
+      Array.isArray(pkg.gallery_images) && pkg.gallery_images.length > 0
+        ? pkg.gallery_images
+        : pkg.image_url
+        ? [pkg.image_url]
+        : [];
+
     openModal({
       eyebrow: `Edit Package #${pkg.package_id}`,
       title: `Edit ${pkg.name}`,
@@ -1611,16 +1703,23 @@
             <span>Inclusions</span>
             <textarea id="ep-inclusions" class="vd-input" rows="3" placeholder="Inclusions (one per line)" required>${escapeHtml(pkg.inclusions || "")}</textarea>
           </label>
-          <label class="vd-field">
-            <span>Replace Package Photo <span class="vd-field-opt">(Optional)</span></span>
-            <input type="file" id="ep-file" class="vd-input" accept="image/*" />
-          </label>
+          <div class="vd-field">
+            <span>Package Photos <span class="vd-field-opt">(Add or remove booth &amp; sample output photos)</span></span>
+            <div id="ep-photo-grid" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px;"></div>
+            <input type="file" id="ep-file" class="vd-input" accept="image/*" multiple />
+          </div>
           <div class="vd-modal-actions">
             <button type="button" class="vd-btn vd-btn--ghost" data-modal-cancel>Cancel</button>
             <button type="submit" class="vd-btn vd-btn--primary" id="ep-submit">Save Changes</button>
           </div>
         </form>
       `,
+    });
+
+    const photoMgr = setupPackagePhotoManager({
+      gridEl: document.getElementById("ep-photo-grid"),
+      fileInputEl: document.getElementById("ep-file"),
+      initialUrls,
     });
 
     const form = document.getElementById("vd-edit-pkg-form");
@@ -1631,20 +1730,16 @@
         submitBtn.disabled = true;
         submitBtn.textContent = "Saving...";
         try {
+          const gallery = await photoMgr.uploadAndGetGallery();
           const payload = {
             name: document.getElementById("ep-name").value.trim(),
             price: Number(document.getElementById("ep-price").value),
             duration_hours: Number(document.getElementById("ep-hours").value),
             description: document.getElementById("ep-desc").value.trim(),
             inclusions: document.getElementById("ep-inclusions").value.trim(),
+            gallery_images: gallery,
+            image_url: gallery[0] || null,
           };
-          const fileInput = document.getElementById("ep-file");
-          if (fileInput?.files?.[0]) {
-            const fd = new FormData();
-            fd.append("file", fileInput.files[0]);
-            const up = await api.post("/uploads/image", fd, true);
-            if (up.data?.image_url) payload.image_url = up.data.image_url;
-          }
           await api.put(`/vendor/packages/${pkg.package_id}`, payload);
           closeModal();
           showToast("Package updated!");

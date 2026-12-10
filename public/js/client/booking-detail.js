@@ -113,7 +113,7 @@
       subs = ["Done", "Done", "In progress", "Upcoming", eventDayLabel, "Upcoming"];
     } else if (status === "dispatched") {
       states = ["done", "done", "done", "current", "upcoming", "upcoming"];
-      subs = ["Done", "Done", "Done", "En route", eventDayLabel, "Upcoming"];
+      subs = ["Done", "Done", "Done", "Ready for Event", eventDayLabel, "Upcoming"];
     } else if (status === "on_site") {
       states = ["done", "done", "done", "done", "current", "upcoming"];
       subs = ["Done", "Done", "Done", "Arrived", "On-site now", "Upcoming"];

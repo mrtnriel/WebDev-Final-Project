@@ -460,7 +460,7 @@
     try {
       const res = await api.get(`/marketplace/templates?studio_id=${Number(studioId)}`);
       const templates = Array.isArray(res.data) ? res.data : [];
-      selectEl.innerHTML = `<option value="">Studio default / decide later</option>`;
+      selectEl.innerHTML = `<option value="">Submit Design Later</option>`;
       templates.forEach((tpl) => {
         const opt = document.createElement("option");
         opt.value = String(tpl.template_id);
@@ -502,9 +502,9 @@
                 <rect x="4" y="3" width="16" height="18" rx="2" stroke="currentColor" stroke-width="1.8" />
                 <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
               </svg>
-              <span>Decide Later</span>
+              <span>Choose Later</span>
             </div>
-            <span class="bk-template-name">Studio Default</span>
+            <span class="bk-template-name">Submit Design Later</span>
           </button>`;
 
         const tplCards = templates
@@ -564,9 +564,9 @@
           <button type="button" class="bk-template-card is-selected" data-tpl-id="" role="checkbox" aria-checked="true">
             <span class="bk-template-check" aria-hidden="true">✓</span>
             <div class="bk-template-thumb bk-template-thumb--default">
-              <span>Decide Later</span>
+              <span>Choose Later</span>
             </div>
-            <span class="bk-template-name">Studio Default</span>
+            <span class="bk-template-name">Submit Design Later</span>
           </button>`;
       }
     }
@@ -1290,11 +1290,9 @@
           <div class="bk-conf-actions">
             <a href="../client/bookings.html" class="bk-conf-btn bk-conf-btn--primary">View My Bookings</a>
             <a href="../packages/packages.html" class="bk-conf-btn bk-conf-btn--secondary">Browse More Packages</a>
-            <button type="button" class="bk-conf-btn bk-conf-btn--ghost" id="bk-conf-close-btn">Close</button>
           </div>
         `,
       });
-      document.getElementById("bk-conf-close-btn")?.addEventListener("click", closeModal);
     } catch (err) {
       isSubmittingBooking = false;
       showToast(err.message || "Could not submit booking request.");

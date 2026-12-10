@@ -198,6 +198,32 @@ def toggle_date_block():
 # ------------------------------------------------------------
 # 3. Package Management (CRUD)
 # ------------------------------------------------------------
+def _ensure_package_images_table(cur):
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS package_images (
+            image_id    BIGSERIAL PRIMARY KEY,
+            package_id  BIGINT NOT NULL REFERENCES packages(package_id) ON DELETE CASCADE,
+            image_url   TEXT NOT NULL,
+            sort_order  INT NOT NULL DEFAULT 0,
+            uploaded_at TIMESTAMP DEFAULT NOW()
+        );
+    """)
+
+
+def _get_package_gallery(cur, package_id, primary_image_url=None):
+    _ensure_package_images_table(cur)
+    cur.execute("""
+        SELECT image_url
+        FROM package_images
+        WHERE package_id = %s
+        ORDER BY sort_order ASC, image_id ASC;
+    """, (package_id,))
+    urls = [r['image_url'] for r in cur.fetchall() if r.get('image_url')]
+    if primary_image_url and primary_image_url not in urls:
+        urls.insert(0, primary_image_url)
+    return urls
+
+
 @vendor_bp.route('/packages', methods=['GET'])
 @require_role('vendor')
 def get_vendor_packages():
@@ -208,6 +234,7 @@ def get_vendor_packages():
 
     try:
         with get_db_cursor() as cur:
+            _ensure_package_images_table(cur)
             cur.execute("SELECT * FROM packages WHERE studio_id = %s ORDER BY package_id ASC;", (studio_id,))
             packages = _format_rows(cur.fetchall())
             
@@ -219,6 +246,7 @@ def get_vendor_packages():
                     WHERE pa.package_id = %s;
                 """, (p['package_id'],))
                 p['compatible_addons'] = _format_rows(cur.fetchall())
+                p['gallery_images'] = _get_package_gallery(cur, p['package_id'], p.get('image_url'))
 
         return success_response(packages, "Packages fetched successfully.")
     except Exception as e:
@@ -238,7 +266,17 @@ def create_package():
     inclusions = data.get('inclusions', '').strip()
     price = data.get('price')
     duration_hours = data.get('duration_hours')
-    image_url = data.get('image_url')
+    raw_gallery = data.get('gallery_images')
+    gallery_images = []
+    if isinstance(raw_gallery, list):
+        for url in raw_gallery:
+            u = str(url or '').strip()
+            if u and u not in gallery_images:
+                gallery_images.append(u)
+    single_img = str(data.get('image_url') or '').strip() or None
+    if single_img and single_img not in gallery_images:
+        gallery_images.insert(0, single_img)
+    image_url = gallery_images[0] if gallery_images else single_img
     addon_ids = data.get('addon_ids', [])
 
     if not name or not inclusions or price is None or duration_hours is None:
@@ -246,12 +284,20 @@ def create_package():
 
     try:
         with get_db_cursor(commit=True) as cur:
+            _ensure_package_images_table(cur)
             cur.execute("""
                 INSERT INTO packages (studio_id, name, description, inclusions, price, duration_hours, image_url, is_active)
                 VALUES (%s, %s, %s, %s, %s, %s, %s, TRUE)
                 RETURNING *;
             """, (studio_id, name, description, inclusions, price, duration_hours, image_url))
             new_pkg = _format_row(cur.fetchone())
+
+            for idx, img_u in enumerate(gallery_images):
+                cur.execute(
+                    "INSERT INTO package_images (package_id, image_url, sort_order) VALUES (%s, %s, %s);",
+                    (new_pkg['package_id'], img_u, idx)
+                )
+            new_pkg['gallery_images'] = gallery_images
 
             # Validate and associate add-ons (must belong to this vendor's studio)
             if addon_ids:
@@ -280,27 +326,69 @@ def update_package(package_id):
     if not studio_id:
         return error_response("Studio not found.", 404)
     data = request.get_json() or {}
+    has_gallery_update = 'gallery_images' in data and isinstance(data.get('gallery_images'), list)
 
     try:
         with get_db_cursor(commit=True) as cur:
-            cur.execute("""
-                UPDATE packages
-                SET 
-                    name = COALESCE(%s, name),
-                    description = COALESCE(%s, description),
-                    inclusions = COALESCE(%s, inclusions),
-                    price = COALESCE(%s, price),
-                    duration_hours = COALESCE(%s, duration_hours),
-                    image_url = COALESCE(%s, image_url),
-                    is_active = COALESCE(%s, is_active)
-                WHERE package_id = %s AND studio_id = %s
-                RETURNING *;
-            """, (data.get('name'), data.get('description'), data.get('inclusions'),
-                  data.get('price'), data.get('duration_hours'), data.get('image_url'),
-                  data.get('is_active'), package_id, studio_id))
+            _ensure_package_images_table(cur)
+            if has_gallery_update:
+                gallery_images = []
+                for url in data['gallery_images']:
+                    u = str(url or '').strip()
+                    if u and u not in gallery_images:
+                        gallery_images.append(u)
+                primary_img = gallery_images[0] if gallery_images else None
+                cur.execute("""
+                    UPDATE packages
+                    SET 
+                        name = COALESCE(%s, name),
+                        description = COALESCE(%s, description),
+                        inclusions = COALESCE(%s, inclusions),
+                        price = COALESCE(%s, price),
+                        duration_hours = COALESCE(%s, duration_hours),
+                        image_url = %s,
+                        is_active = COALESCE(%s, is_active)
+                    WHERE package_id = %s AND studio_id = %s
+                    RETURNING *;
+                """, (data.get('name'), data.get('description'), data.get('inclusions'),
+                      data.get('price'), data.get('duration_hours'), primary_img,
+                      data.get('is_active'), package_id, studio_id))
+            else:
+                cur.execute("""
+                    UPDATE packages
+                    SET 
+                        name = COALESCE(%s, name),
+                        description = COALESCE(%s, description),
+                        inclusions = COALESCE(%s, inclusions),
+                        price = COALESCE(%s, price),
+                        duration_hours = COALESCE(%s, duration_hours),
+                        image_url = COALESCE(%s, image_url),
+                        is_active = COALESCE(%s, is_active)
+                    WHERE package_id = %s AND studio_id = %s
+                    RETURNING *;
+                """, (data.get('name'), data.get('description'), data.get('inclusions'),
+                      data.get('price'), data.get('duration_hours'), data.get('image_url'),
+                      data.get('is_active'), package_id, studio_id))
+
             updated_pkg = cur.fetchone()
             if not updated_pkg:
                 return error_response("Package not found or access denied.", 404)
+
+            if has_gallery_update:
+                cur.execute("DELETE FROM package_images WHERE package_id = %s;", (package_id,))
+                for idx, img_u in enumerate(gallery_images):
+                    cur.execute(
+                        "INSERT INTO package_images (package_id, image_url, sort_order) VALUES (%s, %s, %s);",
+                        (package_id, img_u, idx)
+                    )
+            elif data.get('image_url'):
+                img_u = str(data['image_url']).strip()
+                cur.execute("SELECT 1 FROM package_images WHERE package_id = %s AND image_url = %s;", (package_id, img_u))
+                if not cur.fetchone():
+                    cur.execute(
+                        "INSERT INTO package_images (package_id, image_url, sort_order) VALUES (%s, %s, 0);",
+                        (package_id, img_u)
+                    )
 
             # Update addons mapping if provided (must belong to this vendor's studio)
             if 'addon_ids' in data and isinstance(data['addon_ids'], list):
@@ -317,7 +405,10 @@ def update_package(package_id):
                 for aid in unique_aids:
                     cur.execute("INSERT INTO package_addons (package_id, addon_id) VALUES (%s, %s) ON CONFLICT DO NOTHING;", (package_id, aid))
 
-        return success_response(_format_row(updated_pkg), "Package updated successfully.")
+            formatted = _format_row(updated_pkg)
+            formatted['gallery_images'] = _get_package_gallery(cur, package_id, formatted.get('image_url'))
+
+        return success_response(formatted, "Package updated successfully.")
     except Exception as e:
         return error_response(f"Database error: {str(e)}", 500)
 

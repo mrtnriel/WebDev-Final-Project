@@ -114,6 +114,15 @@ CREATE TABLE IF NOT EXISTS saved_packages (
     PRIMARY KEY (user_id, package_id)
 );
 
+-- 8c. package_images (Multi-photo gallery for packages)
+CREATE TABLE IF NOT EXISTS package_images (
+    image_id    BIGSERIAL PRIMARY KEY,
+    package_id  BIGINT NOT NULL REFERENCES packages(package_id) ON DELETE CASCADE,
+    image_url   TEXT NOT NULL,
+    sort_order  INT NOT NULL DEFAULT 0,
+    uploaded_at TIMESTAMP DEFAULT NOW()
+);
+
 -- 9. addons
 CREATE TABLE IF NOT EXISTS addons (
     addon_id  BIGSERIAL PRIMARY KEY,
