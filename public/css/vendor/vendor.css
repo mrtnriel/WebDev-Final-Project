@@ -2959,7 +2959,7 @@
 }
 
 .vd-cal-dot--open { background: #ffffff; border: 1.5px solid #b5b0a6; }
-.vd-cal-dot--pending { background: #6b7280; }
+.vd-cal-dot--pending { background: #d97706; }
 .vd-cal-dot--approved { background: #2563eb; }
 .vd-cal-dot--confirmed,
 .vd-cal-dot--booked { background: #16a34a; }
@@ -3101,8 +3101,8 @@
 }
 
 .vd-cal-chip--pending {
-  background-color: #eceef1;
-  color: #4b5563;
+  background-color: #fef3c7;
+  color: #b45309;
 }
 
 .vd-cal-chip--approved {

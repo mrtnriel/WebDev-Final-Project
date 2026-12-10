@@ -478,6 +478,21 @@ def get_package_detail(package_id):
 
             package_data = _format_row(package)
 
+            # Fetch multi-photo gallery (preserving primary image_url)
+            gallery_images = []
+            cur.execute("SELECT to_regclass('public.package_images') AS tbl;")
+            if (cur.fetchone() or {}).get('tbl'):
+                cur.execute("""
+                    SELECT image_url
+                    FROM package_images
+                    WHERE package_id = %s
+                    ORDER BY sort_order ASC, image_id ASC;
+                """, (package_id,))
+                gallery_images = [r['image_url'] for r in cur.fetchall() if r.get('image_url')]
+            if package_data.get('image_url') and package_data['image_url'] not in gallery_images:
+                gallery_images.insert(0, package_data['image_url'])
+            package_data['gallery_images'] = gallery_images
+
             # Fetch compatible add-ons
             cur.execute("""
                 SELECT a.addon_id, a.name, a.price
