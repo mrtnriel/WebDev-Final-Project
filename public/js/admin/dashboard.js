@@ -37,7 +37,7 @@
     },
     users: {
       title: "User Directory",
-      sub: "Search accounts by role and manage active, suspended, or soft-deleted statuses.",
+      sub: "Search accounts by role and manage active, suspended, soft-deleted, or permanently deleted accounts.",
     },
     moderation: {
       title: "Moderation Queue",
@@ -302,6 +302,7 @@
                 ${u.account_status !== "active" ? `<button type="button" class="ad-btn ad-btn--sage ad-btn--sm" data-user-status="active" data-user-id="${u.user_id}">Activate</button>` : ""}
                 ${u.account_status === "active" ? `<button type="button" class="ad-btn ad-btn--ghost ad-btn--sm" data-user-status="suspended" data-user-id="${u.user_id}">Suspend</button>` : ""}
                 ${u.account_status !== "deleted" ? `<button type="button" class="ad-btn ad-btn--danger ad-btn--sm" data-user-status="deleted" data-user-id="${u.user_id}">Soft-Delete</button>` : ""}
+                <button type="button" class="ad-btn ad-btn--danger-solid ad-btn--sm" data-user-delete-perm="${u.user_id}" data-user-name="${escapeHtml(u.full_name)}" data-user-email="${escapeHtml(u.email)}" data-user-role="${escapeHtml(u.role)}">Delete Permanently</button>
               </div>`;
 
           return `
@@ -333,9 +334,102 @@
           }
         });
       });
+
+      usersTbody.querySelectorAll("[data-user-delete-perm]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          openPermanentDeleteModal({
+            userId: Number(btn.dataset.userDeletePerm),
+            fullName: btn.dataset.userName || "this user",
+            email: btn.dataset.userEmail || "",
+            role: btn.dataset.userRole || "user",
+          });
+        });
+      });
     } catch (err) {
       usersTbody.innerHTML = `<tr><td colspan="5" class="ad-empty" style="color:var(--error);">${escapeHtml(err.message || "Failed to load users.")}</td></tr>`;
     }
+  }
+
+  function openPermanentDeleteModal({ userId, fullName, email, role }) {
+    let backdrop = document.getElementById("ad-perm-delete-modal-backdrop");
+    if (!backdrop) {
+      backdrop = document.createElement("div");
+      backdrop.id = "ad-perm-delete-modal-backdrop";
+      backdrop.className = "ad-bk-modal-backdrop";
+      backdrop.hidden = true;
+      backdrop.innerHTML = `
+        <div class="ad-bk-modal" role="dialog" aria-modal="true" aria-labelledby="ad-perm-del-title" style="max-width:460px;">
+          <div class="ad-bk-modal__head">
+            <div>
+              <p class="ad-bk-modal__eyebrow" style="color:#b91c1c;">IRREVERSIBLE ACTION</p>
+              <h3 class="ad-bk-modal__title" id="ad-perm-del-title">Permanently Delete Account</h3>
+            </div>
+            <button type="button" class="ad-bk-modal__close" id="ad-perm-del-close" aria-label="Close modal">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M18 6L6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          <div class="ad-bk-modal__body" id="ad-perm-del-body"></div>
+        </div>
+      `;
+      document.body.appendChild(backdrop);
+
+      const close = () => {
+        backdrop.hidden = true;
+        document.body.style.overflow = "";
+      };
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop || e.target.id === "ad-perm-del-close") close();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !backdrop.hidden) close();
+      });
+    }
+
+    const bodyEl = document.getElementById("ad-perm-del-body");
+    bodyEl.innerHTML = `
+      <p style="margin:0 0 12px;color:var(--ink-2);line-height:1.5;">
+        You are about to permanently delete <strong>${escapeHtml(fullName)}</strong>
+        (${escapeHtml(email || `User #${userId}`)}, role: <strong>${escapeHtml(role)}</strong>).
+      </p>
+      <p style="margin:0 0 18px;font-size:13px;color:#b91c1c;background:#fef2f2;border:1px solid rgba(185,28,28,0.2);padding:10px 12px;border-radius:10px;line-height:1.45;">
+        This will permanently remove the account and all associated studios, bookings, messages, reviews, and records from the database. This cannot be undone.
+      </p>
+      <div class="ad-queue-actions" style="justify-content:flex-end;">
+        <button type="button" class="ad-btn ad-btn--ghost" id="ad-perm-del-cancel">Cancel</button>
+        <button type="button" class="ad-btn ad-btn--danger-solid" id="ad-perm-del-confirm">Delete Permanently</button>
+      </div>
+    `;
+
+    backdrop.hidden = false;
+    document.body.style.overflow = "hidden";
+
+    const cancelBtn = document.getElementById("ad-perm-del-cancel");
+    const confirmBtn = document.getElementById("ad-perm-del-confirm");
+
+    cancelBtn.addEventListener("click", () => {
+      backdrop.hidden = true;
+      document.body.style.overflow = "";
+    });
+
+    confirmBtn.addEventListener("click", async () => {
+      confirmBtn.disabled = true;
+      cancelBtn.disabled = true;
+      confirmBtn.textContent = "Deleting...";
+      try {
+        await api.delete(`/admin/users/${userId}`);
+        backdrop.hidden = true;
+        document.body.style.overflow = "";
+        showToast(`User #${userId} permanently deleted.`);
+        await Promise.all([loadUsers(), loadKpis()]);
+      } catch (err) {
+        showToast(err.message || "Failed to permanently delete user.");
+        confirmBtn.disabled = false;
+        cancelBtn.disabled = false;
+        confirmBtn.textContent = "Delete Permanently";
+      }
+    });
   }
 
   let searchTimer = null;
