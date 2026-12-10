@@ -1,5 +1,6 @@
 import html
 import logging
+import os
 import smtplib
 import threading
 from email.mime.multipart import MIMEMultipart
@@ -215,9 +216,21 @@ def send_password_reset_email(
     return send_email(to_email, subject, html_body, text_body)
 
 
+def _is_serverless() -> bool:
+    """True on serverless platforms (e.g. Vercel) where the process is frozen after the response."""
+    return bool(os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"))
+
+
 def send_email_async(to_email: str, subject: str, html_body: str, text_body: str = "") -> None:
-    """Dispatch send_email on a daemon thread so SMTP latency never blocks API responses."""
+    """
+    Dispatch send_email on a daemon thread so SMTP latency never blocks API responses.
+    On serverless runtimes (Vercel), background threads are killed once the response is
+    returned, so the email is sent synchronously instead to guarantee delivery.
+    """
     if not to_email or "@" not in to_email:
+        return
+    if _is_serverless():
+        send_email(to_email, subject, html_body, text_body)
         return
     t = threading.Thread(
         target=send_email,
