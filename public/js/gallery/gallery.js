@@ -51,6 +51,10 @@
           </a>`;
       })
       .join("");
+
+    if (window.FlicksyMotion) {
+      window.FlicksyMotion.staggerCards(gridEl, ".gal-masonry-item", { stepMs: 40, maxStagger: 10 });
+    }
   }
 
   if (searchInput) searchInput.addEventListener("input", renderTemplates);

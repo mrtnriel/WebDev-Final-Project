@@ -62,8 +62,12 @@
   --font-franklin-cond: "Barlow Condensed", "Libre Franklin", sans-serif;
   --font-libre: "Libre Franklin", sans-serif;
 
-  /* Motion (Emil Kowalski spring curve) */
+  /* Motion Tokens */
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --stage-scale: 0.75;
   --hero-scale: 0.72;
 }
@@ -504,19 +508,32 @@ button {
 
 .hero-strip {
   position: absolute;
-  pointer-events: auto;
+  pointer-events: none;
+  user-select: none;
   transform-origin: 45% 13px;
-  animation: heroStripSwing 5.2s ease-in-out infinite alternate;
-  transition: transform 280ms var(--ease-out-expo), filter 280ms ease;
-  will-change: transform;
+  animation:
+    heroStripDropIn 520ms var(--ease-spring) var(--strip-enter-delay, 180ms) both,
+    heroStripSwing var(--strip-swing-dur, 5.2s) ease-in-out calc(var(--strip-enter-delay, 180ms) + 520ms) infinite alternate;
+  will-change: transform, opacity;
 }
 
-.hero-strip--l1 { animation-duration: 4.8s; animation-delay: -0.4s; }
-.hero-strip--l2 { animation-duration: 5.5s; animation-delay: -1.8s; }
-.hero-strip--l3 { animation-duration: 5.0s; animation-delay: -3.1s; }
-.hero-strip--r1 { animation-duration: 5.3s; animation-delay: -1.1s; }
-.hero-strip--r2 { animation-duration: 4.7s; animation-delay: -2.6s; }
-.hero-strip--r3 { animation-duration: 5.6s; animation-delay: -0.9s; }
+.hero-strip--l1 { --strip-enter-delay: 180ms; --strip-swing-dur: 4.8s; }
+.hero-strip--l2 { --strip-enter-delay: 245ms; --strip-swing-dur: 5.5s; }
+.hero-strip--l3 { --strip-enter-delay: 310ms; --strip-swing-dur: 5.0s; }
+.hero-strip--r1 { --strip-enter-delay: 375ms; --strip-swing-dur: 5.3s; }
+.hero-strip--r2 { --strip-enter-delay: 440ms; --strip-swing-dur: 4.7s; }
+.hero-strip--r3 { --strip-enter-delay: 505ms; --strip-swing-dur: 5.6s; }
+
+@keyframes heroStripDropIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-28px) rotate(-6deg) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotate(-1.9deg) scale(1);
+  }
+}
 
 @keyframes heroStripSwing {
   0% {
@@ -530,16 +547,10 @@ button {
   }
 }
 
-.hero-strip:hover {
-  animation-play-state: paused;
-  transform: translateY(-6px) scale(1.03);
-  filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.45));
-  z-index: 8;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .hero-strip {
     animation: none !important;
+    opacity: 1 !important;
     transition: none;
   }
   .booth-side-photo {
@@ -898,72 +909,6 @@ button {
   color: var(--maroon-sign);
   text-align: center;
   line-height: normal;
-}
-
-/* Hanging "We Are Open" signage on the left side of the photobooth */
-.booth-open-sign {
-  position: absolute;
-  left: -20px;
-  top: 175px;
-  width: 112px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  z-index: 6;
-  pointer-events: none;
-}
-
-.booth-open-sign__bracket {
-  position: absolute;
-  right: -12px;
-  top: 0;
-  width: 68px;
-  height: 6px;
-  background-color: #d6b669;
-  border-radius: 3px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-}
-
-.booth-open-sign__cord {
-  width: 3px;
-  height: 22px;
-  background: linear-gradient(180deg, #d6b669 0%, #9b7a35 100%);
-  margin-top: 4px;
-}
-
-.booth-open-sign__board {
-  width: 100%;
-  padding: 10px 10px 12px;
-  background-color: var(--cream);
-  border: 3px solid #d6b669;
-  outline: 3px solid var(--maroon-deep);
-  border-radius: 10px;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  transform: rotate(-3deg);
-  transform-origin: top center;
-}
-
-.booth-open-sign__eyebrow {
-  font-family: var(--font-condensed);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: var(--rust);
-  line-height: 1;
-}
-
-.booth-open-sign__main {
-  font-family: var(--font-display);
-  font-size: 26px;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  color: var(--maroon-deep);
-  line-height: 1;
 }
 
 .booth-cabinet {
@@ -3542,5 +3487,391 @@ button {
   .footer-copyright {
     font-size: 11.5px;
     opacity: 0.85;
+  }
+}
+
+/* ==========================================================================
+   FLICKSY PLAYFUL MOTION SYSTEM
+   GPU-only (transform + opacity), pointer-gated hovers, reduced-motion safe
+   ========================================================================== */
+
+/* 1. Hero Entrance (Landing Page — runs off the main thread) */
+@keyframes flicksyHeroPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes flicksyBoothRise {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.hero-eyebrow {
+  animation: flicksyHeroPopIn 460ms var(--ease-spring) 40ms both;
+}
+
+.hero-title {
+  animation: flicksyHeroPopIn 500ms var(--ease-spring) 110ms both;
+}
+
+.hero-cta-row {
+  animation: flicksyHeroPopIn 500ms var(--ease-spring) 190ms both;
+}
+
+.hero-booth {
+  animation: flicksyBoothRise 560ms var(--ease-out) 220ms both;
+}
+
+/* 2. Scroll-Triggered Reveals (Progressive enhancement via html.flicksy-motion-ready) */
+html.flicksy-motion-ready .flicksy-reveal {
+  opacity: 0;
+  transform: translateY(20px) scale(0.97);
+  transition:
+    opacity 360ms var(--ease-out) var(--reveal-delay, 0ms),
+    transform 460ms var(--ease-spring) var(--reveal-delay, 0ms);
+}
+
+html.flicksy-motion-ready .flicksy-reveal--soft {
+  transform: translateY(16px);
+  transition:
+    opacity 320ms var(--ease-out) var(--reveal-delay, 0ms),
+    transform 400ms var(--ease-out) var(--reveal-delay, 0ms);
+}
+
+html.flicksy-motion-ready .flicksy-reveal.is-revealed {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* 3. Browse Grid Staggered Card Entrance (Studios, Packages, Gallery) */
+@keyframes flicksyCardPop {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.flicksy-card-enter {
+  animation: flicksyCardPop 380ms var(--ease-spring) var(--card-delay, 0ms) both;
+}
+
+/* 4. Global Overlays — Modals, Dropdowns, Toasts & Mobile Nav */
+.flicksy-modal-backdrop {
+  opacity: 1;
+  transition:
+    opacity 200ms var(--ease-out),
+    display 200ms allow-discrete;
+}
+
+.flicksy-modal-backdrop .flicksy-modal {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    transform 280ms var(--ease-spring),
+    opacity 180ms var(--ease-out);
+}
+
+@starting-style {
+  .flicksy-modal-backdrop {
+    opacity: 0;
+  }
+  .flicksy-modal-backdrop .flicksy-modal {
+    opacity: 0;
+    transform: translateY(12px) scale(0.94);
+  }
+}
+
+.flicksy-modal-backdrop[hidden] {
+  display: none;
+  opacity: 0;
+}
+
+.flicksy-modal-backdrop[hidden] .flicksy-modal {
+  opacity: 0;
+  transform: translateY(8px) scale(0.96);
+}
+
+/* Account & Notification Dropdowns (origin-anchored) */
+.nav-account-dropdown,
+.nav-notif-dropdown {
+  transform-origin: top center;
+  opacity: 1;
+  transition:
+    opacity 170ms var(--ease-out),
+    transform 220ms var(--ease-spring),
+    display 170ms allow-discrete;
+}
+
+@starting-style {
+  .nav-account-dropdown,
+  .nav-notif-dropdown {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-6px) scale(0.94);
+  }
+}
+
+.nav-account-dropdown[hidden],
+.nav-notif-dropdown[hidden] {
+  opacity: 0;
+  transform: translateX(-50%) translateY(-4px) scale(0.96);
+}
+
+@media (max-width: 767px) {
+  .nav-account-dropdown,
+  .nav-notif-dropdown {
+    transform-origin: top right;
+  }
+
+  @starting-style {
+    .nav-account-dropdown,
+    .nav-notif-dropdown {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.94);
+    }
+  }
+
+  .nav-account-dropdown[hidden],
+  .nav-notif-dropdown[hidden] {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+}
+
+/* Toast Notification (enters from bottom, exits back down) */
+.flicksy-toast {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 260ms var(--ease-spring),
+    display 200ms allow-discrete;
+}
+
+@starting-style {
+  .flicksy-toast {
+    opacity: 0;
+    transform: translateY(18px) scale(0.94);
+  }
+}
+
+.flicksy-toast[hidden] {
+  display: none;
+  opacity: 0;
+  transform: translateY(14px) scale(0.96);
+}
+
+/* Mobile Nav Drawer & Hamburger Morph */
+.mobile-menu-btn span {
+  transition:
+    transform 220ms var(--ease-spring),
+    opacity 160ms var(--ease-out);
+  transform-origin: center;
+}
+
+.mobile-menu-btn[aria-expanded="true"] span:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+
+.mobile-menu-btn[aria-expanded="true"] span:nth-child(2) {
+  opacity: 0;
+  transform: scaleX(0.3);
+}
+
+.mobile-menu-btn[aria-expanded="true"] span:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
+}
+
+@media (max-width: 767px) {
+  .nav-links {
+    opacity: 0;
+    transform: translateY(-8px);
+    transition:
+      opacity 200ms var(--ease-out),
+      transform 260ms var(--ease-drawer),
+      display 200ms allow-discrete;
+  }
+
+  .nav-links.is-open {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @starting-style {
+    .nav-links.is-open {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+}
+
+/* 5. Tactile Micro-Interactions */
+.hero-cta-btn,
+.studio-cta-btn,
+.vendor-cta-btn,
+.occasion-pill,
+.modal-action-btn,
+.flicksy-back-btn,
+.nav-avatar-btn,
+.nav-notif-btn,
+.save-studio-btn {
+  transition:
+    transform 180ms var(--ease-spring),
+    background-color 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 180ms ease;
+}
+
+.hero-cta-btn:active,
+.studio-cta-btn:active,
+.vendor-cta-btn:active,
+.occasion-pill:active,
+.modal-action-btn:active,
+.flicksy-back-btn:active,
+.nav-avatar-btn:active,
+.nav-notif-btn:active,
+.save-studio-btn:active {
+  transform: scale(0.95);
+  transition-duration: 110ms;
+  transition-timing-function: var(--ease-out);
+}
+
+/* Playful Heart Pop when Favoriting a Studio */
+@keyframes flicksyHeartPop {
+  0%   { transform: scale(1); }
+  35%  { transform: scale(1.32) rotate(-8deg); }
+  70%  { transform: scale(0.92) rotate(4deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+.save-studio-btn.is-saved .flicksy-heart-icon {
+  animation: flicksyHeartPop 340ms var(--ease-spring);
+}
+
+/* Playful Bell Ring */
+@keyframes flicksyBellWiggle {
+  0%   { transform: rotate(0deg); }
+  25%  { transform: rotate(12deg); }
+  55%  { transform: rotate(-10deg); }
+  80%  { transform: rotate(5deg); }
+  100% { transform: rotate(0deg); }
+}
+
+.view-all-link img {
+  transition: transform 220ms var(--ease-spring);
+}
+
+.vendor-pill,
+.review-card {
+  transition:
+    transform 240ms var(--ease-spring),
+    box-shadow 220ms var(--ease-out);
+}
+
+/* 6. Pointer-Gated Hover Motion (Fine mouse pointers only — no sticky touch hovers) */
+@media (hover: hover) and (pointer: fine) {
+  .hero-cta-btn:hover {
+    transform: translateY(-3px) scale(1.02);
+  }
+
+  .occasion-pill:hover {
+    transform: translateY(-2px);
+  }
+
+  .step-card:hover {
+    transform: translateY(-6px) rotate(-0.6deg);
+  }
+
+  .step-card:nth-child(even):hover {
+    transform: translateY(-6px) rotate(0.6deg);
+  }
+
+  .review-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 14px 30px rgba(92, 13, 16, 0.1);
+  }
+
+  .vendor-pill:hover {
+    transform: translateY(-2px) scale(1.03);
+  }
+
+  .vendor-cta-btn:hover {
+    transform: translateY(-2px) scale(1.02);
+  }
+
+  .view-all-link:hover img {
+    transform: translateX(5px);
+  }
+
+  .nav-notif-btn:hover svg {
+    animation: flicksyBellWiggle 420ms var(--ease-out);
+    transform-origin: top center;
+  }
+}
+
+/* Prevent sticky hover transforms on touch devices */
+@media (hover: none), (pointer: coarse) {
+  .hero-cta-btn--primary:hover,
+  .hero-cta-btn--secondary:hover,
+  .studio-card:hover,
+  .studio-card:hover .studio-card-bg img,
+  .step-card:hover,
+  .occasion-feature-card:hover .occasion-feature-img,
+  .modal-action-btn:hover,
+  .flicksy-back-btn:hover {
+    transform: none;
+  }
+}
+
+/* 7. Reduced Motion — Gentler opacity fades, no spatial movement */
+@media (prefers-reduced-motion: reduce) {
+  .hero-eyebrow,
+  .hero-title,
+  .hero-cta-row,
+  .hero-booth,
+  .flicksy-card-enter {
+    animation: none !important;
+  }
+
+  html.flicksy-motion-ready .flicksy-reveal,
+  html.flicksy-motion-ready .flicksy-reveal--soft {
+    transform: none !important;
+    transition: opacity 200ms ease !important;
+  }
+
+  .flicksy-modal-backdrop,
+  .flicksy-modal-backdrop .flicksy-modal,
+  .nav-account-dropdown,
+  .nav-notif-dropdown,
+  .flicksy-toast,
+  .nav-links {
+    transition: opacity 180ms ease, display 180ms allow-discrete !important;
+  }
+
+  .flicksy-modal-backdrop .flicksy-modal,
+  .flicksy-toast,
+  .nav-links {
+    transform: none !important;
+  }
+
+  .save-studio-btn.is-saved .flicksy-heart-icon,
+  .nav-notif-btn:hover svg {
+    animation: none !important;
   }
 }

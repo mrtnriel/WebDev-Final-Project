@@ -351,6 +351,9 @@
         .map((pkg) => renderPackageCard(pkg, studiosMap[pkg.studio_id]))
         .join("");
       packageCards = Array.from(gridEl.querySelectorAll(".pkg-card"));
+      if (window.FlicksyMotion) {
+        window.FlicksyMotion.staggerCards(gridEl, ".pkg-card", { stepMs: 45, maxStagger: 8 });
+      }
       initFiltersFromUrl();
     } catch (err) {
       packageCards = [];

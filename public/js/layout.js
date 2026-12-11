@@ -316,27 +316,28 @@
       if (modal) return modal;
       modal = document.createElement("div");
       modal.id = "flicksy-policy-modal";
-      modal.setAttribute("role", "dialog");
-      modal.setAttribute("aria-modal", "true");
-      modal.setAttribute("aria-labelledby", "flicksy-policy-modal-title");
+      modal.className = "flicksy-modal-backdrop";
       modal.hidden = true;
-      modal.style.cssText =
-        "position:fixed;inset:0;z-index:9999;background:rgba(20,12,10,0.55);display:flex;align-items:center;justify-content:center;padding:20px;";
+      modal.setAttribute("aria-hidden", "true");
       modal.innerHTML = `
-        <div style="background:#fff;border-radius:14px;max-width:560px;width:100%;padding:24px 26px;box-shadow:0 20px 50px rgba(0,0,0,0.22);position:relative;color:#2c1810;font-family:inherit;">
-          <button type="button" id="flicksy-policy-modal-close" aria-label="Close policy dialog" style="position:absolute;top:14px;right:16px;background:none;border:none;font-size:22px;line-height:1;cursor:pointer;color:#7a6a66;">&times;</button>
-          <h2 id="flicksy-policy-modal-title" style="margin:0 0 12px;font-size:20px;color:#591212;"></h2>
-          <div id="flicksy-policy-modal-body" style="font-size:14px;line-height:1.6;color:#4a3b36;"></div>
+        <div class="flicksy-modal" role="dialog" aria-modal="true" aria-labelledby="flicksy-policy-modal-title">
+          <button type="button" class="modal-close-btn" id="flicksy-policy-modal-close" aria-label="Close policy dialog">&times;</button>
+          <p class="modal-eyebrow">FLICKSY POLICIES</p>
+          <h3 class="modal-title" id="flicksy-policy-modal-title"></h3>
+          <div class="modal-body" id="flicksy-policy-modal-body"></div>
         </div>
       `;
       document.body.appendChild(modal);
       const close = () => {
         modal.hidden = true;
-        modal.style.display = "none";
+        modal.setAttribute("aria-hidden", "true");
       };
       modal.querySelector("#flicksy-policy-modal-close").addEventListener("click", close);
       modal.addEventListener("click", (e) => {
         if (e.target === modal) close();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !modal.hidden) close();
       });
       return modal;
     };
@@ -351,7 +352,8 @@
         modal.querySelector("#flicksy-policy-modal-title").textContent = data.title;
         modal.querySelector("#flicksy-policy-modal-body").innerHTML = data.body;
         modal.hidden = false;
-        modal.style.display = "flex";
+        modal.setAttribute("aria-hidden", "false");
+        modal.querySelector("#flicksy-policy-modal-close")?.focus();
       });
     });
   }
@@ -1036,6 +1038,62 @@
   window.addEventListener("flicksy:auth-changed", () => {
     updateAccountIndicator();
   });
+
+  /* ------------------------------------------------------------------------
+     Shared Motion Utilities (Scroll Reveals & Staggered Grid Entrances)
+     ------------------------------------------------------------------------ */
+  let sharedRevealObserver = null;
+
+  function getRevealObserver() {
+    if (sharedRevealObserver || typeof IntersectionObserver === "undefined") {
+      return sharedRevealObserver;
+    }
+    sharedRevealObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("is-revealed");
+          sharedRevealObserver.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -36px 0px" }
+    );
+    return sharedRevealObserver;
+  }
+
+  function observeReveals(root = document) {
+    const els = Array.from(root.querySelectorAll(".flicksy-reveal:not(.is-revealed)"));
+    if (!els.length) return;
+
+    document.documentElement.classList.add("flicksy-motion-ready");
+
+    const observer = getRevealObserver();
+    if (!observer) {
+      els.forEach((el) => el.classList.add("is-revealed"));
+      return;
+    }
+
+    els.forEach((el) => observer.observe(el));
+  }
+
+  function staggerCards(container, selector, { stepMs = 45, maxStagger = 8 } = {}) {
+    if (!container) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) return;
+
+    const cards = container.querySelectorAll(selector);
+    cards.forEach((card, idx) => {
+      const delay = Math.min(idx, maxStagger) * stepMs;
+      card.style.setProperty("--card-delay", `${delay}ms`);
+      card.classList.remove("flicksy-card-enter");
+      card.classList.add("flicksy-card-enter");
+    });
+  }
+
+  window.FlicksyMotion = {
+    observeReveals,
+    staggerCards,
+  };
 
   window.FlicksyLayout = {
     updateAccountIndicator,

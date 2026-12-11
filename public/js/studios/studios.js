@@ -332,6 +332,9 @@
 
       gridEl.innerHTML = studios.map(renderStudioCard).join("");
       studioCards = Array.from(gridEl.querySelectorAll(".studio-card"));
+      if (window.FlicksyMotion) {
+        window.FlicksyMotion.staggerCards(gridEl, ".studio-card", { stepMs: 45, maxStagger: 8 });
+      }
       populateLocationDatalist(studios);
       bindSaveButtons();
       applyFilters();
@@ -382,6 +385,9 @@
       }
       gridEl.innerHTML = studios.map(renderStudioCard).join("");
       studioCards = Array.from(gridEl.querySelectorAll(".studio-card"));
+      if (window.FlicksyMotion) {
+        window.FlicksyMotion.staggerCards(gridEl, ".studio-card", { stepMs: 45, maxStagger: 8 });
+      }
       bindSaveButtons();
       applyFilters();
     } catch (err) {

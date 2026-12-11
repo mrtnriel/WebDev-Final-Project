@@ -469,5 +469,45 @@
     });
   }
 
+  /* ------------------------------------------------------------------------
+     7. Scroll-Triggered Playful Section & Card Reveals
+     ------------------------------------------------------------------------ */
+  function initLandingReveals() {
+    const softSelectors = [
+      ".occasions-header",
+      ".occasion-pills",
+      ".occasion-feature-card",
+      ".studios-header-row",
+      ".steps-header",
+      ".vendor-content",
+      ".reviews-header",
+    ];
+
+    softSelectors.forEach((sel) => {
+      const el = document.querySelector(sel);
+      if (el) el.classList.add("flicksy-reveal", "flicksy-reveal--soft");
+    });
+
+    const staggerGroups = [
+      { selector: ".studios-grid .studio-card", step: 70 },
+      { selector: ".steps-board .step-card", step: 65 },
+      { selector: ".vendor-pills .vendor-pill", step: 55 },
+      { selector: ".reviews-grid .review-card", step: 70 },
+    ];
+
+    staggerGroups.forEach(({ selector, step }) => {
+      document.querySelectorAll(selector).forEach((el, idx) => {
+        el.classList.add("flicksy-reveal");
+        el.style.setProperty("--reveal-delay", `${idx * step}ms`);
+      });
+    });
+
+    if (window.FlicksyMotion && typeof window.FlicksyMotion.observeReveals === "function") {
+      window.FlicksyMotion.observeReveals(document);
+    }
+  }
+
+  initLandingReveals();
+
   // Navbar Account button navigates to pages/auth/login.html via layout.js
 })();
