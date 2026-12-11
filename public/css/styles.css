@@ -44,6 +44,19 @@
   --grad-maroon-nav: linear-gradient(-81.45deg, rgb(92, 13, 16) 33.55%, rgb(155, 24, 29) 99.69%);
   --grad-maroon-hero: linear-gradient(-89.43deg, rgb(92, 13, 16) 33.55%, rgb(155, 24, 29) 99.69%);
   --grad-maroon-footer: linear-gradient(-88.65deg, rgb(92, 13, 16) 33.55%, rgb(155, 24, 29) 99.69%);
+  --grad-maroon-flow: linear-gradient(
+    90deg,
+    var(--maroon-deep) 0%,
+    var(--maroon-mid) 15%,
+    #ad1b21 26%,
+    var(--maroon-mid) 37%,
+    var(--maroon-deep) 50%,
+    var(--maroon-mid) 65%,
+    #ad1b21 76%,
+    var(--maroon-mid) 87%,
+    var(--maroon-deep) 100%
+  );
+  --maroon-flow-duration: 10s;
   --grad-studio-scrim: linear-gradient(
     180deg,
     rgba(32, 6, 8, 0) 0%,
@@ -171,7 +184,17 @@ button {
   box-shadow: 0 4px 20px rgba(45, 5, 7, 0.25);
 }
 
+.site-header__bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
 .navbar {
+  position: relative;
+  z-index: 1;
   max-width: var(--container-max);
   margin: 0 auto;
   padding: 10px var(--container-pad);
@@ -371,6 +394,7 @@ button {
   width: 100%;
   height: calc(809px * var(--hero-scale));
   position: relative;
+  z-index: 2;
   overflow: visible;
 }
 
@@ -3534,6 +3558,45 @@ button {
   animation: flicksyBoothRise 560ms var(--ease-out) 220ms both;
 }
 
+/* 1.5 Ambient Left-to-Right Maroon Gradient Drift (Landing Page Red Sections) */
+@keyframes flicksyMaroonDrift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(50%, 0, 0);
+  }
+}
+
+.landing-page .steps-section,
+.landing-page .site-footer {
+  position: relative;
+  overflow: hidden;
+}
+
+.landing-page .steps-section > .container,
+.landing-page .site-footer > .footer-inner {
+  position: relative;
+  z-index: 1;
+}
+
+.landing-page .site-header__bg::before,
+.landing-page .hero-section::before,
+.landing-page .steps-section::before,
+.landing-page .site-footer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -100%;
+  width: 200%;
+  background-image: var(--grad-maroon-flow);
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform;
+  animation: flicksyMaroonDrift var(--maroon-flow-duration) linear infinite;
+}
+
 /* 2. Scroll-Triggered Reveals (Progressive enhancement via html.flicksy-motion-ready) */
 html.flicksy-motion-ready .flicksy-reveal {
   opacity: 0;
@@ -3871,7 +3934,18 @@ html.flicksy-motion-ready .flicksy-reveal.is-revealed {
   }
 
   .save-studio-btn.is-saved .flicksy-heart-icon,
-  .nav-notif-btn:hover svg {
+  .nav-notif-btn:hover svg,
+  .landing-page .site-header__bg::before,
+  .landing-page .hero-section::before,
+  .landing-page .steps-section::before,
+  .landing-page .site-footer::before {
     animation: none !important;
+  }
+
+  .landing-page .site-header__bg::before,
+  .landing-page .hero-section::before,
+  .landing-page .steps-section::before,
+  .landing-page .site-footer::before {
+    transform: none !important;
   }
 }
