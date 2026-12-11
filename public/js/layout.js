@@ -47,6 +47,7 @@
       .join("\n          ");
 
     headerEl.innerHTML = `
+    <div class="site-header__bg" aria-hidden="true"></div>
     <nav class="navbar" aria-label="Primary Navigation">
       <div class="navbar-left">
         <button
