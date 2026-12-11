@@ -242,7 +242,7 @@
         const rating = Number(s.average_rating || 5).toFixed(1);
 
         return `
-          <article class="cp-saved-card" data-studio-card="${s.studio_id}">
+          <article class="cp-saved-card" data-studio-card="${s.studio_id}" role="link" tabindex="0">
             <img src="${escapeHtml(bgSrc)}" alt="${escapeHtml(s.studio_name)}" class="cp-saved-card__bg" loading="lazy" decoding="async" />
             <div class="cp-saved-card__scrim" aria-hidden="true"></div>
 
@@ -272,11 +272,27 @@
                 <span>${escapeHtml(s.location || "Metro Manila")}</span>
               </span>
               <h2 class="cp-saved-card__name">${escapeHtml(s.studio_name)}</h2>
-              <a href="../studios/studio-details.html?id=${s.studio_id}" class="cp-saved-card__cta">View Full Studio</a>
             </div>
           </article>`;
       })
       .join("");
+
+    gridEl.querySelectorAll("[data-studio-card]").forEach((card) => {
+      const sid = card.dataset.studioCard;
+      const navigate = () => {
+        window.location.href = `../studios/studio-details.html?id=${sid}`;
+      };
+      card.addEventListener("click", (e) => {
+        if (e.target.closest("[data-unsave-id]")) return;
+        navigate();
+      });
+      card.addEventListener("keydown", (e) => {
+        if ((e.key === "Enter" || e.key === " ") && !e.target.closest("[data-unsave-id]")) {
+          e.preventDefault();
+          navigate();
+        }
+      });
+    });
 
     gridEl.querySelectorAll("[data-unsave-id]").forEach((btn) => {
       btn.addEventListener("click", async (e) => {

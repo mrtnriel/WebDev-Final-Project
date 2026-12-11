@@ -272,7 +272,7 @@
       occasionFeatureCard.setAttribute("aria-label", `Browse ${occasion} photobooth packages`);
     }
 
-    if (window.innerWidth <= 767 && occasionFeatureCard && occasionFeatureImg && occasionFeatureLabel) {
+    if (occasionFeatureCard && occasionFeatureImg && occasionFeatureLabel) {
       if (isOccasionSliding || occasionFeatureImg.getAttribute("src") === media.src) return;
       isOccasionSliding = true;
 
@@ -334,10 +334,9 @@
     });
   });
 
-  // Auto-cycle occasion showcase on mobile viewports
+  // Auto-cycle occasion showcase
   if (occasionFeatureCard) {
     setInterval(() => {
-      if (window.innerWidth > 767) return;
       activeOccasionIndex = (activeOccasionIndex + 1) % OCCASION_KEYS.length;
       selectOccasion(OCCASION_KEYS[activeOccasionIndex]);
     }, 3000);

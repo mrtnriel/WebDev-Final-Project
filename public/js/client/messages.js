@@ -691,9 +691,6 @@
       }
 
       renderThreads();
-      if (conversations.length > 0) {
-        await selectConversation(conversations[0].conversation_id);
-      }
     } catch (err) {
       threadListEl.innerHTML = `<p style="color:#a61b1b;font-size:14px;">${escapeHtml(err.message || "Unable to load inbox.")}</p>`;
     }

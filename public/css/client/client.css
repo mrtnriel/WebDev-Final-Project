@@ -411,7 +411,7 @@ body.client-page {
   min-height: 142px;
   align-self: stretch;
   border-radius: var(--radius-md);
-  border: 2px solid var(--maroon-deep);
+  border: none;
   overflow: hidden;
   background-color: var(--bg-subtle);
   flex-shrink: 0;
@@ -1606,20 +1606,21 @@ body.client-messages-page {
   gap: 22px;
 }
 
-/* Saved Studios Tab (aligned with Studios Directory Cards) */
+/* Saved Studios Tab (aligned with Home Page Studio Cards) */
 .cp-saved-card {
   position: relative;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 4 / 5;
   min-width: 0;
-  border-radius: 16px;
+  border-radius: 14px;
   border: 1px solid rgba(92, 13, 16, 0.14);
   overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 16px;
+  padding: 14px;
   background-color: var(--maroon-deep);
   box-shadow: 0 4px 16px rgba(92, 13, 16, 0.08);
+  cursor: pointer;
   transition: transform 260ms var(--ease-out-expo), box-shadow 260ms var(--ease-out-expo);
 }
 
@@ -2632,28 +2633,37 @@ body.client-messages-page {
 
 @media (max-width: 820px) {
   .cp-booking-card {
-    grid-template-columns: 78px minmax(0, 1fr);
-    gap: 10px;
-    padding: 10px 12px;
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
     align-items: start;
     border-radius: 12px;
   }
 
   .cp-booking-card__thumb {
-    width: 78px;
-    height: 78px;
+    width: 76px;
+    min-height: 0;
+    height: 92px;
+    align-self: start;
     order: -1;
     border-radius: 8px;
+    border: none;
   }
 
   .cp-booking-card__body {
     min-width: 0;
-    gap: 4px;
+    gap: 6px;
   }
 
   .cp-booking-card__top {
-    gap: 4px 8px;
-    flex-wrap: wrap;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .cp-status-eyebrow {
+    margin: 0 0 3px;
+    font-size: 10.5px;
   }
 
   .cp-booking-card__title {
@@ -2663,25 +2673,40 @@ body.client-messages-page {
 
   .cp-booking-card__meta {
     font-size: 11.5px;
+    line-height: 1.35;
   }
 
   .cp-booking-card__date {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    text-align: left;
     font-size: 11px;
+    white-space: normal;
+  }
+
+  .cp-booking-card__date span {
+    display: inline;
   }
 
   .cp-booking-card__bottom {
-    flex-wrap: wrap;
-    gap: 6px;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
     padding-top: 4px;
   }
 
   .cp-booking-card__price {
     font-size: 15px;
+    white-space: nowrap;
   }
 
   .cp-booking-card__actions {
     gap: 6px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
   }
 
   .cp-booking-card__actions .cp-btn {

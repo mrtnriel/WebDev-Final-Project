@@ -1739,6 +1739,7 @@
   overflow-y: auto;
   overflow-x: hidden;
   align-content: start;
+  padding-bottom: 16px;
 }
 
 /* Sub-tabs Bar (Integrated Top Header Inside Unified Surface) */
@@ -3320,9 +3321,9 @@
 /* Templates Grid */
 .vd-tpl-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 16px;
-  margin-top: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
+  margin-top: 14px;
 }
 
 .vd-tpl-section-divider {
@@ -3370,18 +3371,20 @@
   border: 1.5px solid var(--border-subtle);
   border-radius: var(--radius-md);
   background-color: var(--bg-surface);
-  overflow: hidden;
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .vd-tpl-card__media {
-  height: 170px;
-  padding: 12px;
+  height: 136px;
+  padding: 10px;
   background-color: var(--bg-subtle);
+  border-radius: calc(var(--radius-md) - 2px) calc(var(--radius-md) - 2px) 0 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .vd-tpl-card__media img {
@@ -3393,21 +3396,24 @@
 
 .vd-tpl-card__body {
   flex: 1;
-  padding: 12px 14px 14px;
+  padding: 10px 12px 12px;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 10px;
+  gap: 8px;
+  min-width: 0;
 }
 
 .vd-tpl-card__title {
   line-height: 1.35;
+  word-break: break-word;
 }
 
 .vd-tpl-card__actions {
   margin-top: auto;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
 }
 

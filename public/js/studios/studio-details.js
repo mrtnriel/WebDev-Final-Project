@@ -77,26 +77,31 @@
     }
   }
 
-  const favBtn = document.getElementById("sd-fav-btn");
+  const favBtns = [
+    document.getElementById("sd-fav-btn"),
+    document.getElementById("sd-banner-fav-btn"),
+  ].filter(Boolean);
   function isVendorAccount() {
     return Boolean(api && api.isAuthenticated() && api.getUser()?.role === "vendor");
   }
 
   function syncFavBtnVisibility() {
-    if (!favBtn) return;
     const hide = isVendorAccount();
-    favBtn.hidden = hide;
-    if (hide) {
-      favBtn.classList.remove("is-saved");
-      favBtn.setAttribute("aria-pressed", "false");
-    }
+    favBtns.forEach((btn) => {
+      btn.hidden = hide;
+      if (hide) {
+        btn.classList.remove("is-saved");
+        btn.setAttribute("aria-pressed", "false");
+      }
+    });
   }
 
   function updateFavBtnState(isSaved) {
-    if (!favBtn) return;
-    favBtn.classList.toggle("is-saved", isSaved);
-    favBtn.setAttribute("aria-pressed", String(isSaved));
-    favBtn.setAttribute("aria-label", isSaved ? "Remove studio from favorites" : "Save studio to favorites");
+    favBtns.forEach((btn) => {
+      btn.classList.toggle("is-saved", isSaved);
+      btn.setAttribute("aria-pressed", String(isSaved));
+      btn.setAttribute("aria-label", isSaved ? "Remove studio from favorites" : "Save studio to favorites");
+    });
   }
 
   async function initStudioFavorite() {
@@ -118,8 +123,8 @@
       }
     }
 
-    if (favBtn) {
-      favBtn.addEventListener("click", async () => {
+    favBtns.forEach((btn) => {
+      btn.addEventListener("click", async () => {
         if (isVendorAccount()) {
           syncFavBtnVisibility();
           return;
@@ -146,7 +151,7 @@
         }
         showToast(willSave ? "Studio saved to your favorites!" : "Removed studio from saved list.");
       });
-    }
+    });
   }
   initStudioFavorite();
 
@@ -291,16 +296,30 @@
       requestAnimationFrame(updatePkgNavState);
     }
 
-    // QA-18: Render Photo Strips Showcase from studio.photostrip_templates
+    // QA-18 & QA-07: Render Photo Strips Showcase from studio.photostrip_templates
     const stripsGrid = document.getElementById("sd-strips-grid");
     const stripsSection = document.getElementById("sd-strips-section");
     if (stripsGrid) {
-      const templates = Array.isArray(studio.photostrip_templates) ? studio.photostrip_templates : [];
-      if (templates.length === 0) {
+      const rawTemplates = Array.isArray(studio.photostrip_templates) ? studio.photostrip_templates : [];
+      if (rawTemplates.length === 0) {
         stripsGrid.innerHTML = `<p class="sd-strips-empty">This studio has not uploaded sample photo strip templates yet. Message the studio for custom strip layouts.</p>`;
       } else {
-        stripsGrid.innerHTML = templates
+        const isCustomTpl = (tpl) => /send.*direct.*message|custom\s*template/i.test(tpl.name || "");
+        const customTemplates = rawTemplates.filter(isCustomTpl);
+        const standardTemplates = rawTemplates.filter((tpl) => !isCustomTpl(tpl));
+        const orderedTemplates = [...customTemplates, ...standardTemplates];
+
+        stripsGrid.innerHTML = orderedTemplates
           .map((tpl) => {
+            if (isCustomTpl(tpl)) {
+              return `
+                <button type="button" class="sd-strip-card sd-strip-card--custom" data-strip-custom="true">
+                  <div class="sd-strip-media sd-strip-media--custom">
+                    <span class="sd-strip-custom-cta">SEND DIRECT MESSAGE TO THE STUDIO</span>
+                  </div>
+                  <span class="sd-strip-name">Custom Template</span>
+                </button>`;
+            }
             const imgUrl = api.resolveAssetUrl(tpl.preview_url || "assets/placeholder-image.webp", "../../");
             return `
               <button type="button" class="sd-strip-card" data-strip-preview="${escapeHtml(imgUrl)}" data-strip-name="${escapeHtml(tpl.name)}">
@@ -311,6 +330,14 @@
               </button>`;
           })
           .join("");
+
+        stripsGrid.querySelectorAll("[data-strip-custom]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (msgStudioBtn) {
+              msgStudioBtn.click();
+            }
+          });
+        });
 
         stripsGrid.querySelectorAll("[data-strip-preview]").forEach((btn) => {
           btn.addEventListener("click", () => {
