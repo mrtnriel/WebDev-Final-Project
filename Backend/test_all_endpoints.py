@@ -79,8 +79,11 @@ admin_headers = {'Authorization': f'Bearer {admin_token}'}
 res = client.get('/api/v1/auth/me', headers=client_headers)
 test("Fetch current user identity (GET /auth/me)", res, 200)
 
-res = client.post('/api/v1/auth/switch-demo', json={'persona': 'noir'})
-test("Switch demo persona to Noir & White (POST /auth/switch-demo)", res, 200)
+prev_demo_switch = app.config.get('ALLOW_DEMO_SWITCH', False)
+app.config['ALLOW_DEMO_SWITCH'] = True
+res = client.post('/api/v1/auth/switch-demo', json={'persona': 'mvn'})
+app.config['ALLOW_DEMO_SWITCH'] = prev_demo_switch
+test("Switch demo persona to MVN (POST /auth/switch-demo)", res, 200)
 
 # ============================================================
 # 3. User Profile Management
