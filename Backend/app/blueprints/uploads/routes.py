@@ -54,7 +54,9 @@ def upload_single_image():
         'flicksy/studios',
     }
     requested_folder = request.form.get('folder', 'flicksy/general').strip()
-    folder = requested_folder if requested_folder in allowed_folders else 'flicksy/general'
+    base_folder = requested_folder if requested_folder in allowed_folders else 'flicksy/general'
+    user_id = request.current_user['user_id']
+    folder = f"{base_folder}/user_{user_id}"
 
     try:
         result = upload_image(file, folder=folder, allowed_formats=list(ALLOWED_IMAGE_EXTENSIONS))
@@ -230,16 +232,22 @@ def delete_cloud_image():
                     if owner_row['vendor_id'] != user_id:
                         return error_response("Forbidden: You do not own this studio image.", 403)
                 else:
-                    # 2. Verify public_id is referenced in a resource owned by this user/vendor
-                    like_pattern = f"%/{public_id}%"
-                    is_owner = False
-
-                    cur.execute(
-                        "SELECT 1 FROM users WHERE user_id = %s AND profile_pic_url LIKE %s;",
-                        (user_id, like_pattern)
+                    # 2. Allow deletion if the asset was uploaded under this user's namespace
+                    is_owner = (
+                        public_id.startswith('flicksy/')
+                        and f"/user_{user_id}/" in public_id
                     )
-                    if cur.fetchone():
-                        is_owner = True
+
+                    # 3. Otherwise verify public_id is referenced in a resource owned by this user/vendor
+                    like_pattern = f"%/{public_id}%"
+
+                    if not is_owner:
+                        cur.execute(
+                            "SELECT 1 FROM users WHERE user_id = %s AND profile_pic_url LIKE %s;",
+                            (user_id, like_pattern)
+                        )
+                        if cur.fetchone():
+                            is_owner = True
 
                     if not is_owner and role == 'vendor':
                         cur.execute("""
