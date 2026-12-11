@@ -121,6 +121,11 @@
   }
 
   async function togglePackageFavorite(pkgId, btn) {
+    if (!api || !api.isAuthenticated || !api.isAuthenticated()) {
+      const nextUrl = encodeURIComponent(window.location.pathname + window.location.search);
+      window.location.href = `../auth/login.html?next=${nextUrl}&reason=favorite`;
+      return;
+    }
     const id = Number(pkgId);
     const current = getSavedPackageIds();
     const isSaved = current.includes(id);
@@ -171,7 +176,8 @@
     const imgUrl = api
       ? api.resolveAssetUrl(pkg.image_url || "assets/d0f7a.webp", "../../")
       : "../../assets/d0f7a.webp";
-    const isSaved = getSavedPackageIds().includes(Number(pkg.package_id));
+    const isAuthed = Boolean(api && api.isAuthenticated && api.isAuthenticated());
+    const isSaved = isAuthed && getSavedPackageIds().includes(Number(pkg.package_id));
 
     return `
       <article

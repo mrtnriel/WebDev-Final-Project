@@ -460,7 +460,7 @@
     try {
       const res = await api.get(`/marketplace/templates?studio_id=${Number(studioId)}`);
       const templates = Array.isArray(res.data) ? res.data : [];
-      selectEl.innerHTML = `<option value="">Submit Design Later</option>`;
+      selectEl.innerHTML = `<option value="">Custom Template</option>`;
       templates.forEach((tpl) => {
         const opt = document.createElement("option");
         opt.value = String(tpl.template_id);
@@ -502,9 +502,9 @@
                 <rect x="4" y="3" width="16" height="18" rx="2" stroke="currentColor" stroke-width="1.8" />
                 <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
               </svg>
-              <span>Choose Later</span>
+              <span>Send us a Direct Message</span>
             </div>
-            <span class="bk-template-name">Submit Design Later</span>
+            <span class="bk-template-name">Custom Template</span>
           </button>`;
 
         const tplCards = templates
@@ -564,9 +564,9 @@
           <button type="button" class="bk-template-card is-selected" data-tpl-id="" role="checkbox" aria-checked="true">
             <span class="bk-template-check" aria-hidden="true">✓</span>
             <div class="bk-template-thumb bk-template-thumb--default">
-              <span>Choose Later</span>
+              <span>Send us a DM</span>
             </div>
-            <span class="bk-template-name">Submit Design Later</span>
+            <span class="bk-template-name">Custom Template</span>
           </button>`;
       }
     }
@@ -1250,7 +1250,7 @@
             </div>
             <div class="bk-conf-item">
               <span class="bk-conf-label">Reservation Status</span>
-              <span class="bk-conf-pill">Pending Studio Approval</span>
+              <span class="bk-conf-value">Pending Studio Approval</span>
             </div>
             <div class="bk-conf-item">
               <span class="bk-conf-label">Selected Studio</span>
