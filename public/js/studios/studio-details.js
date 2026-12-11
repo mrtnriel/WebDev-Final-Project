@@ -79,7 +79,7 @@
 
   const favBtns = [
     document.getElementById("sd-fav-btn"),
-    document.getElementById("sd-banner-fav-btn"),
+    document.getElementById("sd-mobile-fav-btn"),
   ].filter(Boolean);
   function isVendorAccount() {
     return Boolean(api && api.isAuthenticated() && api.getUser()?.role === "vendor");
