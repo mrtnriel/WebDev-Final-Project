@@ -1302,24 +1302,22 @@ button {
 }
 
 .rating-pill {
-  background-color: rgba(32, 6, 8, 0.48);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(252, 255, 212, 0.35);
-  color: var(--cream);
+  background-color: var(--bg-white);
+  border: 1px solid rgba(92, 13, 16, 0.16);
+  color: var(--ink-dark);
   height: 30px;
-  padding: 4px 12px;
+  padding: 4px 11px;
   border-radius: 50px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-family: var(--font-condensed);
-  font-weight: 400;
+  gap: 5px;
+  font-family: var(--font-body);
+  font-weight: 700;
   font-size: 13px;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  box-shadow: 0 2px 8px rgba(30, 28, 26, 0.14);
 }
 
 .rating-pill img {
@@ -1331,11 +1329,10 @@ button {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background-color: rgba(32, 6, 8, 0.48);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(252, 255, 212, 0.35);
-  color: var(--cream);
+  background-color: var(--bg-white);
+  border: 1px solid rgba(92, 13, 16, 0.18);
+  color: var(--maroon-deep);
+  box-shadow: 0 2px 8px rgba(30, 28, 26, 0.14);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1354,7 +1351,7 @@ button {
 
 .flicksy-heart-icon {
   fill: none;
-  stroke: var(--cream);
+  stroke: var(--maroon-deep);
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -1363,28 +1360,28 @@ button {
 
 .save-studio-btn .flicksy-heart-icon {
   fill: none;
-  stroke: var(--cream);
+  stroke: var(--maroon-deep);
 }
 
 .save-studio-btn:hover {
   transform: scale(1.08);
-  background-color: rgba(32, 6, 8, 0.72);
-  border-color: rgba(252, 255, 212, 0.65);
+  background-color: var(--bg-white);
+  border-color: rgba(92, 13, 16, 0.35);
 }
 
 .save-studio-btn.is-saved {
-  background-color: rgba(32, 6, 8, 0.48);
-  border-color: rgba(252, 255, 212, 0.35);
+  background-color: var(--bg-white);
+  border-color: rgba(92, 13, 16, 0.25);
 }
 
 .save-studio-btn.is-saved:hover {
-  background-color: rgba(32, 6, 8, 0.72);
-  border-color: rgba(252, 255, 212, 0.65);
+  background-color: var(--bg-white);
+  border-color: rgba(92, 13, 16, 0.45);
 }
 
 .save-studio-btn.is-saved .flicksy-heart-icon {
-  fill: var(--cream);
-  stroke: var(--cream);
+  fill: var(--maroon-deep);
+  stroke: var(--maroon-deep);
 }
 
 .studio-card-body {

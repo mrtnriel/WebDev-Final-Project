@@ -1670,21 +1670,20 @@ body.client-messages-page {
 .cp-rating-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   height: 30px;
-  padding: 4px 12px;
+  padding: 4px 11px;
   border-radius: 999px;
-  background-color: rgba(32, 6, 8, 0.48);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(252, 255, 212, 0.35);
-  color: var(--cream);
-  font-family: var(--font-condensed);
+  background-color: var(--bg-white);
+  border: 1px solid rgba(92, 13, 16, 0.16);
+  color: var(--ink-dark);
+  font-family: var(--font-body);
+  font-weight: 700;
   font-size: 13px;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  box-shadow: 0 2px 8px rgba(30, 28, 26, 0.14);
 }
 
 .cp-rating-badge img {
@@ -1696,11 +1695,10 @@ body.client-messages-page {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 1px solid rgba(252, 255, 212, 0.35);
-  background-color: rgba(32, 6, 8, 0.48);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  color: var(--cream);
+  border: 1px solid rgba(92, 13, 16, 0.18);
+  background-color: var(--bg-white);
+  color: var(--maroon-deep);
+  box-shadow: 0 2px 8px rgba(30, 28, 26, 0.14);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1710,8 +1708,8 @@ body.client-messages-page {
 
 .cp-heart-btn:hover {
   transform: scale(1.08);
-  background-color: rgba(32, 6, 8, 0.72);
-  border-color: rgba(252, 255, 212, 0.65);
+  background-color: var(--bg-white);
+  border-color: rgba(92, 13, 16, 0.35);
 }
 
 .cp-saved-card__bottom {
@@ -1834,9 +1832,7 @@ body.client-messages-page {
   height: 34px;
   border-radius: 50%;
   border: 1px solid rgba(92, 13, 16, 0.18);
-  background-color: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background-color: var(--bg-white);
   box-shadow: 0 2px 8px rgba(30, 28, 26, 0.14);
   display: inline-flex;
   align-items: center;
